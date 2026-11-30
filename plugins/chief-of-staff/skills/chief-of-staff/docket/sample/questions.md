@@ -1,6 +1,6 @@
 # Questions waiting on you
 
-Answer by number in the chief-of-staff session (`1 yes, 2 a`). Answered questions move to the end; none is deleted.
+Answer in your own words in the chief-of-staff session, or on the Docket page if you run it. Answered questions move to the end; none is deleted.
 
 Next free number: 6 · Next command: C1
 
