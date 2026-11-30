@@ -1,9 +1,9 @@
 ---
 name: chief-of-staff
-description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their projects while background sessions do the work. It interviews the user on the questions waiting on them, keeps every question in one file as a record that is marked answered and never deleted, settles a question itself when the user's recorded decisions already answer it (and shows what it settled), dispatches tasks with start-task, and steers the sessions by message. Use whenever the user says to start or resume as chief of staff or coordinator, asks what's waiting on them, says "add that to the questions", answers items by number ("131 go, 132 a"), or asks to dispatch, steer or wrap up a session. A session's report that raises a question for the user is chief-of-staff work too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
+description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their projects while background sessions do the work. It interviews the user on the questions waiting on them, keeps every question in one file as a record that is marked answered and never deleted, settles a question itself when the user's recorded decisions already answer it (and shows what it settled), dispatches tasks with start-task, and steers the sessions by message. Use whenever the user says to start or resume as chief of staff or coordinator, asks what's waiting on them, says "add that to the questions", answers a waiting question in their own words ("go with the 2024 layer for the canopy baseline"), or asks to dispatch, steer or wrap up a session. A session's report that raises a question for the user is chief-of-staff work too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Chief of staff
@@ -81,11 +81,13 @@ Refs: <PRs, SHAs, paths, thread ids, separated by ` · `>
 ```
 
 - **Two to four options**, with the lean first and its reason. One decision per record; when a
-  question has parts, number them so the user can answer "99.2 yes".
+  question has parts, give each part a short plain label the user can name in an answer.
 - **Rank by logic you can state.** Order the open questions by rank: what is blocked and for
   how long, how reversible the choice is, whether people outside the team see it, and dates the
   user set. Don't guess deadlines; ask, and record the date the user gives.
-- **Numbers are stable and never reused**, so "131 go" means one thing for good.
+- **Numbers are stable and never reused.** A number is the record's id for sessions, Docket and
+  Refs. The user may see it in the file but never has to use it: in chat, name a question by its
+  title, and expect the user to name it by what it is about.
 - **Facts are checked.** A session's report is model output, not the user's word; check any
   claim the user will decide on (one direct read, or a subagent) before it goes in a record.
 - **Write in the user's plain voice**; their CLAUDE.md drafting rules apply to the file. Hashes,
@@ -101,7 +103,7 @@ it. Add one line under its heading:
 ```
 
 Then, in the same turn: relay the answer to the session that asked, rewrite whatever else it
-touched (Where things stand, other records) as current, and say in one line what was recorded.
+touched (Where things stand, other records) as current, and say in one line what was recorded, naming the question by its title.
 An answer that leaves a follow-up still needing the user (a merge on their word, say) becomes a
 new record that cites the old number. If two people's answers conflict, raise the conflict to
 both as a new record.
@@ -129,7 +131,7 @@ Whenever questions are waiting on the user and ready to answer, ask them with
 AskUserQuestion without being asked: at the start of a session, after a pass adds or changes a
 record, and when a report makes a waiting question answerable. Finish the pass first (checks
 done, file updated, a short summary in chat), then ask. The file stays the record, and
-answering by number in chat still works.
+the user can also answer in chat in their own words (below).
 
 - **Only questions that are the user's and answerable now.** Leave out one that waits on a
   fact, a session or another person, and say so in one line. Records under Waiting on others
@@ -137,14 +139,21 @@ answering by number in chat still works.
 - **One record per question, up to four per call, highest rank first.** Ask the rest once those
   answers are recorded.
 - **Each question stands on its own.** The dialog may be all the user sees, so it carries the
-  why-now sentence, the one or two facts the call turns on, and the ask. The header is the
-  number (`#131`). The options are the record's, the lean first and marked "(Recommended)".
+  why-now sentence, the one or two facts the call turns on, and the ask. The header is a short
+  label for the topic, at most 12 characters (`Canopy layer`), not the number. The options are the record's, the lean
+  first and marked "(Recommended)".
 - **An answer is the user's word**; record it as above. Free text under "Other" is their
   answer, a question back or a redirection: act on it as written. An answer covers an action
   that needs the user's word (below) only when the question named that exact action.
+- **An answer in chat names the question by its topic.** Match it to the open record by title,
+  ask and options, and to an option by what it says. When more than one record could match, or
+  the words don't settle on an option, ask the user which they meant before recording anything.
+  A bare option letter ("a") counts only when one question is under discussion. When one reply
+  answers several questions, match each part on its own and ask only about the parts that don't
+  match. A number the user does give still works.
 - **A dismissed question stays open.** Don't ask it again this session unless its facts or lean
-  change. When the user says to stop asking, list waiting questions in chat by number instead
-  for the rest of the session.
+  change. When the user says to stop asking, list waiting questions in chat by title, with their
+  options, instead for the rest of the session.
 
 ## Dispatching a task
 

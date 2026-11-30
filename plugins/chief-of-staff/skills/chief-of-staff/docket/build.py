@@ -519,7 +519,7 @@ dialog.cfm{max-width:420px}.cfmrow{display:flex;gap:8px;justify-content:flex-end
 </style></head><body>
 <header>
  <h1>Docket</h1>
- <div class="sub">Built __BUILT__ from <code>__SOURCE__</code> · answer by number in the chief-of-staff session · local only</div>
+ <div class="sub">Built __BUILT__ from <code>__SOURCE__</code> · answer here or in the chief-of-staff session · local only</div>
  <div class="bar" id="types"></div>
  <div class="bar"><select id="proj"><option value="">All projects</option></select><input type="search" id="q" placeholder="Search"></div>
  <nav><button data-v="waiting" class="on">Board</button><button data-v="merges">Merges &amp; commands</button><button data-v="sessions">Sessions</button><button data-v="projects">Projects</button></nav>
@@ -588,22 +588,22 @@ function markMoved(c,to){ const d=moved(); d[key(c)]={to,at:Date.now()}; setMove
 function card(c){ const col=colOf(c), pend=pending(c), drag=SERVED&&!(c.num&&c.col==="done");
   return `<div class="card${col==="done"?" closed":""}${pend?" pending":""}" style="--c:${color(c.type)}" data-id="${c.id}" draggable="${drag}">
    ${c.num?"":`<button class="tick${col==="done"?" on":""}" title="${col==="done"?"Done":"Mark done"}" aria-label="Mark done"></button>`}<div class="cb">
-   <div class="meta"><span class="dot" style="background:${color(c.type)}"></span>${esc(DATA.typeLabel[c.type])}${c.project?" · "+esc(c.project):""}${c.num?` · <span class="num">#${c.num}</span>`:""}${pend?` · <span class="movb">moving</span>`:sent()[key(c)]?` · <span class="sentb">sent</span>`:""}${c.done&&col==="done"?` · ${esc(c.done)}`:""}</div>
+   <div class="meta"><span class="dot" style="background:${color(c.type)}"></span>${esc(DATA.typeLabel[c.type])}${c.project?" · "+esc(c.project):""}${pend?` · <span class="movb">moving</span>`:sent()[key(c)]?` · <span class="sentb">sent</span>`:""}${c.done&&col==="done"?` · ${esc(c.done)}`:""}</div>
    <div class="title">${c.titleHtml}</div>
    ${c.parts&&c.parts.why&&col!=="done"?`<div class="why">${c.parts.why}</div>`:""}
    ${c.lean&&col!=="done"?`<div class="lean"><span class="lk">Lean</span> (${esc(c.lean)}) ${esc(c.leanLabel||"")}</div>`:""}</div></div>`; }
-function open(c){ document.getElementById("dlgbody").innerHTML=`<div class="meta"><span class="dot" style="background:${color(c.type)}"></span>${esc(DATA.typeLabel[c.type])}${c.project?" · "+esc(c.project):""}${c.num?" · #"+esc(c.num):""}</div>
-  <h2>${c.num?"#"+c.num+" ":""}${c.titleHtml}</h2>${c.col==="done"?(c.num?c.body:detail(c)):detail(c)+prActions(c.prs)+answerForm(c)+more(c)}${moveRow(c)}${SERVED&&c.col!=="done"?`<div class="droprow">${c.num?"":`<button class="chip" id="rfbtn">↻ Refresh status</button>`}<button class="drop" id="dropbtn">Drop this ${c.num?"question":"item"}</button></div>`:""}`; dlg.showModal(); if(c.col!=="done"){ wireForm(c); wireDrop(c); } wirePr(document.getElementById("dlgbody"));
+function open(c){ document.getElementById("dlgbody").innerHTML=`<div class="meta"><span class="dot" style="background:${color(c.type)}"></span>${esc(DATA.typeLabel[c.type])}${c.project?" · "+esc(c.project):""}</div>
+  <h2>${c.titleHtml}</h2>${c.col==="done"?(c.num?c.body:detail(c)):detail(c)+prActions(c.prs)+answerForm(c)+more(c)}${moveRow(c)}${SERVED&&c.col!=="done"?`<div class="droprow">${c.num?"":`<button class="chip" id="rfbtn">↻ Refresh status</button>`}<button class="drop" id="dropbtn">Drop this ${c.num?"question":"item"}</button></div>`:""}`; dlg.showModal(); if(c.col!=="done"){ wireForm(c); wireDrop(c); } wirePr(document.getElementById("dlgbody"));
   document.querySelectorAll(".mv").forEach(b=>b.onclick=()=>moveTo(c,b.dataset.to));
   const rb=document.getElementById("rfbtn"); if(rb) rb.onclick=()=>{ rb.disabled=true; rb.textContent="↻ Asked"; refresh("item",c.title,"i:"+c.title); dlg.close(); }; }
 function moveRow(c){ if(!SERVED||(c.num&&c.col==="done")) return ""; const cur=colOf(c);
   return `<div class="moverow"><span class="sub">Move to</span>${COLS.filter(([k])=>!(k==="done"&&c.num)).map(([k,l])=>`<button class="chip mv${k===cur?" on":""}" data-to="${k}"${k===cur?" disabled":""}>${k==="done"?"✓ Done":esc(l)}</button>`).join("")}</div>`; }
-function confirmDrop(c){ document.getElementById("cfmtext").innerHTML=`Drop ${c.num?"#"+esc(c.num)+" ":""}<strong>${c.titleHtml}</strong>?<br><span class="sub">It moves to Answered as dropped. Nothing is deleted, and chief-of-staff can bring it back.</span>`;
+function confirmDrop(c){ document.getElementById("cfmtext").innerHTML=`Drop <strong>${c.titleHtml}</strong>?<br><span class="sub">It moves to Answered as dropped. Nothing is deleted, and chief-of-staff can bring it back.</span>`;
   document.getElementById("cfmyes").onclick=async()=>{ cfm.close();
     try{ const r=await post({num:c.num||"item",item:c.num?"":c.title.slice(0,300),action:"drop"});
       if(!r.ok){ toast("Not dropped ("+r.status+")"); return; }
       if(c.num) markMoved(c,"done"); else { const d=JSON.parse(localStorage.getItem("cos-dropped")||"{}"); d[c.id]=DATA.built; try{localStorage.setItem("cos-dropped",JSON.stringify(d));}catch(e){} }
-      if(dlg.open) dlg.close(); toast(`Dropped${c.num?" #"+esc(c.num):""}. Chief-of-staff will move it to Answered.`); render();
+      if(dlg.open) dlg.close(); toast(`Dropped. Chief-of-staff will move it to Answered.`); render();
     }catch(e){ toast("Server not reachable"); } };
   cfm.showModal(); }
 function wireDrop(c){ const b=document.getElementById("dropbtn"); if(b) b.onclick=()=>confirmDrop(c); }
@@ -635,7 +635,7 @@ function wireForm(c){ if(!SERVED) return;
     msg.textContent="Sending…";
     try{ const r=await fetch("/answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:DATA.token,num:c.num||"item",item:c.num?"":c.title.slice(0,300),choice:pick,text})});
       if(!r.ok){msg.textContent="Not sent ("+r.status+").";return;}
-      toast(`Sent${c.num?" #"+esc(c.num):""}${pick?" <strong>("+esc(pick)+")</strong>":""}. Chief-of-staff will confirm it in chat.`);
+      toast(`Sent${pick?" <strong>("+esc(pick)+")</strong>":""}. Chief-of-staff will confirm it in chat.`);
       dlg.close();
       const k="cos-sent"; let s={}; try{s=JSON.parse(localStorage.getItem(k)||"{}");}catch(e){} s[c.num||c.id]=(pick?"("+pick+") ":"")+text; try{localStorage.setItem(k,JSON.stringify(s));}catch(e){} render();
     }catch(e){ msg.textContent="Server not reachable: "+e; } }
