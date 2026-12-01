@@ -22,6 +22,7 @@ Keep a papercut log, shared by all my Claude sessions, of anything that slowed d
 - Prefer one end-to-end check that drives the real thing (the app through `/verify`, the API, a live agent session, the pipeline on real input) over more unit tests. Add property tests for invariants and round-trips. When replacing a system, run a differential test with the old system as the oracle, and keep a list of approved differences.
 - Each repo has a `pr-checks` skill at `.claude/skills/pr-checks/SKILL.md` that says how to verify a change there end to end. It leaves launching the app to Claude Code's `/run` and `/verify`, and to a recipe from `/run-skill-generator` when the launch needs more than a standard command. If a repo has none, write it with the `verify-setup` skill and commit it before the first PR.
 - Run the repo's checks (tests, lint, build, and the pr-checks skill) before opening a PR, and never open a PR on a failing check. If the repo has no CI, say so in the PR; adding CI is its own task.
+- A PR someone is expected to review is marked ready, not left a draft, with that person requested as reviewer and assigned. A draft asks no one to look.
 - Every PR body ends with a `Verified by:` line naming what ran and what it showed, or `none` with the reason.
 - After three failed rounds of fixing the same check, stop and report to me (or the session you report to) with what was tried.
 - Don't skip, sleep on or retry a flaky test. Find the cause, or delete the test and record why in the PR.
