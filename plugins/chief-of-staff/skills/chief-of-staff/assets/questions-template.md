@@ -1,6 +1,6 @@
 # Questions waiting on you
 
-Answer in your own words in the chief-of-staff session, or on the Docket page if you run it. Answered questions move to the end; none is deleted.
+Answer in your own words in the chief-of-staff session, or on the Docket page if you run it. Answered questions move to the end, and once they are a week old to the month's archive file beside this one; none is deleted.
 
 Next free number: 1 · Next command: C1
 
@@ -76,7 +76,7 @@ Run them in the chief-of-staff session with the `!` prefix, so the output lands 
 
 ## Done
 
-Closed items, newest first, with the date they closed. Questions close by answering and go to Answered instead. Docket shows the last 7 days; none is deleted.
+Closed items, newest first, with the date they closed. Questions close by answering and go to Answered instead. Docket shows the last 7 days, and older ones move to the month's archive file; none is deleted. Write every date as YYYY-MM-DD.
 
 - [<type>, done <YYYY-MM-DD>] **<Short title sentence.>** <What closed it.> <Project.>
 

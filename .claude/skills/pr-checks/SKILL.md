@@ -32,10 +32,17 @@ Never use port 8765 or the user's real questions file. Both belong to the live c
 3. `COS_QUESTIONS=<copy> python3 -I build.py` prints `Wrote …/index.html (11 cards, …)`.
 4. Start `COS_QUESTIONS=<copy> COS_DOCKET_PORT=8799 python3 -I server.py` in the background.
 5. In Chrome (Claude in Chrome), open `http://127.0.0.1:8799/`. Do the action the change touches: a type chip, a drag between columns (`left_click_drag` fires real HTML5 drag events), a tick, an answer option, Drop, Merge/Review/Discuss, or Refresh. Then read the console for errors.
-6. Each action appends one line to `<scratch>/docket/inbox.jsonl` with the expected `num`, `item`, `action` and, for a `move`, `to`. A moved card shows "moving" in its new column. Edit the copy the way the chief-of-staff session would (SKILL.md, "Docket, the local page") and rebuild. The page reloads itself within 5 s (it polls `/version`), each card sits in its new column, and no "moving" or "sent" mark is left.
+6. Each action appends one line to `<scratch>/docket/inbox.jsonl` with the expected `num`, `item`, `action` and, for a `move`, `to`. A moved card shows "moving" in its new column. Edit the copy the way the chief-of-staff session would (`references/docket.md` in the skill) and rebuild. The page reloads itself within 5 s (it polls `/version`), each card sits in its new column, and no "moving" or "sent" mark is left.
 7. Stop the server.
 
 Quick server check without a browser: POST `{"token": <docket/.token>, "num": "1", "choice": "a"}` to `/answer`, which returns `ok` and appends one inbox line.
+
+## End-to-end check: the digest and the archive (`docket/digest.py`, `docket/archive.py`)
+Never point either at the user's real questions file; `archive.py --apply` rewrites the file it is given.
+
+1. On a scratch copy of `docket/sample/questions.md`: `COS_QUESTIONS=<copy> python3 -I digest.py --no-sessions` prints the digest with no traceback, and each `L<n>` it gives is the line that names that entry.
+2. `COS_QUESTIONS=<copy> python3 -I archive.py` says it would move 1 Done item and 1 Answered record (the 2000 entries) and writes nothing. With `--apply` it writes `questions.archive-2000-01.md` and a `questions.md.bak-<date>-archive` backup, and `build.py` on the copy still prints `11 cards`.
+3. On a scratch copy of the real questions file (it stays on this machine): the digest is under 12,000 bytes (`| wc -c`), `archive.py` without `--apply` lists what would move, and `build.py` builds it.
 
 ## Needs
 - The `claude` CLI and `python3` (stdlib only).
@@ -43,7 +50,7 @@ Quick server check without a browser: POST `{"token": <docket/.token>, "num": "1
 
 ## Known gaps
 - No CI. Every check here runs by hand before a PR.
-- Only the Docket parser has unit tests. The page's JavaScript is checked in the browser only.
+- Docket's parser, the digest and the archive have unit tests. The page's JavaScript is checked in the browser only.
 
 ## Report
 End the PR body with: `Verified by: plugin validate (marketplace + <plugins>) and private-terms scan pass; <end-to-end check and what it showed>`, or `none` and why. Once the PR's independent review is done, a `Reviewed by:` line goes just above it: who reviewed, what they found and what was fixed, or `none` and why.

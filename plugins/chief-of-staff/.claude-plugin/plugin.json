@@ -1,6 +1,6 @@
 {
   "name": "chief-of-staff",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Runs one chief-of-staff session across all your projects: it interviews you on the questions waiting on you, settles what your recorded decisions already answer, dispatches tasks to background sessions and steers them by message.",
   "author": {
     "name": "Chris Mihiar",
