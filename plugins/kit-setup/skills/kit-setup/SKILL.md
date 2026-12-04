@@ -1,6 +1,6 @@
 ---
 name: kit-setup
-description: Set up claude-kit for a person from inside Claude Code, with no terminal needed. Interviews them in plain words (who they are, whether they work in git, where their files go, what stays private, how they write), shows the CLAUDE.md and settings it would write, writes them only on a yes through the kit's own installer, backs up every file it replaces, and offers the extras one at a time (status line, session names, Docket). Rerun it to change answers later. Use for "set up the kit", "set me up", "install claude-kit", "run kit-setup", "I just installed kit-setup, what now", "change my kit settings", or "redo my setup". Not for starting a task (start-task) or for changing one setting by hand when the person names the file.
+description: Set up claude-kit for a person from inside Claude Code, with no terminal needed. Interviews them in plain words (who they are, whether they work in git, where their files go, what stays private, how they write), shows the CLAUDE.md and settings it would write, writes them only on a yes through the kit's own installer, backs up every file it replaces, and offers the extras one at a time (status line, session names). Rerun it to change answers later. Use for "set up the kit", "set me up", "install claude-kit", "run kit-setup", "I just installed kit-setup, what now", "change my kit settings", or "redo my setup". Not for starting a task (start-task) or for changing one setting by hand when the person names the file.
 metadata:
   author: mihiarc
   version: "1.0"
@@ -91,7 +91,7 @@ their `CLAUDE.md` says they don't work in git and where task folders go, which s
 so every task they start gets a plain folder and no worktree, branch or PR.
 
 The extras are part of the interview, offered one at a time and each skippable, so the preview
-in Step 4 shows everything: the status line, session names, and Docket.
+in Step 4 shows everything: the status line and session names.
 
 ## Step 3 — Stage the preview
 
@@ -158,11 +158,6 @@ with "go ahead"), show what differs from the last preview and ask again before `
 
 Do the follow-ups the person said yes to, each one only after the write succeeded:
 
-- **Docket** (they said yes, and chief-of-staff is linked): if the questions file doesn't exist
-  (`~/.claude/chief-of-staff/questions.md`, or the path their `CLAUDE.md` names), start it from
-  `plugins/chief-of-staff/skills/chief-of-staff/assets/questions-template.md` in the kit, then
-  build and open the page with `python3 -I <kit>/plugins/chief-of-staff/skills/chief-of-staff/docket/build.py --open`
-  (with `COS_QUESTIONS=<path>` if it isn't the default).
 - **A second computer** (git users only): offer to make `~/.claude/me` a private repo so it can be
   cloned on the other machine. Creating a repo on GitHub is outward-facing: show the commands
   (`git init`, a first commit, `gh repo create <name> --private --source ~/.claude/me --push`)

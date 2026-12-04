@@ -55,12 +55,7 @@ for later. On a rerun, say what their files say now and ask only whether they wa
     kit names each session after its folder, which other sessions use to message it: `shell` is
     their shell (`zsh` or `bash`, from `$SHELL`). No, or the desktop app only → `shell: none`.
 
-11. **Docket.** Only if chief-of-staff is linked: "Chief of staff keeps one list of the questions
-    waiting on you. Docket shows that list as a page in your browser, where you can answer and
-    sort them. Want it?" Yes → a "Sessions" line in their `CLAUDE.md` (below) and the Step 5
-    follow-up.
-
-12. **Another computer.** "Do you use Claude on a second computer?" Git users who say yes are
+11. **Another computer.** "Do you use Claude on a second computer?" Git users who say yes are
     offered the private repo in Step 5. Otherwise nothing changes.
 
 ## Writing their CLAUDE.md
@@ -81,9 +76,6 @@ stand here, under a `## How I work` section after the opening lines:
 ```
 
 Use the folder they chose in place of `~/claude-tasks`. Then drop the template's "Repos" line.
-
-**Sessions line** (Docket yes): under `## Sessions`:
-`- Chief of staff keeps its questions in ~/.claude/chief-of-staff/questions.md and shows them in Docket, its local page.`
 
 **Carrying over.** If `~/.claude/CLAUDE.md` holds the person's own rules (it doesn't import
 `starter/core.md`), put each rule under the section of the template it belongs to, and any that
