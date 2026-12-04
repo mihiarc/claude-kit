@@ -1,24 +1,27 @@
-"""archive.py: records that left Docket's window move to monthly archives, nothing is lost or
-duplicated, the rest of the file is untouched, and Docket shows the same cards afterwards."""
+"""archive.py: records closed more than a week ago move to monthly archives, nothing is lost or
+duplicated, the rest of the file is untouched, and the digest lists the same closed records
+afterwards."""
 import contextlib
 import datetime as dt
 import io
 import os
 import random
+import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-DOCKET = Path(__file__).resolve().parents[1] / "skills/chief-of-staff/docket"
-SAMPLE = DOCKET / "sample/questions.md"
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills/chief-of-staff/scripts"
+SAMPLE = Path(__file__).resolve().parent / "sample/questions.md"
 os.environ.setdefault("COS_QUESTIONS", os.path.join(tempfile.mkdtemp(), "questions.md"))
-sys.path.insert(0, str(DOCKET))
+sys.path.insert(0, str(SCRIPTS))
 import archive  # noqa: E402
-import build  # noqa: E402
+import digest  # noqa: E402
+import questions  # noqa: E402
 
 TODAY = dt.date(2026, 12, 4)
-SINCE = (TODAY - dt.timedelta(days=build.DONE_DAYS)).isoformat()  # 2026-11-27
+SINCE = (TODAY - dt.timedelta(days=questions.RECENT_DAYS)).isoformat()  # 2026-11-27
 
 
 def day(n: int) -> str:
@@ -42,13 +45,12 @@ def rec(n: int, d: str, how: str = "Answered") -> str:
     return f"### {n}. [admin] Demo site: question {n}?\n\nWhy now.\n\n**{how}** {d} by you: yes."
 
 
-def docket_done(text: str, today: dt.date) -> list:
-    """What Docket's Done column shows, by build.py's own rules."""
-    secs = build.sections(text)
-    since = (today - dt.timedelta(days=build.DONE_DAYS)).isoformat()
-    build.set_types(secs.get("By work type", ""))
-    cards = build.parse_column(secs.get("Done", ""), "done", set(), since) + build.parse_questions(secs.get("Answered", ""), "done", since)
-    return sorted((c["kind"], c["title"], c["done"]) for c in cards)
+def closed_this_week(text: str) -> list:
+    """What the digest lists as closed this week, read by its own code rather than archive.py's,
+    without the line numbers (they shift when records move)."""
+    out = digest.digest(Path("/tmp/questions.md"), text, TODAY, None)
+    part = out.split("\n## Closed since", 1)[1].split("\n## ", 1)[0]
+    return sorted(re.sub(r" · L\d+(-\d+)?$", "", line) for line in part.splitlines() if line.startswith("- "))
 
 
 class Moves(unittest.TestCase):
@@ -65,17 +67,18 @@ class Moves(unittest.TestCase):
         self.assertIn("question 3?", p.archives["2026-11"])
         self.assertIn("**Older.**", p.archives["2026-10"])
 
-    def test_docket_shows_the_same_cards_afterwards(self):
+    def test_the_digest_lists_the_same_closed_records_afterwards(self):
         text = qfile([item(day(n), f"Item {n}") for n in (0, 3, 7, 8, 30)], [rec(n, day(n)) for n in (1, 6, 7, 8, 20)])
         p = archive.plan(text, {}, TODAY)
-        self.assertEqual(docket_done(p.new_text, TODAY), docket_done(text, TODAY))
+        self.assertEqual(len(closed_this_week(text)), 6)
+        self.assertEqual(closed_this_week(p.new_text), closed_this_week(text))
         sample = SAMPLE.read_text()
-        self.assertEqual(docket_done(archive.plan(sample, {}, TODAY).new_text, TODAY), docket_done(sample, TODAY))
+        self.assertEqual(closed_this_week(archive.plan(sample, {}, TODAY).new_text), closed_this_week(sample))
 
     def test_other_sections_are_unchanged(self):
         text = qfile([item(day(9), "Old")], [rec(1, day(9))], extra="### 7. [admin] Demo site: open one?\n\nWhy.\n\n")
         p = archive.plan(text, {}, TODAY)
-        old, new = build.sections(text), build.sections(p.new_text)
+        old, new = ({n: "\n".join(ls) for n, ls, _ in questions.split_file(t)} for t in (text, p.new_text))
         self.assertEqual({k: v for k, v in old.items() if k not in ("Done", "Answered")},
                          {k: v for k, v in new.items() if k not in ("Done", "Answered")})
         self.assertIn("Closed items, newest first.", new["Done"])
@@ -136,10 +139,10 @@ class Main(unittest.TestCase):
         self.src = self.dir / "questions.md"
         self.text = qfile([item(day(9), "Old"), item(day(1), "New")], [rec(1, day(9)), rec(2, day(1))])
         self.src.write_text(self.text)
-        self.old_source, archive.build.SOURCE = archive.build.SOURCE, self.src
+        self.old_source, archive.SOURCE = archive.SOURCE, self.src
 
     def tearDown(self):
-        archive.build.SOURCE = self.old_source
+        archive.SOURCE = self.old_source
 
     def run_main(self, *args) -> str:
         out = io.StringIO()

@@ -3,7 +3,7 @@
 
 The session reads this instead of whole sections. It holds, per project, the Status, Now and Next
 lines; the open questions with their rank; item titles by work type; Waiting on others and
-Someday; the PR table and the commands; what closed in Docket's window; and the live sessions.
+Someday; the PR table and the commands; what closed in the last week; and the live sessions.
 Each entry carries its line numbers, so the session reads only the lines it needs
 (`sed -n '<a>,<b>p' <file>`). The digest stays under BUDGET bytes, and it lists every line in the
 live sections (all but Done and Answered) longer than CAP characters.
@@ -18,10 +18,9 @@ import re
 import sys
 from pathlib import Path
 
-os.environ.pop("COS_GITHUB_ORG", None)  # the digest links no PRs, so build.py makes no gh call
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import archive  # noqa: E402  the archive rule, so the digest says when a run is due
-import build  # noqa: E402  Docket's parser, so the digest reads the file the way the page does
+import questions  # noqa: E402  the file's parts, read the way archive.py reads them
 
 BUDGET = 12_000  # bytes of digest: under 15 KB with room to read the records the session asks about
 RECORD_BUDGET = 3_000  # bytes of a progress-record digest
@@ -56,7 +55,7 @@ class Section:
         """[(heading, first line, last line, body text)] for each `### ` block."""
         out = []
         for n, line in self.rows:
-            m = archive.H3.match(line)
+            m = questions.H3.match(line)
             if m:
                 out.append([m.group(1).strip(), n, n, []])
             elif out:
@@ -69,7 +68,7 @@ class Section:
         """(line number, line) before the first `### `."""
         out = []
         for n, line in self.rows:
-            if archive.H3.match(line):
+            if questions.H3.match(line):
                 break
             out.append((n, line))
         return out
@@ -104,8 +103,8 @@ def question_line(head: str, a: int, b: int, body: str, extra: str = "") -> str:
     return f"- {num}. {clip(label, 110)} · L{a}-{b}" + (f" · {extra}" if extra else "")
 
 
-def item_line(n: int, text: str, tkey: str, tag: str, ids: set, prefix: str = "") -> str:
-    c = build.item_card(text, tkey, tag, "you", ids)
+def item_line(n: int, text: str, prefix: str = "") -> str:
+    c = questions.item(text)
     if not c:
         return ""
     return f"- {prefix}{clip(c['title'], 80)}" + (f" ({c['project']})" if c["project"] else "") + f" · L{n}"
@@ -139,12 +138,12 @@ def projects(sec: Section, detail: bool = True) -> list:
     return out
 
 
-def tagged_column(sec: Section, ids: set) -> list:
+def tagged_column(sec: Section) -> list:
     out = []
     for n, line in sec.preamble():
         m = TAGGED.match(line)
         if m:
-            entry = item_line(n, m.group(3), build.type_key(m.group(1)), m.group(1), ids, f"[{m.group(1)}] ")
+            entry = item_line(n, m.group(3), f"[{m.group(1)}] ")
             if entry:
                 out.append(entry)
     return out + [question_line(h, a, b, body) for h, a, b, body in sec.blocks()]
@@ -165,11 +164,9 @@ TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", 
 
 
 def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> str:
-    secs = {name: Section(name, lines, start) for name, lines, start in archive.split_file(text)}
+    secs = {name: Section(name, lines, start) for name, lines, start in questions.split_file(text)}
     order = list(secs.values())
-    build.set_types(build.sections(text).get("By work type", ""))
-    ids: set = set()
-    since = (today - dt.timedelta(days=build.DONE_DAYS)).isoformat()
+    since = (today - dt.timedelta(days=questions.RECENT_DAYS)).isoformat()
     empty = Section("", [], 0)
     get = lambda name: secs.get(name, empty)
     parts = []
@@ -191,7 +188,7 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
             lines.append(f"- and {len(long) - 10} more")
         parts.append(part("cap", f"Over the {CAP}-character cap ({len(long)} lines)", lines))
     try:
-        p = archive.plan(text, {}, today, build.DONE_DAYS, source.stem)
+        p = archive.plan(text, {}, today, questions.RECENT_DAYS, source.stem)
         due = p.count
     except SystemExit as e:
         due, p = None, None
@@ -204,7 +201,7 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
 
     # Open questions, highest rank first as the file orders them.
     sec = get("Open, by rank")
-    qs = [question_line(h, a, b, body, "Rank: " + clip(build.field(body, "Rank"), 160)) for h, a, b, body in sec.blocks()]
+    qs = [question_line(h, a, b, body, "Rank: " + clip(questions.field(body, "Rank"), 160)) for h, a, b, body in sec.blocks()]
     parts.append(part("open", f"Open, by rank ({len(qs)}) {sec.span()}", qs or ["None."]))
 
     sec = get("Where things stand")
@@ -222,7 +219,7 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
                       f"Commands for you to run: left out; read {sec.span()}"))
 
     if agents is not None:
-        live = build.live_sessions(agents)
+        live = questions.live_sessions(agents)
         rows = [f"- {s['name']} · {s['status']} · {s['kind']} · id {s['id']} · {s['cwd']}" for s in live]
         parts.append(part("sessions", f"Live sessions ({len(live)} of {len(agents)}; finished and stopped ones left out)",
                           rows or ["None."]))
@@ -230,18 +227,17 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
     sec = get("By work type")
     lines, counts = [], []
     for head, a, b, body in sec.blocks():
-        tkey = build.type_key(head)
-        items = [item_line(a + 1 + i, m.group(1), tkey, head, ids)
+        items = [item_line(a + 1 + i, m.group(1))
                  for i, l in enumerate(body.split("\n")) for m in [re.match(r"^- (.+)", l)] if m]
         items = [x for x in items if x]
-        lines.append(f"### {build.type_label(head)} ({len(items)}) L{a}-{b}")
+        lines.append(f"### {questions.type_label(head)} ({len(items)}) L{a}-{b}")
         lines += items
-        counts.append(f"{build.type_label(head)} {len(items)} L{a}-{b}")
+        counts.append(f"{questions.type_label(head)} {len(items)} L{a}-{b}")
     parts.append(part("types", f"By work type {sec.span()}", lines, f"By work type: left out; read {sec.span()}",
                       ["Titles left out to stay under the budget. " + " · ".join(counts)]))
 
     sec = get("Waiting on others")
-    lines = tagged_column(sec, ids)
+    lines = tagged_column(sec)
     parts.append(part("waiting", f"Waiting on others ({len(lines)}) {sec.span()}", lines or ["None."],
                       f"Waiting on others: left out; read {sec.span()}"))
 
@@ -249,9 +245,9 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
     for n, line in get("Done").preamble():
         m = TAGGED.match(line)
         if m and (m.group(2) or "") >= since:
-            closed.append((m.group(2), item_line(n, m.group(3), build.type_key(m.group(1)), m.group(1), ids, f"{m.group(2)} done: ")))
+            closed.append((m.group(2), item_line(n, m.group(3), f"{m.group(2)} done: ")))
     for h, a, b, body in get("Answered").blocks():
-        day = build.closed_on(body)
+        day = questions.closed_on(body)
         if day >= since:
             closed.append((day, question_line(h, a, b, body).replace("- ", f"- {day} answered: ", 1)))
     closed.sort(key=lambda x: x[0], reverse=True)
@@ -260,7 +256,7 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
                       f"Closed since {since}: left out; read Done {get('Done').span()} and Answered {get('Answered').span()}"))
 
     sec = get("Someday")
-    lines = tagged_column(sec, ids)
+    lines = tagged_column(sec)
     parts.append(part("someday", f"Someday ({len(lines)}) {sec.span()}", lines or ["None."],
                       f"Someday: left out; read {sec.span()}"))
 
@@ -290,7 +286,7 @@ def record(path: Path) -> str:
     last 5 lines of Done, with the line numbers of everything else."""
     path = path / "CLAUDE.local.md" if path.is_dir() else path
     text = path.read_text()
-    secs = [Section(n, l, s) for n, l, s in archive.split_file(text)]
+    secs = [Section(n, l, s) for n, l, s in questions.split_file(text)]
     prog = [s for s in secs if s.name.lower().startswith("progress")]
     if not prog:
         return f"No `## Progress` section in {home(path)}.\n"
@@ -324,8 +320,8 @@ def main(argv: list) -> int:
             return 2
         sys.stdout.write(record(Path(argv[1]).expanduser()))
         return 0
-    agents = None if "--no-sessions" in argv else build.agent_list()
-    sys.stdout.write(digest(build.SOURCE, build.SOURCE.read_text(), dt.date.today(), agents))
+    agents = None if "--no-sessions" in argv else questions.agent_list()
+    sys.stdout.write(digest(questions.SOURCE, questions.SOURCE.read_text(), dt.date.today(), agents))
     return 0
 
 

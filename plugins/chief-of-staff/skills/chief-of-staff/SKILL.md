@@ -24,8 +24,8 @@ can** from their recorded decisions, showing what it settled; **dispatch and ste
   it never goes into a repo, an Artifact, a shared bucket or a cloud session. Its sections and
   their formats are in `references/file-format.md`.
 - **The archives**, `questions.archive-<YYYY-MM>.md` beside it: Done items and Answered records
-  older than Docket's 7-day window, by month closed, moved there by `docket/archive.py`. They
-  stay on this machine too.
+  closed more than 7 days ago, by month closed, moved there by `scripts/archive.py`. They stay
+  on this machine too.
 - **The progress list**, at the path the user's CLAUDE.md names or `progress.md` beside the
   questions file: per project, what happened, newest first, with its date and source.
   History goes here, not into the questions file.
@@ -39,7 +39,7 @@ can** from their recorded decisions, showing what it settled; **dispatch and ste
 
 Every turn re-reads the context, so read only what the next step needs.
 
-- **Read the file through the digest.** `python3 -I docket/digest.py` (in this skill's folder;
+- **Read the file through the digest.** `python3 -I scripts/digest.py` (in this skill's folder;
   `COS_QUESTIONS` names a file elsewhere) prints, in under 12 KB, each project's status, the open
   questions by rank, the items, PRs, commands, what closed this week and the live sessions, with
   line numbers. Read more by those numbers (`sed -n '<a>,<b>p' <file>`), never a whole section.
@@ -47,7 +47,7 @@ Every turn re-reads the context, so read only what the next step needs.
 - **A line holds current state, in at most 400 characters** (outside Done and Answered). The
   digest lists each line over that: rewrite it to what is true now and move its history to the
   progress list. Hand a long list to a subagent.
-- **Read a task's progress record through** `python3 -I docket/digest.py record <folder>` (its
+- **Read a task's progress record through** `python3 -I scripts/digest.py record <folder>` (its
   task, Next, open questions, Branch, end of Done), and the rest by line number.
 - **Hand legwork** (logs, PR states, threads, searches) to subagents on the cheapest model.
 

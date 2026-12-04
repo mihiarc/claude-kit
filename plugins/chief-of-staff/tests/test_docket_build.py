@@ -63,7 +63,7 @@ class Columns(unittest.TestCase):
         self.assertEqual([(c["num"], c["done"]) for c in cards], [("9", TODAY.isoformat())])
 
 
-SAMPLE = BUILD.parent / "sample/questions.md"
+SAMPLE = Path(__file__).resolve().parent / "sample/questions.md"
 TEMPLATE = BUILD.parents[1] / "assets/questions-template.md"
 
 

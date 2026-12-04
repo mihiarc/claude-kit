@@ -50,7 +50,7 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
 When a session's task is done (its work merged, handed on, or dropped by the user), or it says it
 has updated its progress record and is ready to stop, wrap it up without asking. First tell
 which kind of task it is, from its record in the folder the session runs in
-(`docket/digest.py record <folder>` shows its sections): start-task gives a
+(`scripts/digest.py record <folder>` shows its sections): start-task gives a
 git task's record a `### Branch` section, and a no-repo task's record none. Then confirm with
 `git -C <folder> rev-parse --is-inside-work-tree`: a git task prints `true`, and a no-repo task
 fails with `not a git repository`. If the two disagree, git fails any other way (a missing

@@ -3,11 +3,11 @@
 Read this before adding to or restructuring a section of the questions file. Docket parses these formats, so keep to them.
 
 - **The cap.** Every line outside Done and Answered is at most 400 characters, table rows and
-  fenced commands excepted; `docket/digest.py` lists the lines over it. A line holds current
+  fenced commands excepted; `scripts/digest.py` lists the lines over it. A line holds current
   state. When one grows, move its history to the progress list (Where things live, in SKILL.md)
   and keep the line to what is true now.
 - **Dates are `YYYY-MM-DD`** wherever a section dates something, because Docket and
-  `docket/archive.py` read them; a closed record with any other date never leaves the file.
+  `scripts/archive.py` read them; a closed record with any other date never leaves the file.
 
 - **By work type**: every waiting item, grouped under one `### ` subheading per kind of work, so
   the user can pick a day's focus by the kind of work. The template starts with Admin, Writing,
@@ -26,7 +26,7 @@ Read this before adding to or restructuring a section of the questions file. Doc
 - **Done**: closed items, newest first, as `- [<type>, done <date>] **Title.** What closed it.
   Project.` Questions close by answering and go to Answered instead. Nothing is deleted. Docket
   shows the last 7 days of Done and Answered together, and once a record is older than that,
-  `docket/archive.py` moves it to the month's archive file beside the questions file.
+  `scripts/archive.py` moves it to the month's archive file beside the questions file.
 - **Where things stand**: per active project, a `**Status:**` line (Waiting on you, Blocked,
   In progress or Quiet), a `**Now:**` line and a `**Next:**` line with the next date that matters,
   then plain reference bullets (ids, paths, rollback steps), which Docket collapses. Rewrite it as

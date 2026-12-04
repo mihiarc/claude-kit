@@ -27,7 +27,7 @@ Load the changed skill in a session (symlink the checkout's skill folder into `~
 ## End-to-end check: Docket (`plugins/chief-of-staff/skills/chief-of-staff/docket/`)
 Never use port 8765 or the user's real questions file. Both belong to the live chief-of-staff session, and an entry there wakes it.
 
-1. Copy `docket/sample/questions.md` into a scratch folder, and point `COS_QUESTIONS` at the copy. Generated files go in a `docket/` folder beside it. The sample has a card in every board column. Its Done and Answered entries dated 2099 always show, and those dated 2000 never do.
+1. Copy `plugins/chief-of-staff/tests/sample/questions.md` into a scratch folder, and point `COS_QUESTIONS` at the copy. Generated files go in a `docket/` folder beside it. The sample has a card in every board column. Its Done and Answered entries dated 2099 always show, and those dated 2000 never do.
 2. For the PR buttons, write `["example-repo"]` to `<scratch>/docket/.repos.json` and set `COS_GITHUB_ORG=example-org`. The fresh cache means no `gh` call is made.
 3. `COS_QUESTIONS=<copy> python3 -I build.py` prints `Wrote …/index.html (11 cards, …)`.
 4. Start `COS_QUESTIONS=<copy> COS_DOCKET_PORT=8799 python3 -I server.py` in the background.
@@ -37,10 +37,10 @@ Never use port 8765 or the user's real questions file. Both belong to the live c
 
 Quick server check without a browser: POST `{"token": <docket/.token>, "num": "1", "choice": "a"}` to `/answer`, which returns `ok` and appends one inbox line.
 
-## End-to-end check: the digest and the archive (`docket/digest.py`, `docket/archive.py`)
+## End-to-end check: the digest and the archive (`scripts/digest.py`, `scripts/archive.py`)
 Never point either at the user's real questions file; `archive.py --apply` rewrites the file it is given.
 
-1. On a scratch copy of `docket/sample/questions.md`: `COS_QUESTIONS=<copy> python3 -I digest.py --no-sessions` prints the digest with no traceback, and each `L<n>` it gives is the line that names that entry.
+1. On a scratch copy of `plugins/chief-of-staff/tests/sample/questions.md`: `COS_QUESTIONS=<copy> python3 -I scripts/digest.py --no-sessions` prints the digest with no traceback, and each `L<n>` it gives is the line that names that entry.
 2. `COS_QUESTIONS=<copy> python3 -I archive.py` says it would move 1 Done item and 1 Answered record (the 2000 entries) and writes nothing. With `--apply` it writes `questions.archive-2000-01.md` and a `questions.md.bak-<date>-archive` backup, and `build.py` on the copy still prints `11 cards`.
 3. On a scratch copy of the real questions file (it stays on this machine): the digest is under 12,000 bytes (`| wc -c`), `archive.py` without `--apply` lists what would move, and `build.py` builds it.
 

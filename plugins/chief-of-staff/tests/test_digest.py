@@ -8,10 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-DOCKET = Path(__file__).resolve().parents[1] / "skills/chief-of-staff/docket"
-SAMPLE = DOCKET / "sample/questions.md"
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills/chief-of-staff/scripts"
+SAMPLE = Path(__file__).resolve().parent / "sample/questions.md"
 os.environ.setdefault("COS_QUESTIONS", os.path.join(tempfile.mkdtemp(), "questions.md"))
-sys.path.insert(0, str(DOCKET))
+sys.path.insert(0, str(SCRIPTS))
 import digest  # noqa: E402
 
 TODAY = dt.date(2026, 12, 4)
@@ -57,12 +57,13 @@ class Sample(unittest.TestCase):
                      "Renew the demo domain", "4. [apps] Example app", "Write up the onboarding notes",
                      "Archive due", "2099-01-01 answered"):
             self.assertIn(want, out)
-        self.assertNotIn("2000-01-01", out)  # outside Docket's window
+        self.assertNotIn("2000-01-01", out)  # closed more than a week ago
         self.assertNotIn("Live sessions", out)  # not asked for
         self.assertNotIn("Over the", out)
 
-    def test_importing_writes_nothing_beside_the_file(self):
-        self.assertFalse((Path(os.environ["COS_QUESTIONS"]).parent / "docket").exists())
+    def test_writes_nothing_beside_the_file(self):
+        run(self.text)
+        self.assertEqual(list(Path(os.environ["COS_QUESTIONS"]).parent.iterdir()), [])
 
 
 class Cap(unittest.TestCase):

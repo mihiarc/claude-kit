@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Move closed records that have left Docket's window into monthly archive files.
+"""Move closed records more than a week old into monthly archive files.
 
 Done items (`- [<type>, done <YYYY-MM-DD>] …`) and Answered records (`### <n>. …` with an
-`**Answered**`, `**Settled**` or `**Dropped**` <YYYY-MM-DD> line) that closed before Docket's
-window (the last 7 days, or --days) move from the questions file to `<stem>.archive-<YYYY-MM>.md`
+`**Answered**`, `**Settled**` or `**Dropped**` <YYYY-MM-DD> line) that closed more than 7 days
+ago (or --days) move from the questions file to `<stem>.archive-<YYYY-MM>.md`
 beside it, by the month they closed, newest first. Nothing is deleted. Before it writes, the
 script checks that every record is still present, that no archived record is left in the file,
 and that every other section is unchanged. It backs the questions file up first and refuses to
@@ -24,12 +24,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-os.environ.pop("COS_GITHUB_ORG", None)  # nothing here links PRs, so build.py makes no gh call
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build  # noqa: E402  Docket's parser: the same window and the same close-date rule
+from questions import H3, RECENT_DAYS, SOURCE, closed_on, split_file  # noqa: E402
 
-H2 = re.compile(r"^## (.+)")
-H3 = re.compile(r"^### (.+)")
 DONE_ITEM = re.compile(r"^- \[[^\],]+,\s*done\s+(\d{4}-\d{2}-\d{2})\]")
 ARCHIVED = ("Done", "Answered")
 
@@ -44,26 +41,11 @@ class Rec:
     def date(self) -> str:
         if self.kind == "done":
             return DONE_ITEM.match(self.lines[0]).group(1)
-        return build.closed_on("\n".join(self.lines[1:]))
+        return closed_on("\n".join(self.lines[1:]))
 
     @property
     def text(self) -> str:
         return "\n".join(self.lines).rstrip()
-
-
-def split_file(text: str) -> list:
-    """[(section, lines, first line number)], `_head` first; each section after it starts with its
-    `## ` line. Joining every section's lines with newlines gives back the text exactly."""
-    out, name, buf, start = [], "_head", [], 1
-    for n, line in enumerate(text.split("\n"), 1):
-        m = H2.match(line)
-        if m:
-            out.append((name, buf, start))
-            name, buf, start = m.group(1).strip(), [line], n
-        else:
-            buf.append(line)
-    out.append((name, buf, start))
-    return out
 
 
 def parse_section(name: str, lines: list, start: int) -> list:
@@ -110,8 +92,8 @@ def render(parts: list) -> list:
 def archive_head(month: str, stem: str) -> str:
     name = dt.date.fromisoformat(month + "-01").strftime("%B %Y")
     return (f"# Archive: closed in {name}\n\nDone items and answered questions from {stem}.md that "
-            f"closed in {name}, moved here by archive.py once they left Docket's window. Newest "
-            "first. Nothing is deleted.\n")
+            f"closed in {name}, moved here by archive.py a week after they closed. Newest first. "
+            "Nothing is deleted.\n")
 
 
 def merge_archive(old: str, moved: list, month: str, stem: str) -> str:
@@ -157,7 +139,7 @@ class Plan:
         return Counter(r.kind for recs in self.moved.values() for r in recs)
 
 
-def plan(text: str, archives: dict, today: dt.date, days: int = build.DONE_DAYS, stem: str = "questions") -> Plan:
+def plan(text: str, archives: dict, today: dt.date, days: int = RECENT_DAYS, stem: str = "questions") -> Plan:
     """What an archive run would write. `archives` maps a month (YYYY-MM) to the archive file's
     current text, or "" when there is none. Raises SystemExit if a check fails."""
     since = (today - dt.timedelta(days=days)).isoformat()
@@ -243,17 +225,17 @@ def size(text: str) -> str:
 
 
 def main(argv: list = None) -> int:
-    ap = argparse.ArgumentParser(description="Move closed records older than Docket's window into monthly archives.")
-    ap.add_argument("--days", type=int, default=build.DONE_DAYS, help="keep records closed in the last N days (default: Docket's window)")
+    ap = argparse.ArgumentParser(description="Move closed records more than a week old into monthly archives.")
+    ap.add_argument("--days", type=int, default=RECENT_DAYS, help=f"keep records closed in the last N days (default {RECENT_DAYS})")
     ap.add_argument("--apply", action="store_true", help="write the archives and the questions file (default: dry run)")
     ap.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today(), help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
-    source = build.SOURCE
+    source = SOURCE
     text = source.read_text()
     months = {r.date[:7] for r in records(text) if r.date}
     current = {m: (archive_path(source, m).read_text() if archive_path(source, m).exists() else "") for m in months}
     p = plan(text, current, args.today, args.days, source.stem)
-    print(f"{source.name}: {size(text)}. Docket's window starts {p.since} ({args.days} days back).")
+    print(f"{source.name}: {size(text)}. Records closed before {p.since} ({args.days} days back) move.")
     if not p.moved:
         print("Nothing to move.")
     else:
