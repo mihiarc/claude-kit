@@ -40,7 +40,8 @@ def clip(text: str, n: int) -> str:
 
 
 def home(path) -> str:
-    return str(path).replace(str(Path.home()), "~", 1)
+    p, h = str(path), str(Path.home())
+    return "~" + p[len(h):] if p == h or p.startswith(h + os.sep) else p
 
 
 class Section:
@@ -52,10 +53,10 @@ class Section:
         self.end = self.rows[-1][0] if self.rows else start
 
     def blocks(self) -> list:
-        """[(heading, first line, last line, body text)] for each `### ` block."""
+        """[(heading, first line, last line, body text)] for each `### ` block outside a code fence."""
         out = []
-        for n, line in self.rows:
-            m = questions.H3.match(line)
+        for (n, line), code in zip(self.rows, questions.in_fence([l for _, l in self.rows])):
+            m = None if code else questions.H3.match(line)
             if m:
                 out.append([m.group(1).strip(), n, n, []])
             elif out:
@@ -67,14 +68,14 @@ class Section:
     def preamble(self) -> list:
         """(line number, line) before the first `### `."""
         out = []
-        for n, line in self.rows:
-            if questions.H3.match(line):
+        for (n, line), code in zip(self.rows, questions.in_fence([l for _, l in self.rows])):
+            if not code and questions.H3.match(line):
                 break
             out.append((n, line))
         return out
 
     def span(self) -> str:
-        return f"L{self.start}-{self.end}"
+        return f"L{self.start}-{self.end}" if self.start else "(no such section)"
 
 
 def over_cap(secs: list) -> list:
@@ -160,7 +161,8 @@ def part(key: str, title: str, lines: list, pointer: str = "", compact: "list | 
 
 
 # To stay in the budget, the digest steps parts down in this order, each to its next level.
-TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", "projects"]
+TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", "projects", "open", "sessions", "open"]
+OPEN_SHORT = 30  # open questions listed by title once the list itself has to shrink
 
 
 def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> str:
@@ -190,19 +192,31 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
     try:
         p = archive.plan(text, {}, today, questions.RECENT_DAYS, source.stem)
         due = p.count
-    except SystemExit as e:
+    except Exception as e:  # SystemExit from a failed check, or anything unexpected: the digest goes on
         due, p = None, None
         parts.append(part("archive", "Archive check failed", [str(e)]))
     if due and (due["done"] or due["answered"]):
         env = f"COS_QUESTIONS={home(source)} " if os.environ.get("COS_QUESTIONS") else ""
-        cmd = f"{env}python3 -I {home(Path(os.path.abspath(__file__)).with_name('archive.py'))} --apply"
-        parts.append(part("archive", "Archive due", [f"{archive.plural(due['done'], 'Done item')} and "
-                                                     f"{archive.plural(due['answered'], 'Answered record')} closed before {p.since}. Run: {cmd}"]))
+        cmd = f"{env}python3 -I {home(Path(os.path.abspath(__file__)).with_name('archive.py'))}"
+        what = (f"{archive.plural(due['done'], 'Done item')} and {archive.plural(due['answered'], 'Answered record')} "
+                f"closed before {p.since}.")
+        if any(source.parent.glob(f"{source.stem}.archive-*.md")):
+            parts.append(part("archive", "Archive due", [f"{what} Run: {cmd} --apply"]))
+        else:  # no archive beside the file yet: the user sees the first run before it writes
+            parts.append(part("archive", "Archive due, first run", [
+                f"{what} This is the first run for this file: run the dry run, {cmd}, show the user what "
+                "it would move, and write it only on their word."]))
 
     # Open questions, highest rank first as the file orders them.
     sec = get("Open, by rank")
-    qs = [question_line(h, a, b, body, "Rank: " + clip(questions.field(body, "Rank"), 160)) for h, a, b, body in sec.blocks()]
-    parts.append(part("open", f"Open, by rank ({len(qs)}) {sec.span()}", qs or ["None."]))
+    blocks = sec.blocks()
+    qs = [question_line(h, a, b, body, "Rank: " + clip(questions.field(body, "Rank"), 160)) for h, a, b, body in blocks]
+    short = [question_line(clip(h, 80), a, b, body) for h, a, b, body in blocks]
+    shorter = short[:OPEN_SHORT] + ([f"- and {len(short) - OPEN_SHORT} more: read them by number in {sec.span()}"]
+                                    if len(short) > OPEN_SHORT else [])
+    head = f"Open, by rank ({len(qs)}) {sec.span()}"
+    parts.append({"key": "open", "level": 0, "levels": ["\n".join([f"## {head}", *(x or ["None."])]) + "\n"
+                                                         for x in (qs, short, shorter)]})
 
     sec = get("Where things stand")
     parts.append(part("projects", f"Where things stand ({archive.plural(len(sec.blocks()), 'project')}) {sec.span()}", projects(sec),
@@ -221,8 +235,9 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
     if agents is not None:
         live = questions.live_sessions(agents)
         rows = [f"- {s['name']} · {s['status']} · {s['kind']} · id {s['id']} · {s['cwd']}" for s in live]
-        parts.append(part("sessions", f"Live sessions ({len(live)} of {len(agents)}; finished and stopped ones left out)",
-                          rows or ["None."]))
+        title = f"Live sessions ({len(live)} of {len(agents)}; finished and stopped ones left out)"
+        parts.append(part("sessions", title, rows or ["None."], "",
+                          [" · ".join(f"{s['name']} ({s['status']})" for s in live) or "None."]))
 
     sec = get("By work type")
     lines, counts = [], []
@@ -276,7 +291,8 @@ def fit(parts: list, budget: int, trim: list = TRIM) -> str:
                 p["level"] += 1
     out = text()
     if len(out.encode()) >= budget:
-        note = "\n[Digest cut at the budget. Read the sections above by their line numbers.]\n"
+        note = ("\n[Digest cut at the budget: the parts below this point are left out. The header gives every "
+                "section's lines; `claude agents --json --all` lists the sessions.]\n")
         out = out.encode()[: budget - len(note.encode())].decode(errors="ignore").rsplit("\n", 1)[0] + note
     return out
 
@@ -318,7 +334,11 @@ def main(argv: list) -> int:
         if len(argv) != 2:
             print("usage: digest.py record <folder|file>", file=sys.stderr)
             return 2
-        sys.stdout.write(record(Path(argv[1]).expanduser()))
+        path = Path(argv[1]).expanduser()
+        if not (path / "CLAUDE.local.md" if path.is_dir() else path).is_file():
+            print(f"No progress record at {home(path)}: no such file, or a folder without CLAUDE.local.md.", file=sys.stderr)
+            return 1
+        sys.stdout.write(record(path))
         return 0
     agents = None if "--no-sessions" in argv else questions.agent_list()
     sys.stdout.write(digest(questions.SOURCE, questions.SOURCE.read_text(), dt.date.today(), agents))

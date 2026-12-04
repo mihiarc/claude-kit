@@ -28,7 +28,7 @@ can** from their recorded decisions, showing what it settled; **dispatch and ste
   on this machine too.
 - **The progress list**, at the path the user's CLAUDE.md names or `progress.md` beside the
   questions file: per project, what happened, newest first, with its date and source.
-  History goes here, not into the questions file.
+  History goes here, not into the questions file. It stays on this machine too.
 - **The session.** Named `chief-of-staff` (sessions report to that name), launched from the
   questions file's folder, with any launcher the user's CLAUDE.md names.
 - **Shared projects.** When the user's CLAUDE.md puts a project's questions in a shared tool (a
@@ -58,7 +58,8 @@ Every turn re-reads the context, so read only what the next step needs.
 2. **Run the digest**, and read the reports waiting for this session. The digest stands in for
    reading the file and for `claude agents --json --all`.
 3. **Act on what it flags.** When it says an archive is due, run the command it gives and say in
-   one line what moved; it deletes nothing, so it needs no word.
+   one line what moved; it deletes nothing, so it needs no word. The first run for a file is the
+   exception: the digest gives the dry run, and the user's word writes it.
 4. **Update the file** with what changed, settle what the recorded decisions answer (below),
    say in a few lines what changed, then interview the user.
 
@@ -136,8 +137,9 @@ user can also answer in chat in their own words (below).
 
 ## Dispatching and steering
 
-Read `references/sessions.md` before dispatching a task, asking the user for a merge, or wrapping
-up a session. Always:
+Read `references/sessions.md` before dispatching a task, acting on a session's report (done, a PR
+open, a denied command), asking the user for a merge, wrapping up a session, or writing to a
+person. Always:
 
 - **Every task starts with `start-task`** and runs as a background session that reports to
   `chief-of-staff`; the record it serves names the session.

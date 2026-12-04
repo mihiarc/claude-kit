@@ -3,6 +3,7 @@
 digest.py and archive.py share these, so they read the file the same way. The formats are in
 `references/file-format.md`. Nothing here writes a file.
 """
+import datetime as dt
 import json
 import os
 import re
@@ -14,14 +15,27 @@ RECENT_DAYS = 7  # closed records stay in the file this many days, then move to 
 
 H2 = re.compile(r"^## (.+)")
 H3 = re.compile(r"^### (.+)")
+FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def in_fence(lines: list) -> list:
+    """For each line, whether it sits inside a fenced code block (a fence line itself counts as
+    inside), so a `## ` or `### ` in quoted code is not taken for a heading."""
+    out, fence = [], False
+    for line in lines:
+        is_fence = bool(FENCE.match(line))
+        out.append(fence or is_fence)
+        fence = fence != is_fence
+    return out
 
 
 def split_file(text: str) -> list:
     """[(section, lines, first line number)], `_head` first; each section after it starts with its
     `## ` line. Joining every section's lines with newlines gives back the text exactly."""
+    lines = text.split("\n")
     out, name, buf, start = [], "_head", [], 1
-    for n, line in enumerate(text.split("\n"), 1):
-        m = H2.match(line)
+    for n, (line, code) in enumerate(zip(lines, in_fence(lines)), 1):
+        m = None if code else H2.match(line)
         if m:
             out.append((name, buf, start))
             name, buf, start = m.group(1).strip(), [line], n
@@ -29,6 +43,14 @@ def split_file(text: str) -> list:
             buf.append(line)
     out.append((name, buf, start))
     return out
+
+
+def iso(text: str) -> str:
+    """text if it is a real YYYY-MM-DD date, else "": `2025-13-01` and `2026-1-5` don't count."""
+    try:
+        return text if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) and dt.date.fromisoformat(text) else ""
+    except ValueError:
+        return ""
 
 
 def field(body: str, name: str) -> str:
@@ -40,7 +62,7 @@ def field(body: str, name: str) -> str:
 def closed_on(body: str) -> str:
     """The date on an answered record's `**Answered**`, `**Settled**` or `**Dropped**` line."""
     m = re.search(r"^\*\*(?:Answered|Settled|Dropped)\*\*\s*(\d{4}-\d{2}-\d{2})", body, flags=re.M)
-    return m.group(1) if m else ""
+    return iso(m.group(1)) if m else ""
 
 
 def type_label(head: str) -> str:

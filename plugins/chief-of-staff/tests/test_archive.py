@@ -114,6 +114,56 @@ class Moves(unittest.TestCase):
         self.assertNotIn("question 1?", again.new_text)
 
 
+class Review(unittest.TestCase):
+    """Cases from the PR's independent review."""
+
+    def test_an_impossible_or_loose_date_stays_and_is_listed(self):
+        loose_done = "- [admin, done 2026-1-5] **Loose.** Closed. Demo site."
+        text = qfile([item("2025-13-01", "Bad month"), loose_done, item(day(9), "Old")],
+                     [rec(1, "2025-02-30"), rec(2, day(9))])
+        p = archive.plan(text, {}, TODAY)
+        for kept in ("Bad month", "**Loose.**", "question 1?"):
+            self.assertIn(kept, p.new_text)
+        self.assertEqual(len(p.undated), 3)
+        self.assertEqual(p.count, {"done": 1, "answered": 1})
+
+    def test_a_second_paragraph_moves_with_its_item(self):
+        text = qfile([item(day(9), "Two") + "\n\n  second para.", item(day(0), "New")], [])
+        p = archive.plan(text, {}, TODAY)
+        self.assertNotIn("second para.", p.new_text)
+        self.assertIn("**Two.** Closed. Demo site.\n\n  second para.", p.archives["2026-11"])
+        self.assertIn("**New.**", p.new_text)
+
+    def test_an_unindented_line_after_a_moved_item_stays_and_is_listed(self):
+        """In a real file this was the section's intro, left between two items."""
+        text = qfile([item(day(0), "New"), item(day(9), "Old"), "A loose note.", item(day(10), "Older")], [])
+        p = archive.plan(text, {}, TODAY)
+        self.assertIn("**New.** Closed. Demo site.\nA loose note.\n", p.new_text)
+        lines = text.split("\n")
+        self.assertEqual([lines[n - 1] for n in p.loose], ["A loose note."])
+        self.assertEqual(p.count, {"done": 2})
+
+    def test_a_heading_inside_a_fence_stays_in_its_record(self):
+        fenced = rec(3, day(9)).replace("Why now.", "Why now.\n\n```markdown\n### Install\n## Setup\n```")
+        kept = rec(4, day(1)).replace("Why now.", "Why now.\n\n```\n### Kept heading\n```")
+        p = archive.plan(qfile([], [kept, fenced]), {}, TODAY)
+        self.assertNotIn("question 3?", p.new_text)
+        self.assertNotIn("### Install", p.new_text)
+        self.assertIn("### Kept heading", p.new_text)
+        self.assertEqual(p.count, {"answered": 1})
+        self.assertIn(fenced, p.archives["2026-11"])
+
+    def test_identical_records_are_all_kept(self):
+        p = archive.plan(qfile([item(day(9), "Same"), item(day(9), "Same")], []), {}, TODAY)
+        self.assertEqual(p.archives["2026-11"].count("**Same.**"), 2)
+
+    def test_a_double_blank_line_in_a_kept_record_does_not_block_the_run(self):
+        kept = rec(1, day(1)) + "\n\n\nA later note."
+        p = archive.plan(qfile([], [kept, rec(2, day(9))]), {}, TODAY)
+        self.assertIn(kept, p.new_text)
+        self.assertNotIn("question 2?", p.new_text)
+
+
 class Property(unittest.TestCase):
     def test_nothing_is_lost_and_a_second_run_moves_nothing(self):
         for seed in range(60):
@@ -185,6 +235,21 @@ class Main(unittest.TestCase):
         arch = (self.dir / "questions.archive-2026-11.md").read_text()
         self.assertEqual(arch.count("**Old.**"), 1)
         self.assertNotIn("**Old.**", self.src.read_text())
+
+    def test_a_symlinked_file_keeps_its_link(self):
+        real = self.dir / "real.md"
+        self.src.rename(real)
+        self.src.symlink_to(real)
+        self.run_main("--apply")
+        self.assertTrue(self.src.is_symlink())
+        self.assertNotIn("**Old.**", real.read_text())
+
+    def test_crlf_line_endings_are_kept(self):
+        self.src.write_bytes(self.text.replace("\n", "\r\n").encode())
+        self.run_main("--apply")
+        self.assertIn(b"\r\n", self.src.read_bytes())
+        self.assertNotIn(b"\n", self.src.read_bytes().replace(b"\r\n", b""))
+        self.assertIn(b"\r\n", (self.dir / "questions.archive-2026-11.md").read_bytes())
 
 
 if __name__ == "__main__":

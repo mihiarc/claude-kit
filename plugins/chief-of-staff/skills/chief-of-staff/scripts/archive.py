@@ -25,9 +25,9 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from questions import H3, RECENT_DAYS, SOURCE, closed_on, split_file  # noqa: E402
+from questions import H3, RECENT_DAYS, SOURCE, closed_on, in_fence, iso, split_file  # noqa: E402
 
-DONE_ITEM = re.compile(r"^- \[[^\],]+,\s*done\s+(\d{4}-\d{2}-\d{2})\]")
+DONE_ITEM = re.compile(r"^- \[[^\],]+,\s*done\s+([^\]]*)\]")  # the date is checked by iso()
 ARCHIVED = ("Done", "Answered")
 
 
@@ -40,7 +40,7 @@ class Rec:
     @property
     def date(self) -> str:
         if self.kind == "done":
-            return DONE_ITEM.match(self.lines[0]).group(1)
+            return iso(DONE_ITEM.match(self.lines[0]).group(1).strip())
         return closed_on("\n".join(self.lines[1:]))
 
     @property
@@ -49,23 +49,36 @@ class Rec:
 
 
 def parse_section(name: str, lines: list, start: int) -> list:
-    """A Done or Answered section as a list of plain lines and Rec objects, in order."""
-    out, cur = [], None
-    for i, line in enumerate(lines):
+    """A Done or Answered section as a list of plain lines and Rec objects, in order.
+
+    An Answered record runs from its `### ` heading to the next one outside a code fence. A Done
+    item takes its indented lines, also those after a blank line. An unindented line stays plain,
+    even right after an item: in a real file that is section text, such as the intro."""
+    out, cur, blanks = [], None, []
+    for i, (line, code) in enumerate(zip(lines, in_fence(lines))):
+        if name == "Answered":
+            if not code and H3.match(line):
+                cur = Rec("answered", [line], start + i)
+                out.append(cur)
+            elif cur is not None:
+                cur.lines.append(line)
+            else:
+                out.append(line)
+            continue
         if name == "Done" and DONE_ITEM.match(line):
-            cur = Rec("done", [line], start + i)
+            out += blanks
+            blanks, cur = [], Rec("done", [line], start + i)
             out.append(cur)
-        elif name == "Done" and cur is not None and line[:1] in (" ", "\t") and line.strip():
-            cur.lines.append(line)
-        elif name == "Answered" and H3.match(line):
-            cur = Rec("answered", [line], start + i)
-            out.append(cur)
-        elif name == "Answered" and cur is not None:
-            cur.lines.append(line)
+        elif name == "Done" and cur is not None and not line.strip():
+            blanks.append(line)
+        elif name == "Done" and cur is not None and line[:1] in (" ", "\t"):
+            cur.lines += blanks + [line]
+            blanks = []
         else:
-            cur = None
+            out += blanks
+            blanks, cur = [], None
             out.append(line)
-    return out
+    return out + blanks
 
 
 def records(text: str) -> list:
@@ -75,18 +88,6 @@ def records(text: str) -> list:
         if name in ARCHIVED:
             recs += [p for p in parse_section(name, lines, start) if isinstance(p, Rec)]
     return recs
-
-
-def collapse_blank(lines: list) -> list:
-    out = []
-    for line in lines:
-        if line.strip() or not (out and not out[-1].strip()):
-            out.append(line)
-    return out
-
-
-def render(parts: list) -> list:
-    return [l for p in parts for l in (p.lines if isinstance(p, Rec) else [p])]
 
 
 def archive_head(month: str, stem: str) -> str:
@@ -115,11 +116,14 @@ def merge_archive(old: str, moved: list, month: str, stem: str) -> str:
         plain = [p for p in parts if not isinstance(p, Rec)]
         kind = "done" if name == "Done" else "answered"
         recs = [p for p in parts if isinstance(p, Rec)]
-        have = {r.text for r in recs}
+        have = Counter(r.text for r in recs)
         for r in moved:
-            if r.kind == kind and r.text not in have:
+            if r.kind != kind:
+                continue
+            if have[r.text]:  # already here from an interrupted run: count it once
+                have[r.text] -= 1
+            else:
                 recs.append(r)
-                have.add(r.text)
         recs.sort(key=lambda r: r.date, reverse=True)  # stable: equal dates keep their order
         while plain and not plain[-1].strip():
             plain.pop()
@@ -130,9 +134,11 @@ def merge_archive(old: str, moved: list, month: str, stem: str) -> str:
 
 
 class Plan:
-    def __init__(self, old_text: str, new_text: str, archives: dict, moved: dict, undated: list, since: str):
+    def __init__(self, old_text: str, new_text: str, archives: dict, moved: dict, undated: list, since: str,
+                 loose: list = ()):
         self.old_text, self.new_text, self.archives = old_text, new_text, archives
         self.moved, self.undated, self.since = moved, undated, since
+        self.loose = list(loose)  # line numbers of unindented lines right after a moved item, left in place
 
     @property
     def count(self) -> Counter:
@@ -143,43 +149,56 @@ def plan(text: str, archives: dict, today: dt.date, days: int = RECENT_DAYS, ste
     """What an archive run would write. `archives` maps a month (YYYY-MM) to the archive file's
     current text, or "" when there is none. Raises SystemExit if a check fails."""
     since = (today - dt.timedelta(days=days)).isoformat()
-    out, moved, undated = [], {}, []
+    out, moved, undated, loose = [], {}, [], []
     for name, lines, start in split_file(text):
         if name not in ARCHIVED:
             out += lines
             continue
-        parts, kept = parse_section(name, lines, start), []
-        for p in parts:
+        new_lines, seam, removed, n, after_moved = [], False, False, start, False
+        for p in parse_section(name, lines, start):
+            n, at = n + (len(p.lines) if isinstance(p, Rec) else 1), n
+            if isinstance(p, str) and after_moved and p.strip():
+                loose.append(at)
+            after_moved = False
             if isinstance(p, Rec) and not p.date:
                 undated.append(p)
             if isinstance(p, Rec) and p.date and p.date < since:
                 moved.setdefault(p.date[:7], []).append(p)
-            else:
-                kept.append(p)
-        new_lines = render(kept)
-        if len(kept) != len(parts):
-            new_lines = collapse_blank(new_lines)
-            if lines[-1:] == [""] and new_lines[-1:] != [""]:
-                new_lines.append("")  # keep the blank line before the next section
+                seam = removed = after_moved = True
+                continue
+            for line in p.lines if isinstance(p, Rec) else [p]:
+                if seam and not line.strip() and new_lines and not new_lines[-1].strip():
+                    continue  # where a record left, two blank lines become one
+                seam = seam and not line.strip()
+                new_lines.append(line)
+        if removed and lines[-1:] == [""] and new_lines[-1:] != [""]:
+            new_lines.append("")  # keep the blank line before the next section
         out += new_lines
     new_text = "\n".join(out)
     if text.endswith("\n") and not new_text.endswith("\n"):
         new_text += "\n"
     new_archives = {m: merge_archive(archives.get(m, ""), recs, m, stem) for m, recs in moved.items()}
     check(text, new_text, {m: archives.get(m, "") for m in moved}, new_archives, since)
-    return Plan(text, new_text, new_archives, moved, undated, since)
+    return Plan(text, new_text, new_archives, moved, undated, since, loose)
 
 
 def check(old: str, new: str, old_arch: dict, new_arch: dict, since: str) -> None:
     """Nothing lost, nothing archived left behind, every other section unchanged."""
     def fail(why: str):
         raise SystemExit(f"archive.py: check failed, nothing written: {why}")
-    before = Counter(r.text for t in [old, *old_arch.values()] for r in records(t))
+    in_file, in_arch = Counter(r.text for r in records(old)), Counter(r.text for t in old_arch.values() for r in records(t))
+    left_in = Counter(r.text for r in records(new))
     after = Counter(r.text for t in [new, *new_arch.values()] for r in records(t))
-    if set(before) != set(after):
-        fail(f"{len(set(before) - set(after))} records would be lost")
-    if any(after[k] > before[k] for k in after):
-        fail("a record would be duplicated")
+    lost = dup = 0
+    for k in set(in_file) | set(in_arch) | set(after):
+        # A moved record is in the archive once per copy, even if an interrupted run put it there.
+        want = max(in_file[k], in_arch[k]) if left_in[k] < in_file[k] else in_file[k] + in_arch[k]
+        lost += max(0, want - after[k])
+        dup += max(0, after[k] - want)
+    if lost:
+        fail(f"{plural(lost, 'record')} would be lost")
+    if dup:
+        fail(f"{plural(dup, 'record')} would be duplicated")
     left = [r for r in records(new) if r.date and r.date < since]
     if left:
         fail(f"{len(left)} records from before {since} would stay in the file")
@@ -199,9 +218,11 @@ def archive_path(source: Path, month: str) -> Path:
     return source.with_name(f"{source.stem}.archive-{month}.md")
 
 
-def write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str, newline: str = "\n") -> None:
+    path = path.resolve()  # through a symlink to its file, never over the link
     tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_text(text)
+    with open(tmp, "w", newline=newline) as f:
+        f.write(text)
     if path.exists():
         shutil.copymode(path, tmp)
     os.replace(tmp, path)
@@ -232,6 +253,7 @@ def main(argv: list = None) -> int:
     args = ap.parse_args(argv)
     source = SOURCE
     text = source.read_text()
+    newline = "\r\n" if b"\r\n" in source.read_bytes() else "\n"  # write back the line endings it has
     months = {r.date[:7] for r in records(text) if r.date}
     current = {m: (archive_path(source, m).read_text() if archive_path(source, m).exists() else "") for m in months}
     p = plan(text, current, args.today, args.days, source.stem)
@@ -249,6 +271,9 @@ def main(argv: list = None) -> int:
     if p.undated:
         lines = ", ".join(f"L{r.lineno}" for r in p.undated[:12]) + (f" and {len(p.undated) - 12} more" if len(p.undated) > 12 else "")
         print(f"Left in place, with no YYYY-MM-DD close date (fix the date and rerun): {lines}.")
+    if p.loose:
+        lines = ", ".join(f"L{n}" for n in p.loose[:12]) + (f" and {len(p.loose) - 12} more" if len(p.loose) > 12 else "")
+        print(f"Left in place, right after an item that moves (if a line belongs to the item, indent it and rerun): {lines}.")
     if not p.moved:
         return 0
     if not args.apply:
@@ -259,11 +284,11 @@ def main(argv: list = None) -> int:
     backup = backup_path(source, args.today)
     shutil.copy2(source, backup)
     for m, t in p.archives.items():
-        write_atomic(archive_path(source, m), t)
+        write_atomic(archive_path(source, m), t, newline)
     if source.read_text() != text:
         raise SystemExit("archive.py: the questions file changed after the archives were written; it was left as it "
                          "is. Rerun: records already in an archive are not added twice.")
-    write_atomic(source, p.new_text)
+    write_atomic(source, p.new_text, newline)
     print(f"Backup: {backup.name}")
     return 0
 

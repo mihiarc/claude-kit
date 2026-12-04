@@ -1,6 +1,8 @@
 """digest.py: the start-pass digest points at the right lines, stays under its budget, flags lines
 over the cap, lists only live sessions, and cuts a progress record to what a check needs."""
+import contextlib
 import datetime as dt
+import io
 import os
 import re
 import sys
@@ -136,6 +138,46 @@ class Record(unittest.TestCase):
 
     def test_no_progress_section(self):
         self.assertIn("No `## Progress` section", digest.record(self.write("# Notes\n")))
+
+
+class Review(unittest.TestCase):
+    """Cases from the PR's independent review."""
+
+    def test_many_open_questions_and_sessions_still_fit_every_part(self):
+        long = "word " * 40
+        opens = "".join(f"### {n}. [admin] Project {n}: decision {n} {long[:90]}?\n\nWhy.\n\n**Rank:** {long}\n\n" for n in range(1, 61))
+        text = big_file().replace("## Open, by rank\n\n", "## Open, by rank\n\n" + opens, 1)
+        agents = [{"id": f"a{i}", "name": f"repo-{i}--a-long-task-name", "state": "busy", "kind": "background",
+                   "cwd": f"/work/repo-{i}/.claude/worktrees/a-long-task-name"} for i in range(40)]
+        out = run(text, agents)
+        self.assertLess(len(out.encode()), digest.BUDGET)
+        self.assertNotIn("Digest cut", out)
+        for want in ("## Open, by rank (90)", "## Live sessions (40", "PRs ready to merge", "Commands for you to run",
+                     "Where things stand"):
+            self.assertIn(want, out)
+
+    def test_a_missing_section_gives_no_line_zero(self):
+        self.assertNotIn("L0", run("# Q\n\nNext free number: 1\n"))
+
+    def test_a_missing_record_says_so(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(digest.main(["record", "/nonexistent/folder"]), 1)
+        self.assertIn("No progress record", err.getvalue())
+
+    def test_the_first_archive_run_is_a_dry_run(self):
+        d = Path(tempfile.mkdtemp())
+        sample = SAMPLE.read_text()
+        first = digest.digest(d / "questions.md", sample, TODAY, None)
+        self.assertIn("first run", first)
+        self.assertNotIn("--apply", first)
+        (d / "questions.archive-2000-01.md").write_text("# Archive\n")
+        self.assertIn("--apply", digest.digest(d / "questions.md", sample, TODAY, None))
+
+    def test_home_is_replaced_only_at_a_folder_boundary(self):
+        h = str(Path.home())
+        self.assertEqual(digest.home(h + "/x"), "~/x")
+        self.assertEqual(digest.home(h + "y/x"), h + "y/x")
 
 
 if __name__ == "__main__":
