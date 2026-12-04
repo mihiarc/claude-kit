@@ -28,7 +28,7 @@ There are two ways in. Both write the same files, so you can start on one and sw
 3. **Start a new session and ask for the setup.** Claude Code picks up a newly installed skill in a new session. Start one, then type `set up the kit` and press Return. (The skill's command, `/kit-setup:kit-setup`, does the same; a plugin's commands are named `<plugin>:<skill>`, which is why the name appears twice.)
 
    If a window appears asking to install Apple's command line developer tools, click Install and wait for it to finish. The setup needs `python3`, which comes with those tools, and it tells you when to carry on.
-4. **Answer the questions.** It asks, one at a time, what you use Claude for, whether you keep your work in git (if you don't, each task gets a plain folder), where documents for you should go, what must stay private, and how you like drafts written. Each question has a suggested answer, and any of them can be skipped and answered later. Last, it offers the extras one at a time, each optional: a status line (a line under the message box showing the session's name, how full its memory is, and how much of your usage limits is left), session names, and Docket (a page in your browser listing what's waiting on you).
+4. **Answer the questions.** It asks, one at a time, what you use Claude for, whether you keep your work in git (if you don't, each task gets a plain folder), where documents for you should go, what must stay private, and how you like drafts written. Each question has a suggested answer, and any of them can be skipped and answered later. Last, it offers the extras one at a time, each optional: a status line (a line under the message box showing the session's name, how full its memory is, and how much of your usage limits is left) and session names.
 5. **Read the preview, then say yes.** It shows your new `CLAUDE.md` (the file of your own rules and details that Claude reads every session), the settings in plain words, and every file it would create or replace. Nothing is written until you say yes; if you say stop, nothing has changed.
 6. **Start a new session** so Claude reads your new files, and try "start a task on my grant application" (or whatever you're working on).
 
@@ -122,7 +122,7 @@ The kit's base settings ([`starter/settings.json`](starter/settings.json)) start
 
 ## Platforms
 
-The kit is developed and tested on macOS. The installer's tests also run its bash setup, and the plugins have Linux fallbacks (the PDF builder's Chrome path, the default browser for Docket), but no one has run the whole kit on Linux yet. Docket's Attach button drives macOS's Terminal app, so it appears only on macOS. `kit-secret` uses the macOS keychain, or `secret-tool` on Linux. Windows is untested.
+The kit is developed and tested on macOS. The installer's tests also run its bash setup, and the plugins have Linux fallbacks (the PDF builder's Chrome path), but no one has run the whole kit on Linux yet. `kit-secret` uses the macOS keychain, or `secret-tool` on Linux. Windows is untested.
 
 ## Plugins
 
@@ -130,7 +130,7 @@ The kit is developed and tested on macOS. The installer's tests also run its bas
 |---|---|---|
 | [kit-setup](plugins/kit-setup) | skill | Guided setup of the kit from inside Claude Code, no terminal needed: interviews you, shows the `CLAUDE.md` and settings it would write, writes them only on your yes through the kit's installer, backs up what it replaces, and offers the extras. |
 | [start-task](plugins/start-task) | skill | Starts a task in a fresh Claude session: sizes it, settles open decisions with you, and writes its opening progress record (goal, what is settled, the checks that define done, what is out of scope) where the new session loads it. Tasks in a git repo get a worktree; other tasks get a plain folder. |
-| [chief-of-staff](plugins/chief-of-staff) | skill | Runs one chief-of-staff session across all your projects: it interviews you on the questions waiting on you, settles what your recorded decisions already answer, dispatches tasks to background sessions and steers them by message. Includes Docket, a local task board (waiting on you, waiting on others, someday, done) to filter, move and answer the waiting items from, and a digest that keeps each pass's reading small. |
+| [chief-of-staff](plugins/chief-of-staff) | skill | Runs one chief-of-staff session across all your projects: it interviews you on the questions waiting on you, settles what your recorded decisions already answer, dispatches tasks to background sessions and steers them by message. Includes a digest that keeps each pass's reading small, and an archive that moves closed records out of the questions file a week after they close. |
 | [verify-setup](plugins/verify-setup) | skill | Writes a repo's own `pr-checks` skill, how to check a change there end to end, from the repo's real commands, running each one before writing it down. |
 | [papercuts](plugins/papercuts) | skill + hook | A sweep skill that triages a papercut log into gotchas, repo PRs you pick and open decisions, and a hook that hands a session the one gotcha line its command or error needs. |
 | [human-handoff](plugins/human-handoff) | skill | Packages finished work for a human collaborator and drafts the covering note; sends only on your word. |

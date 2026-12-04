@@ -1,6 +1,6 @@
 # Questions waiting on you
 
-Answer in your own words in the chief-of-staff session, or on the Docket page if you run it. Answered questions move to the end, and once they are a week old to the month's archive file beside this one; none is deleted.
+Answer in your own words in the chief-of-staff session. Answered questions move to the end, and once they are a week old to the month's archive file beside this one; none is deleted.
 
 Next free number: 6 · Next command: C1
 

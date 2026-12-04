@@ -60,8 +60,7 @@ Every turn re-reads the context, so read only what the next step needs.
 3. **Act on what it flags.** When it says an archive is due, run the command it gives and say in
    one line what moved; it deletes nothing, so it needs no word.
 4. **Update the file** with what changed, settle what the recorded decisions answer (below),
-   say in a few lines what changed, then interview the user. Rebuild Docket after each change
-   (`references/docket.md`).
+   say in a few lines what changed, then interview the user.
 
 It keeps no handoff of its own: its state is the questions file and the progress records. When
 its context grows long or the day ends, it updates the file and ends; the next starts at step 1.
@@ -76,7 +75,7 @@ are stable and never reused, but in chat a question goes by its title.
 ### When a question is answered
 
 Mark it answered and move it to **Answered** at the end of the file, newest first. Never delete
-it. Add one line under its heading, with the date as `YYYY-MM-DD` (Docket and the archive read it):
+it. Add one line under its heading, with the date as `YYYY-MM-DD` (the digest and archive read it):
 
 ```markdown
 **Answered** <date> by <who>: <their words>.
@@ -146,8 +145,3 @@ up a session. Always:
 - **Every PR gets an independent review before the user is asked to merge it.**
 - **Merges, sends, deploys, applies, deletions and spending wait for the user's explicit word
   in this session**, per action. Tidying up after a finished task is the exception.
-
-## Docket
-
-`docket/` builds Docket, a local page of the questions file that the user filters and answers
-from. Read `references/docket.md` before building or serving it, or acting on its inbox.

@@ -37,7 +37,7 @@ Refs: <PRs, SHAs, paths, thread ids, separated by ` · `>
 - **Rank by logic you can state.** Order the open questions by rank: what is blocked and for
   how long, how reversible the choice is, whether people outside the team see it, and dates the
   user set. Don't guess deadlines; ask, and record the date the user gives.
-- **Numbers are stable and never reused.** A number is the record's id for sessions, Docket and
+- **Numbers are stable and never reused.** A number is the record's id for sessions and
   Refs. The user may see it in the file but never has to use it: in chat, name a question by its
   title, and expect the user to name it by what it is about.
 - **Facts are checked.** A session's report is model output, not the user's word; check any

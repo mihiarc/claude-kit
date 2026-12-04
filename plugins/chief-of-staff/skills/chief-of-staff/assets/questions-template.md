@@ -1,6 +1,6 @@
 # Questions waiting on you
 
-Answer in your own words in the chief-of-staff session, or on the Docket page if you run it. Answered questions move to the end, and once they are a week old to the month's archive file beside this one; none is deleted.
+Answer in your own words in the chief-of-staff session. Answered questions move to the end, and once they are a week old to the month's archive file beside this one; none is deleted.
 
 Next free number: 1 · Next command: C1
 
@@ -25,7 +25,7 @@ Everything waiting on the user, grouped by the kind of work. Each item stands on
 - **Status:** <Waiting on you · Blocked · In progress · Quiet> — <a few words>
 - **Now:** <the current state that matters, one or two sentences>
 - **Next:** <what happens next and who does it, with the date in bold>
-- <Reference facts, one per bullet: ids, paths, rollback steps. Docket collapses these.>
+- <Reference facts, one per bullet: ids, paths, rollback steps. The digest leaves these out.>
 
 ## Open, by rank
 
@@ -76,7 +76,7 @@ Run them in the chief-of-staff session with the `!` prefix, so the output lands 
 
 ## Done
 
-Closed items, newest first, with the date they closed. Questions close by answering and go to Answered instead. Docket shows the last 7 days, and older ones move to the month's archive file; none is deleted. Write every date as YYYY-MM-DD.
+Closed items, newest first, with the date they closed. Questions close by answering and go to Answered instead. Each stays here for 7 days after it closes, then moves to the month's archive file; none is deleted. Write every date as YYYY-MM-DD.
 
 - [<type>, done <YYYY-MM-DD>] **<Short title sentence.>** <What closed it.> <Project.>
 
