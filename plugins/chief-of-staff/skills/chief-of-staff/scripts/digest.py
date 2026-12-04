@@ -15,6 +15,7 @@ live sections (all but Done and Answered) longer than CAP characters.
 import datetime as dt
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -24,6 +25,7 @@ import questions  # noqa: E402  the file's parts, read the way archive.py reads 
 
 BUDGET = 12_000  # bytes of digest: under 15 KB with room to read the records the session asks about
 RECORD_BUDGET = 3_000  # bytes of a progress-record digest
+UNAVAILABLE = "unavailable"  # in place of the session list when `claude agents` fails
 CAP = 400  # characters in any line of a live section
 LIVE_EXEMPT = ("Done", "Answered")
 QUESTION = re.compile(r"(\d+)\.\s+(?:\[([^\]]+)\]\s+)?(?:([^:]+):\s+)?(.*)")
@@ -42,6 +44,13 @@ def clip(text: str, n: int) -> str:
 def home(path) -> str:
     p, h = str(path), str(Path.home())
     return "~" + p[len(h):] if p == h or p.startswith(h + os.sep) else p
+
+
+def shell(path) -> str:
+    """A path as one shell word: a leading ~/ stays bare so the shell expands it; the rest is quoted
+    when it needs to be."""
+    h = home(path)
+    return "~/" + shlex.quote(h[2:]) if h.startswith("~/") else shlex.quote(h)
 
 
 class Section:
@@ -85,11 +94,7 @@ def over_cap(secs: list) -> list:
     for s in secs:
         if s.name in LIVE_EXEMPT:
             continue
-        code = False
-        for n, line in s.rows:
-            if line.lstrip().startswith("```"):
-                code = not code
-                continue
+        for (n, line), code in zip(s.rows, questions.in_fence([l for _, l in s.rows])):
             if not code and not line.lstrip().startswith("|") and len(line) > CAP:
                 out.append((n, s.name, len(line), line))
     return out
@@ -161,7 +166,8 @@ def part(key: str, title: str, lines: list, pointer: str = "", compact: "list | 
 
 
 # To stay in the budget, the digest steps parts down in this order, each to its next level.
-TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", "projects", "open", "sessions", "open"]
+TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", "projects", "open", "sessions", "open",
+        "sessions"]
 OPEN_SHORT = 30  # open questions listed by title once the list itself has to shrink
 
 
@@ -196,8 +202,8 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
         due, p = None, None
         parts.append(part("archive", "Archive check failed", [str(e)]))
     if due and (due["done"] or due["answered"]):
-        env = f"COS_QUESTIONS={home(source)} " if os.environ.get("COS_QUESTIONS") else ""
-        cmd = f"{env}python3 -I {home(Path(os.path.abspath(__file__)).with_name('archive.py'))}"
+        env = f"COS_QUESTIONS={shell(source)} " if os.environ.get("COS_QUESTIONS") else ""
+        cmd = f"{env}python3 -I {shell(Path(os.path.abspath(__file__)).with_name('archive.py'))}"
         what = (f"{archive.plural(due['done'], 'Done item')} and {archive.plural(due['answered'], 'Answered record')} "
                 f"closed before {p.since}.")
         if any(source.parent.glob(f"{source.stem}.archive-*.md")):
@@ -232,12 +238,19 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
     parts.append(part("commands", f"Commands for you to run ({len(cmds)}) {sec.span()}", cmds or ["None."],
                       f"Commands for you to run: left out; read {sec.span()}"))
 
-    if agents is not None:
+    if agents == UNAVAILABLE:
+        parts.append(part("sessions", "Live sessions: the session list failed", [
+            "`claude agents --json --all` failed or timed out. Run it yourself and read only the live sessions."]))
+    elif agents is not None:
         live = questions.live_sessions(agents)
         rows = [f"- {s['name']} · {s['status']} · {s['kind']} · id {s['id']} · {s['cwd']}" for s in live]
         title = f"Live sessions ({len(live)} of {len(agents)}; finished and stopped ones left out)"
-        parts.append(part("sessions", title, rows or ["None."], "",
-                          [" · ".join(f"{s['name']} ({s['status']})" for s in live) or "None."]))
+        names = [f"{s['name']} ({s['status']})" for s in live]
+        compact = [" · ".join(names[i:i + 6]) for i in range(0, min(len(names), 60), 6)]
+        compact += [f"and {len(names) - 60} more"] if len(names) > 60 else []
+        parts.append(part("sessions", title, rows or ["None."],
+                          f"{title}: left out to stay under the budget; list them with `claude agents --json --all`",
+                          compact or ["None."]))
 
     sec = get("By work type")
     lines, counts = [], []
@@ -279,16 +292,25 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
 
 
 def fit(parts: list, budget: int, trim: list = TRIM) -> str:
-    """Join the parts, stepping them down in `trim` order until the whole is under budget; as a
-    last resort, cut the text at the budget."""
+    """Join the parts, stepping them down in `trim` order until the whole is under budget, then
+    stepping back up, most important first, every part that still fits; as a last resort, cut the
+    text at the budget."""
     parts = [dict(p) for p in parts]
     text = lambda: "\n".join(p["levels"][p["level"]] for p in parts)
+    steps = []
     for key in trim:
         if len(text().encode()) < budget:
             break
-        for p in parts:
+        for i, p in enumerate(parts):
             if p["key"] == key and p["level"] < len(p["levels"]) - 1:
                 p["level"] += 1
+                steps.append(i)
+    for i in reversed(steps):
+        if parts[i]["level"] == 0:
+            continue
+        parts[i]["level"] -= 1
+        if len(text().encode()) >= budget:
+            parts[i]["level"] += 1
     out = text()
     if len(out.encode()) >= budget:
         note = ("\n[Digest cut at the budget: the parts below this point are left out. The header gives every "
@@ -341,6 +363,8 @@ def main(argv: list) -> int:
         sys.stdout.write(record(path))
         return 0
     agents = None if "--no-sessions" in argv else questions.agent_list()
+    if agents is None and "--no-sessions" not in argv:
+        agents = UNAVAILABLE
     sys.stdout.write(digest(questions.SOURCE, questions.SOURCE.read_text(), dt.date.today(), agents))
     return 0
 

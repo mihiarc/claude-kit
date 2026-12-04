@@ -97,10 +97,10 @@ def archive_head(month: str, stem: str) -> str:
             "Nothing is deleted.\n")
 
 
-def merge_archive(old: str, moved: list, month: str, stem: str) -> str:
+def merge_archive(old: str, moved: list, month: str, stem: str, already: "list | None" = None) -> str:
     """The archive's text with `moved` added to its Done and Answered sections, newest first.
-    A moved record already in the archive (from an interrupted earlier run) is not added twice.
-    Anything else in the archive is kept as it is."""
+    A moved record already in the archive (from an interrupted earlier run) is not added twice;
+    it goes on `already`, so the run can say so. Anything else in the archive is kept as it is."""
     text = old if old.strip() else archive_head(month, stem) + "\n## Done\n\n## Answered\n"
     secs = split_file(text)
     if not any(n == "Done" for n, _, _ in secs):
@@ -122,6 +122,8 @@ def merge_archive(old: str, moved: list, month: str, stem: str) -> str:
                 continue
             if have[r.text]:  # already here from an interrupted run: count it once
                 have[r.text] -= 1
+                if already is not None:
+                    already.append(r)
             else:
                 recs.append(r)
         recs.sort(key=lambda r: r.date, reverse=True)  # stable: equal dates keep their order
@@ -135,10 +137,11 @@ def merge_archive(old: str, moved: list, month: str, stem: str) -> str:
 
 class Plan:
     def __init__(self, old_text: str, new_text: str, archives: dict, moved: dict, undated: list, since: str,
-                 loose: list = ()):
+                 loose: list = (), already: list = ()):
         self.old_text, self.new_text, self.archives = old_text, new_text, archives
         self.moved, self.undated, self.since = moved, undated, since
         self.loose = list(loose)  # line numbers of unindented lines right after a moved item, left in place
+        self.already = list(already)  # moved records the archive held already: kept once
 
     @property
     def count(self) -> Counter:
@@ -177,9 +180,10 @@ def plan(text: str, archives: dict, today: dt.date, days: int = RECENT_DAYS, ste
     new_text = "\n".join(out)
     if text.endswith("\n") and not new_text.endswith("\n"):
         new_text += "\n"
-    new_archives = {m: merge_archive(archives.get(m, ""), recs, m, stem) for m, recs in moved.items()}
+    already: list = []
+    new_archives = {m: merge_archive(archives.get(m, ""), recs, m, stem, already) for m, recs in moved.items()}
     check(text, new_text, {m: archives.get(m, "") for m in moved}, new_archives, since)
-    return Plan(text, new_text, new_archives, moved, undated, since, loose)
+    return Plan(text, new_text, new_archives, moved, undated, since, loose, already)
 
 
 def check(old: str, new: str, old_arch: dict, new_arch: dict, since: str) -> None:
@@ -274,6 +278,9 @@ def main(argv: list = None) -> int:
     if p.loose:
         lines = ", ".join(f"L{n}" for n in p.loose[:12]) + (f" and {len(p.loose) - 12} more" if len(p.loose) > 12 else "")
         print(f"Left in place, right after an item that moves (if a line belongs to the item, indent it and rerun): {lines}.")
+    if p.already:
+        lines = ", ".join(f"L{r.lineno}" for r in p.already[:12]) + (f" and {len(p.already) - 12} more" if len(p.already) > 12 else "")
+        print(f"Already in the archive, so kept there once (an interrupted run, or an exact duplicate in the file): {lines}.")
     if not p.moved:
         return 0
     if not args.apply:

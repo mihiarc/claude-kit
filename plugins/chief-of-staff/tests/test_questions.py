@@ -39,6 +39,8 @@ class Parts(unittest.TestCase):
         body = "Why.\n\n**Rank:** blocks the deploy\n\n**Settled** 2026-12-01 by chief-of-staff, per 12: yes."
         self.assertEqual((q.closed_on(body), q.field(body, "Rank")), ("2026-12-01", "blocks the deploy"))
         self.assertEqual(q.closed_on("**Answered** Nov 23 by you: yes."), "")
+        quoted = "```\n**Answered** 2020-01-01 by someone: quoted.\n```\n\n**Answered** 2026-12-01 by you: yes."
+        self.assertEqual(q.closed_on(quoted), "2026-12-01")
 
     def test_split_file_gives_back_the_text(self):
         for text in (SAMPLE.read_text(), TEMPLATE.read_text(), "", "no sections\n", "## A\n\n## A\n"):

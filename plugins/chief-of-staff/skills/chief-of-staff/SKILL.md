@@ -39,16 +39,17 @@ can** from their recorded decisions, showing what it settled; **dispatch and ste
 
 Every turn re-reads the context, so read only what the next step needs.
 
-- **Read the file through the digest.** `python3 -I scripts/digest.py` (in this skill's folder;
-  `COS_QUESTIONS` names a file elsewhere) prints, in under 12 KB, each project's status, the open
+- **Read the file through the digest.** `python3 -I "${CLAUDE_SKILL_DIR}/scripts/digest.py"`
+  (`COS_QUESTIONS` names a file elsewhere) prints, in under 12 KB, each project's status, the open
   questions by rank, the items, PRs, commands, what closed this week and the live sessions, with
   line numbers. Read more by those numbers (`sed -n '<a>,<b>p' <file>`), never a whole section.
   Grep the archives and the progress list; never read them whole.
 - **A line holds current state, in at most 400 characters** (outside Done and Answered). The
   digest lists each line over that: rewrite it to what is true now and move its history to the
   progress list. Hand a long list to a subagent.
-- **Read a task's progress record through** `python3 -I scripts/digest.py record <folder>` (its
-  task, Next, open questions, Branch, end of Done), and the rest by line number.
+- **Read a task's progress record through**
+  `python3 -I "${CLAUDE_SKILL_DIR}/scripts/digest.py" record <folder>` (its task, Next, open
+  questions, Branch, end of Done), and the rest by line number.
 - **Hand legwork** (logs, PR states, threads, searches) to subagents on the cheapest model.
 
 ## Starting a session

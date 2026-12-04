@@ -163,6 +163,15 @@ class Review(unittest.TestCase):
         self.assertIn(kept, p.new_text)
         self.assertNotIn("question 2?", p.new_text)
 
+    def test_a_record_already_in_the_archive_is_reported(self):
+        """Left by an interrupted run, or an exact duplicate: kept once, and the run says so."""
+        text = qfile([item(day(9), "Old"), item(day(10), "Fresh")], [])
+        first = archive.plan(qfile([item(day(9), "Old")], []), {}, TODAY).archives["2026-11"]
+        p = archive.plan(text, {"2026-11": first}, TODAY)
+        self.assertEqual([r.lines[0] for r in p.already], [item(day(9), "Old")])
+        self.assertEqual(p.archives["2026-11"].count("**Old.**"), 1)
+        self.assertEqual(p.archives["2026-11"].count("**Fresh.**"), 1)
+
 
 class Property(unittest.TestCase):
     def test_nothing_is_lost_and_a_second_run_moves_nothing(self):

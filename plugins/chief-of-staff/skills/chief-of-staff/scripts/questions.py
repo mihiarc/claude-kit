@@ -60,7 +60,10 @@ def field(body: str, name: str) -> str:
 
 
 def closed_on(body: str) -> str:
-    """The date on an answered record's `**Answered**`, `**Settled**` or `**Dropped**` line."""
+    """The date on an answered record's `**Answered**`, `**Settled**` or `**Dropped**` line, outside
+    any code fence (a record may quote another record's line)."""
+    lines = body.split("\n")
+    body = "\n".join(line for line, code in zip(lines, in_fence(lines)) if not code)
     m = re.search(r"^\*\*(?:Answered|Settled|Dropped)\*\*\s*(\d{4}-\d{2}-\d{2})", body, flags=re.M)
     return iso(m.group(1)) if m else ""
 
@@ -104,19 +107,20 @@ def item(line: str) -> "dict | None":
     return {"title": title, "project": project, "summary": rest}
 
 
-def agent_list() -> list:
-    """Every session `claude agents --json --all` knows, finished ones included; [] if it fails."""
+def agent_list() -> "list | None":
+    """Every session `claude agents --json --all` knows, finished ones included; None if the call
+    fails, so a failure never reads as "no sessions"."""
     try:
         raw = subprocess.run(["claude", "agents", "--json", "--all"], capture_output=True, text=True, timeout=20).stdout
         data = json.loads(raw)
+        return data if isinstance(data, list) else data["agents"]
     except Exception:
-        return []
-    return data if isinstance(data, list) else data.get("agents", [])
+        return None
 
 
 def live_sessions(data: "list | None" = None) -> list:
     """The sessions that haven't finished or stopped, one per name, from agent_list()."""
-    data = agent_list() if data is None else data
+    data = (agent_list() if data is None else data) or []
     seen, out = set(), []
     for a in data:
         name = a.get("name") or ""

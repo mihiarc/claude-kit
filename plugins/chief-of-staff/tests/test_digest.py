@@ -179,6 +179,44 @@ class Review(unittest.TestCase):
         self.assertEqual(digest.home(h + "/x"), "~/x")
         self.assertEqual(digest.home(h + "y/x"), h + "y/x")
 
+    def test_a_failed_session_list_says_so(self):
+        out = run(SAMPLE.read_text(), digest.UNAVAILABLE)
+        self.assertIn("session list failed", out)
+        self.assertNotIn("Live sessions (0", out)
+        real = digest.questions.subprocess.run
+        digest.questions.subprocess.run = lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("claude"))
+        try:
+            self.assertIsNone(digest.questions.agent_list())
+        finally:
+            digest.questions.subprocess.run = real
+
+    def test_hundreds_of_sessions_leave_the_other_parts(self):
+        agents = [{"id": f"a{i}", "name": f"repo-{i}--task-{i}", "state": "busy", "kind": "background",
+                   "cwd": f"/work/repo-{i}/.claude/worktrees/task-{i}"} for i in range(300)]
+        out = run(big_file(), agents)
+        self.assertLess(len(out.encode()), digest.BUDGET)
+        self.assertNotIn("Digest cut", out)
+        for want in ("Live sessions (300", "## By work type", "## Waiting on others", "## Someday", "## Closed since"):
+            self.assertIn(want, out)
+
+    def test_parts_come_back_when_the_open_list_shrinks(self):
+        opens = "".join(f"### {n}. [admin] Project {n}: decision {n}?\n\nWhy.\n\n**Rank:** {'word ' * 30}\n\n" for n in range(10, 409))
+        text = SAMPLE.read_text().replace("## Open, by rank\n\n", "## Open, by rank\n\n" + opens, 1)
+        out = run(text)
+        self.assertLess(len(out.encode()), digest.BUDGET)
+        for want in ("example-repo #13", "Renew the demo domain", "**Example service**", "Write up the onboarding notes"):
+            self.assertIn(want, out)
+
+    def test_tilde_fences_do_not_count_against_the_cap(self):
+        text = f"## By work type\n\n### Admin\n\n~~~\n{'x' * (digest.CAP + 5)}\n~~~\n"
+        self.assertNotIn("Over the", run(text))
+
+    def test_the_printed_command_survives_a_space_in_the_path(self):
+        d = Path(tempfile.mkdtemp()) / "my notes"
+        d.mkdir()
+        out = digest.digest(d / "questions.md", SAMPLE.read_text(), TODAY, None)
+        self.assertIn(f"COS_QUESTIONS='{d}/questions.md'", out)
+
 
 if __name__ == "__main__":
     unittest.main()
