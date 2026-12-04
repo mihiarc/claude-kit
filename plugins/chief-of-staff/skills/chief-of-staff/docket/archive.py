@@ -234,6 +234,10 @@ def backup_path(source: Path, today: dt.date) -> Path:
     return path
 
 
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
 def size(text: str) -> str:
     return f"{text.count(chr(10)):,} lines, {len(text.encode()) / 1024:,.0f} KB"
 
@@ -254,7 +258,7 @@ def main(argv: list = None) -> int:
         print("Nothing to move.")
     else:
         verb = "Moved" if args.apply else "Would move"
-        print(f"{verb} {p.count['done']} Done items and {p.count['answered']} Answered records:")
+        print(f"{verb} {plural(p.count['done'], 'Done item')} and {plural(p.count['answered'], 'Answered record')}:")
         for m in sorted(p.moved):
             c = Counter(r.kind for r in p.moved[m])
             state = "adds to it" if current.get(m, "").strip() else "new"

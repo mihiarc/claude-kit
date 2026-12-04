@@ -149,7 +149,7 @@ class Main(unittest.TestCase):
 
     def test_dry_run_writes_nothing(self):
         out = self.run_main()
-        self.assertIn("Would move 1 Done items and 1 Answered records", out)
+        self.assertIn("Would move 1 Done item and 1 Answered record", out)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["questions.md"])
         self.assertEqual(self.src.read_text(), self.text)
 

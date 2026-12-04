@@ -40,10 +40,6 @@ def clip(text: str, n: int) -> str:
     return (cut if len(cut) > n // 2 else t[: n - 1]) + "…"
 
 
-def plural(n: int, word: str) -> str:
-    return f"{n} {word}" + ("" if n == 1 else "s")
-
-
 def home(path) -> str:
     return str(path).replace(str(Path.home()), "~", 1)
 
@@ -203,8 +199,8 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
     if due and (due["done"] or due["answered"]):
         env = f"COS_QUESTIONS={home(source)} " if os.environ.get("COS_QUESTIONS") else ""
         cmd = f"{env}python3 -I {home(Path(os.path.abspath(__file__)).with_name('archive.py'))} --apply"
-        parts.append(part("archive", "Archive due", [f"{plural(due['done'], 'Done item')} and "
-                                                     f"{plural(due['answered'], 'Answered record')} closed before {p.since}. Run: {cmd}"]))
+        parts.append(part("archive", "Archive due", [f"{archive.plural(due['done'], 'Done item')} and "
+                                                     f"{archive.plural(due['answered'], 'Answered record')} closed before {p.since}. Run: {cmd}"]))
 
     # Open questions, highest rank first as the file orders them.
     sec = get("Open, by rank")
@@ -212,7 +208,7 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
     parts.append(part("open", f"Open, by rank ({len(qs)}) {sec.span()}", qs or ["None."]))
 
     sec = get("Where things stand")
-    parts.append(part("projects", f"Where things stand ({plural(len(sec.blocks()), 'project')}) {sec.span()}", projects(sec),
+    parts.append(part("projects", f"Where things stand ({archive.plural(len(sec.blocks()), 'project')}) {sec.span()}", projects(sec),
                       f"Where things stand: left out to stay under the budget; read {sec.span()}", projects(sec, False)))
 
     sec = get("PRs ready to merge")
