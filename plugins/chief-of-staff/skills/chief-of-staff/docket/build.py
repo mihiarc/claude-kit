@@ -23,8 +23,7 @@ import sys
 from pathlib import Path
 
 SOURCE = Path(os.environ.get("COS_QUESTIONS", "~/.claude/chief-of-staff/questions.md")).expanduser()
-HERE = SOURCE.parent / "docket"
-HERE.mkdir(exist_ok=True)
+HERE = SOURCE.parent / "docket"  # created by main(), so importing the parser writes nothing
 OUT = HERE / "index.html"
 ORG = os.environ.get("COS_GITHUB_ORG", "")
 
@@ -112,6 +111,7 @@ def _repos() -> set[str]:
         out = subprocess.run(["gh", "repo", "list", ORG, "--limit", "300", "--json", "name", "-q", ".[].name"],
                              capture_output=True, text=True, timeout=30).stdout.split()
         if out:
+            HERE.mkdir(exist_ok=True)
             cache.write_text(json.dumps(out))
         return set(out)
     except Exception:
@@ -419,13 +419,19 @@ def parse_projects(text: str) -> list[dict]:
     return out
 
 
-def live_sessions() -> list[dict]:
+def agent_list() -> list[dict]:
+    """Every session `claude agents --json --all` knows, finished ones included; [] if it fails."""
     try:
         raw = subprocess.run(["claude", "agents", "--json", "--all"], capture_output=True, text=True, timeout=20).stdout
         data = json.loads(raw)
     except Exception:
         return []
-    data = data if isinstance(data, list) else data.get("agents", [])
+    return data if isinstance(data, list) else data.get("agents", [])
+
+
+def live_sessions(data: "list | None" = None) -> list[dict]:
+    """The sessions that haven't finished or stopped, one per name, from agent_list()."""
+    data = agent_list() if data is None else data
     seen, out = set(), []
     for a in data:
         name = a.get("name") or ""
@@ -434,7 +440,7 @@ def live_sessions() -> list[dict]:
             continue
         seen.add(name)
         out.append({"name": name, "status": status, "cwd": (a.get("cwd") or "").replace(str(Path.home()), "~"),
-                    "kind": a.get("kind") or "", "sessionId": a.get("sessionId") or ""})
+                    "kind": a.get("kind") or "", "id": a.get("id") or "", "sessionId": a.get("sessionId") or ""})
     return sorted(out, key=lambda s: s["name"])
 
 
@@ -704,6 +710,7 @@ if(SERVED){ let v=null; setInterval(async()=>{ try{ const t=await (await fetch("
 
 def main() -> int:
     text = SOURCE.read_text()
+    HERE.mkdir(exist_ok=True)
     secs = sections(text)
     ids: set = set()
     since = (dt.date.today() - dt.timedelta(days=DONE_DAYS)).isoformat()

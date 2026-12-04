@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""Print a short digest of the chief-of-staff questions file for a session's start pass.
+
+The session reads this instead of whole sections. It holds, per project, the Status, Now and Next
+lines; the open questions with their rank; item titles by work type; Waiting on others and
+Someday; the PR table and the commands; what closed in Docket's window; and the live sessions.
+Each entry carries its line numbers, so the session reads only the lines it needs
+(`sed -n '<a>,<b>p' <file>`). The digest stays under BUDGET bytes, and it lists every line in the
+live sections (all but Done and Answered) longer than CAP characters.
+
+    python3 -I digest.py [--no-sessions]        the questions file ($COS_QUESTIONS or the default)
+    python3 -I digest.py record <folder|file>   a task's progress record: its task, Next, open
+                                                questions, Branch and the end of Done
+"""
+import datetime as dt
+import os
+import re
+import sys
+from pathlib import Path
+
+os.environ.pop("COS_GITHUB_ORG", None)  # the digest links no PRs, so build.py makes no gh call
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import archive  # noqa: E402  the archive rule, so the digest says when a run is due
+import build  # noqa: E402  Docket's parser, so the digest reads the file the way the page does
+
+BUDGET = 12_000  # bytes of digest: under 15 KB with room to read the records the session asks about
+RECORD_BUDGET = 3_000  # bytes of a progress-record digest
+CAP = 400  # characters in any line of a live section
+LIVE_EXEMPT = ("Done", "Answered")
+QUESTION = re.compile(r"(\d+)\.\s+(?:\[([^\]]+)\]\s+)?(?:([^:]+):\s+)?(.*)")
+TAGGED = re.compile(r"^- \[([^\],]+)(?:,\s*done\s+(\d{4}-\d{2}-\d{2}))?\]\s+(.+)")
+
+
+def clip(text: str, n: int) -> str:
+    """One line of at most n characters, bold marks dropped, cut at a word with an ellipsis."""
+    t = re.sub(r"\s+", " ", text.replace("**", "")).strip()
+    if len(t) <= n:
+        return t
+    cut = t[: n - 1].rsplit(" ", 1)[0]
+    return (cut if len(cut) > n // 2 else t[: n - 1]) + "…"
+
+
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def home(path) -> str:
+    return str(path).replace(str(Path.home()), "~", 1)
+
+
+class Section:
+    def __init__(self, name: str, lines: list, start: int):
+        self.name, self.start = name, start
+        self.rows = list(enumerate(lines, start))  # (line number, line)
+        while len(self.rows) > 1 and not self.rows[-1][1].strip():
+            self.rows.pop()
+        self.end = self.rows[-1][0] if self.rows else start
+
+    def blocks(self) -> list:
+        """[(heading, first line, last line, body text)] for each `### ` block."""
+        out = []
+        for n, line in self.rows:
+            m = archive.H3.match(line)
+            if m:
+                out.append([m.group(1).strip(), n, n, []])
+            elif out:
+                out[-1][3].append(line)
+                if line.strip():
+                    out[-1][2] = n
+        return [(h, a, b, "\n".join(body)) for h, a, b, body in out]
+
+    def preamble(self) -> list:
+        """(line number, line) before the first `### `."""
+        out = []
+        for n, line in self.rows:
+            if archive.H3.match(line):
+                break
+            out.append((n, line))
+        return out
+
+    def span(self) -> str:
+        return f"L{self.start}-{self.end}"
+
+
+def over_cap(secs: list) -> list:
+    """(line number, section, length, line) for each line over CAP in a live section; table rows
+    and fenced code don't count."""
+    out = []
+    for s in secs:
+        if s.name in LIVE_EXEMPT:
+            continue
+        code = False
+        for n, line in s.rows:
+            if line.lstrip().startswith("```"):
+                code = not code
+                continue
+            if not code and not line.lstrip().startswith("|") and len(line) > CAP:
+                out.append((n, s.name, len(line), line))
+    return out
+
+
+def question_line(head: str, a: int, b: int, body: str, extra: str = "") -> str:
+    m = QUESTION.match(head)
+    if not m:
+        return f"- {clip(head, 110)} · L{a}-{b}"
+    num, tag, project, title = m.groups()
+    label = " ".join(x for x in [f"[{tag}]" if tag else "", f"{project.strip()}:" if project else "", title] if x)
+    return f"- {num}. {clip(label, 110)} · L{a}-{b}" + (f" · {extra}" if extra else "")
+
+
+def item_line(n: int, text: str, tkey: str, tag: str, ids: set, prefix: str = "") -> str:
+    c = build.item_card(text, tkey, tag, "you", ids)
+    if not c:
+        return ""
+    return f"- {prefix}{clip(c['title'], 80)}" + (f" ({c['project']})" if c["project"] else "") + f" · L{n}"
+
+
+ACTIVE = ("waiting on you", "blocked", "in progress")
+
+
+def projects(sec: Section, detail: bool = True) -> list:
+    """Per project its Status line; with detail, also the Now and Next lines of active projects
+    (Waiting on you, Blocked, In progress)."""
+    out = []
+    for head, a, b, body in sec.blocks():
+        name = re.sub(r"\s*\(.*\)\s*$", "", head).strip()
+        lead, others = {}, 0
+        n0 = a + 1
+        for i, line in enumerate(body.split("\n")):
+            m = re.match(r"^- \*\*([^*:]+):\*\*\s*(.*)", line)
+            key = m.group(1).strip().lower() if m else ""
+            if key in ("status", "now", "next"):
+                lead[key] = (n0 + i, m.group(2))
+            elif line.startswith("- "):
+                others += 1
+        status = clip(lead["status"][1], 100) if "status" in lead else "no Status line"
+        out.append(f"- **{clip(name, 50)}** · L{a}-{b} · {status}")
+        if not (detail and status.lower().startswith(ACTIVE)):
+            continue
+        for key in ("now", "next"):
+            if key in lead:
+                out.append(f"  {key.title()} (L{lead[key][0]}): {clip(lead[key][1], 140)}")
+    return out
+
+
+def tagged_column(sec: Section, ids: set) -> list:
+    out = []
+    for n, line in sec.preamble():
+        m = TAGGED.match(line)
+        if m:
+            entry = item_line(n, m.group(3), build.type_key(m.group(1)), m.group(1), ids, f"[{m.group(1)}] ")
+            if entry:
+                out.append(entry)
+    return out + [question_line(h, a, b, body) for h, a, b, body in sec.blocks()]
+
+
+def part(key: str, title: str, lines: list, pointer: str = "", compact: "list | None" = None) -> dict:
+    """A digest part at its levels: full, then (optionally) compact, then a one-line pointer."""
+    levels = ["\n".join([f"## {title}", *lines]) + "\n"]
+    if compact is not None:
+        levels.append("\n".join([f"## {title}", *compact]) + "\n")
+    if pointer:
+        levels.append(f"## {pointer}\n")
+    return {"key": key, "levels": levels, "level": 0}
+
+
+# To stay in the budget, the digest steps parts down in this order, each to its next level.
+TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", "projects"]
+
+
+def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> str:
+    secs = {name: Section(name, lines, start) for name, lines, start in archive.split_file(text)}
+    order = list(secs.values())
+    build.set_types(build.sections(text).get("By work type", ""))
+    ids: set = set()
+    since = (today - dt.timedelta(days=build.DONE_DAYS)).isoformat()
+    empty = Section("", [], 0)
+    get = lambda name: secs.get(name, empty)
+    parts = []
+
+    # Header: size, the counters, where each section is.
+    nums = re.search(r"^Next free number:.*$", text, flags=re.M)
+    parts.append({"key": "head", "level": 0, "levels": ["\n".join([
+        f"# Digest of {home(source)} ({len(text.splitlines()):,} lines, {len(text.encode()) / 1024:,.0f} KB), {today}",
+        nums.group(0) if nums else "No 'Next free number' line.",
+        "Sections: " + " · ".join(f"{s.name} {s.span()}" for s in order if s.name != "_head"),
+        f"Read more with: sed -n '<first>,<last>p' {home(source)}",
+    ]) + "\n"]})
+
+    # Lines over the cap, and whether an archive run is due.
+    long = over_cap(order)
+    if long:
+        lines = [f"- L{n} ({sec}, {ln:,} chars): {clip(line, 60)}" for n, sec, ln, line in long[:10]]
+        if len(long) > 10:
+            lines.append(f"- and {len(long) - 10} more")
+        parts.append(part("cap", f"Over the {CAP}-character cap ({len(long)} lines)", lines))
+    try:
+        p = archive.plan(text, {}, today, build.DONE_DAYS, source.stem)
+        due = p.count
+    except SystemExit as e:
+        due, p = None, None
+        parts.append(part("archive", "Archive check failed", [str(e)]))
+    if due and (due["done"] or due["answered"]):
+        env = f"COS_QUESTIONS={home(source)} " if os.environ.get("COS_QUESTIONS") else ""
+        cmd = f"{env}python3 -I {home(Path(os.path.abspath(__file__)).with_name('archive.py'))} --apply"
+        parts.append(part("archive", "Archive due", [f"{plural(due['done'], 'Done item')} and "
+                                                     f"{plural(due['answered'], 'Answered record')} closed before {p.since}. Run: {cmd}"]))
+
+    # Open questions, highest rank first as the file orders them.
+    sec = get("Open, by rank")
+    qs = [question_line(h, a, b, body, "Rank: " + clip(build.field(body, "Rank"), 160)) for h, a, b, body in sec.blocks()]
+    parts.append(part("open", f"Open, by rank ({len(qs)}) {sec.span()}", qs or ["None."]))
+
+    sec = get("Where things stand")
+    parts.append(part("projects", f"Where things stand ({plural(len(sec.blocks()), 'project')}) {sec.span()}", projects(sec),
+                      f"Where things stand: left out to stay under the budget; read {sec.span()}", projects(sec, False)))
+
+    sec = get("PRs ready to merge")
+    rows = [clip(line, 240) for _, line in sec.rows if line.startswith("|") and not re.match(r"^\|[\s:|-]+\|\s*$", line)]
+    parts.append(part("prs", f"PRs ready to merge ({max(len(rows) - 1, 0)}) {sec.span()}", rows or ["None."],
+                      f"PRs ready to merge: left out; read {sec.span()}"))
+
+    sec = get("Commands for you to run")
+    cmds = [f"- {clip(h, 110)} · L{a}-{b}" for h, a, b, _ in sec.blocks()]
+    parts.append(part("commands", f"Commands for you to run ({len(cmds)}) {sec.span()}", cmds or ["None."],
+                      f"Commands for you to run: left out; read {sec.span()}"))
+
+    if agents is not None:
+        live = build.live_sessions(agents)
+        rows = [f"- {s['name']} · {s['status']} · {s['kind']} · id {s['id']} · {s['cwd']}" for s in live]
+        parts.append(part("sessions", f"Live sessions ({len(live)} of {len(agents)}; finished and stopped ones left out)",
+                          rows or ["None."]))
+
+    sec = get("By work type")
+    lines, counts = [], []
+    for head, a, b, body in sec.blocks():
+        tkey = build.type_key(head)
+        items = [item_line(a + 1 + i, m.group(1), tkey, head, ids)
+                 for i, l in enumerate(body.split("\n")) for m in [re.match(r"^- (.+)", l)] if m]
+        items = [x for x in items if x]
+        lines.append(f"### {build.type_label(head)} ({len(items)}) L{a}-{b}")
+        lines += items
+        counts.append(f"{build.type_label(head)} {len(items)} L{a}-{b}")
+    parts.append(part("types", f"By work type {sec.span()}", lines, f"By work type: left out; read {sec.span()}",
+                      ["Titles left out to stay under the budget. " + " · ".join(counts)]))
+
+    sec = get("Waiting on others")
+    lines = tagged_column(sec, ids)
+    parts.append(part("waiting", f"Waiting on others ({len(lines)}) {sec.span()}", lines or ["None."],
+                      f"Waiting on others: left out; read {sec.span()}"))
+
+    closed = []
+    for n, line in get("Done").preamble():
+        m = TAGGED.match(line)
+        if m and (m.group(2) or "") >= since:
+            closed.append((m.group(2), item_line(n, m.group(3), build.type_key(m.group(1)), m.group(1), ids, f"{m.group(2)} done: ")))
+    for h, a, b, body in get("Answered").blocks():
+        day = build.closed_on(body)
+        if day >= since:
+            closed.append((day, question_line(h, a, b, body).replace("- ", f"- {day} answered: ", 1)))
+    closed.sort(key=lambda x: x[0], reverse=True)
+    lines = [x for _, x in closed[:12] if x] + ([f"- and {len(closed) - 12} more"] if len(closed) > 12 else [])
+    parts.append(part("closed", f"Closed since {since} ({len(closed)})", lines or ["None."],
+                      f"Closed since {since}: left out; read Done {get('Done').span()} and Answered {get('Answered').span()}"))
+
+    sec = get("Someday")
+    lines = tagged_column(sec, ids)
+    parts.append(part("someday", f"Someday ({len(lines)}) {sec.span()}", lines or ["None."],
+                      f"Someday: left out; read {sec.span()}"))
+
+    return fit(parts, BUDGET)
+
+
+def fit(parts: list, budget: int, trim: list = TRIM) -> str:
+    """Join the parts, stepping them down in `trim` order until the whole is under budget; as a
+    last resort, cut the text at the budget."""
+    parts = [dict(p) for p in parts]
+    text = lambda: "\n".join(p["levels"][p["level"]] for p in parts)
+    for key in trim:
+        if len(text().encode()) < budget:
+            break
+        for p in parts:
+            if p["key"] == key and p["level"] < len(p["levels"]) - 1:
+                p["level"] += 1
+    out = text()
+    if len(out.encode()) >= budget:
+        note = "\n[Digest cut at the budget. Read the sections above by their line numbers.]\n"
+        out = out.encode()[: budget - len(note.encode())].decode(errors="ignore").rsplit("\n", 1)[0] + note
+    return out
+
+
+def record(path: Path) -> str:
+    """A progress record cut to what a check needs: the task, Next, open questions, Branch and the
+    last 5 lines of Done, with the line numbers of everything else."""
+    path = path / "CLAUDE.local.md" if path.is_dir() else path
+    text = path.read_text()
+    secs = [Section(n, l, s) for n, l, s in archive.split_file(text)]
+    prog = [s for s in secs if s.name.lower().startswith("progress")]
+    if not prog:
+        return f"No `## Progress` section in {home(path)}.\n"
+    s = prog[0]
+    out = [f"# Progress record: {home(path)}, {s.span()} of {len(text.splitlines())} lines"
+           + (f" (and {len(prog) - 1} more Progress sections)" if len(prog) > 1 else "")]
+    task = " ".join(l.strip() for _, l in s.preamble()[1:] if l.strip())
+    if task:
+        out.append(clip(task, 400))
+    rest = []
+    for head, a, b, body in s.blocks():
+        key = head.lower()
+        lines = [l for l in body.split("\n") if l.strip()]
+        if re.match(r"done\b(?! when)", key):
+            out += [f"### {head} (last {min(5, len(lines))} of {len(lines)} lines) L{a}-{b}",
+                    *([clip(l, 300) for l in lines[-5:]] or ["(empty)"])]
+        elif re.match(r"(next|branch|(open )?questions?)\b", key):
+            shown = [clip(l, 300) for l in lines[:12]] + ([f"… {len(lines) - 12} more lines"] if len(lines) > 12 else [])
+            out += [f"### {head} L{a}-{b}", *(shown or ["(empty)"])]
+        else:
+            rest.append(f"{head} L{a}-{b}")
+    if rest:
+        out.append("Other sections: " + " · ".join(rest))
+    return fit([{"key": "record", "levels": ["\n".join(out) + "\n"], "level": 0}], RECORD_BUDGET, [])
+
+
+def main(argv: list) -> int:
+    if argv[:1] == ["record"]:
+        if len(argv) != 2:
+            print("usage: digest.py record <folder|file>", file=sys.stderr)
+            return 2
+        sys.stdout.write(record(Path(argv[1]).expanduser()))
+        return 0
+    agents = None if "--no-sessions" in argv else build.agent_list()
+    sys.stdout.write(digest(build.SOURCE, build.SOURCE.read_text(), dt.date.today(), agents))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

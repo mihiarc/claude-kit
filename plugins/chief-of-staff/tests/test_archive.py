@@ -1,0 +1,188 @@
+"""archive.py: records that left Docket's window move to monthly archives, nothing is lost or
+duplicated, the rest of the file is untouched, and Docket shows the same cards afterwards."""
+import contextlib
+import datetime as dt
+import io
+import os
+import random
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+DOCKET = Path(__file__).resolve().parents[1] / "skills/chief-of-staff/docket"
+SAMPLE = DOCKET / "sample/questions.md"
+os.environ.setdefault("COS_QUESTIONS", os.path.join(tempfile.mkdtemp(), "questions.md"))
+sys.path.insert(0, str(DOCKET))
+import archive  # noqa: E402
+import build  # noqa: E402
+
+TODAY = dt.date(2026, 12, 4)
+SINCE = (TODAY - dt.timedelta(days=build.DONE_DAYS)).isoformat()  # 2026-11-27
+
+
+def day(n: int) -> str:
+    return (TODAY - dt.timedelta(days=n)).isoformat()
+
+
+def qfile(done: list, answered: list, extra: str = "") -> str:
+    """A questions file with the given Done item lines and Answered record texts."""
+    return ("# Questions waiting on you\n\nNext free number: 50 · Next command: C1\n\n## By work type\n\n"
+            "### Admin (access)\n\n- **Renew the domain.** Due soon. Demo site.\n\n"
+            "## Where things stand\n\n### Demo site\n\n- **Status:** Quiet\n\n## Open, by rank\n\n"
+            f"{extra}## Waiting on others\n\n## Done\n\nClosed items, newest first.\n\n" + "\n".join(done)
+            + "\n\n## Answered\n\n" + "\n\n".join(answered) + "\n")
+
+
+def item(d: str, title: str) -> str:
+    return f"- [admin, done {d}] **{title}.** Closed. Demo site."
+
+
+def rec(n: int, d: str, how: str = "Answered") -> str:
+    return f"### {n}. [admin] Demo site: question {n}?\n\nWhy now.\n\n**{how}** {d} by you: yes."
+
+
+def docket_done(text: str, today: dt.date) -> list:
+    """What Docket's Done column shows, by build.py's own rules."""
+    secs = build.sections(text)
+    since = (today - dt.timedelta(days=build.DONE_DAYS)).isoformat()
+    build.set_types(secs.get("By work type", ""))
+    cards = build.parse_column(secs.get("Done", ""), "done", set(), since) + build.parse_questions(secs.get("Answered", ""), "done", since)
+    return sorted((c["kind"], c["title"], c["done"]) for c in cards)
+
+
+class Moves(unittest.TestCase):
+    def test_only_records_before_the_window_move(self):
+        text = qfile([item(day(0), "Today"), item(day(7), "Edge"), item(day(8), "Old"), item(day(40), "Older")],
+                     [rec(1, day(1)), rec(2, day(7)), rec(3, day(8), "Settled"), rec(4, day(9), "Dropped")])
+        p = archive.plan(text, {}, TODAY)
+        self.assertEqual(p.count, {"done": 2, "answered": 2})
+        self.assertEqual(sorted(p.moved), ["2026-10", "2026-11"])
+        for kept in ("Today", "Edge", "question 1?", "question 2?"):
+            self.assertIn(kept, p.new_text)
+        for gone in ("**Old.**", "**Older.**", "question 3?", "question 4?"):
+            self.assertNotIn(gone, p.new_text)
+        self.assertIn("question 3?", p.archives["2026-11"])
+        self.assertIn("**Older.**", p.archives["2026-10"])
+
+    def test_docket_shows_the_same_cards_afterwards(self):
+        text = qfile([item(day(n), f"Item {n}") for n in (0, 3, 7, 8, 30)], [rec(n, day(n)) for n in (1, 6, 7, 8, 20)])
+        p = archive.plan(text, {}, TODAY)
+        self.assertEqual(docket_done(p.new_text, TODAY), docket_done(text, TODAY))
+        sample = SAMPLE.read_text()
+        self.assertEqual(docket_done(archive.plan(sample, {}, TODAY).new_text, TODAY), docket_done(sample, TODAY))
+
+    def test_other_sections_are_unchanged(self):
+        text = qfile([item(day(9), "Old")], [rec(1, day(9))], extra="### 7. [admin] Demo site: open one?\n\nWhy.\n\n")
+        p = archive.plan(text, {}, TODAY)
+        old, new = build.sections(text), build.sections(p.new_text)
+        self.assertEqual({k: v for k, v in old.items() if k not in ("Done", "Answered")},
+                         {k: v for k, v in new.items() if k not in ("Done", "Answered")})
+        self.assertIn("Closed items, newest first.", new["Done"])
+        self.assertTrue(p.new_text.endswith("\n"))
+
+    def test_records_without_an_iso_date_stay(self):
+        loose = "### 9. [admin] Demo site: loose date?\n\n**Answered** Nov 23 by you: yes."
+        p = archive.plan(qfile([], [loose, rec(1, day(9))]), {}, TODAY)
+        self.assertIn("loose date?", p.new_text)
+        self.assertEqual([r.lines[0] for r in p.undated], ["### 9. [admin] Demo site: loose date?"])
+
+    def test_continuation_lines_move_with_their_item(self):
+        text = qfile([item(day(9), "Old") + "\n  carried on here.", item(day(0), "New")], [])
+        p = archive.plan(text, {}, TODAY)
+        self.assertNotIn("carried on", p.new_text)
+        self.assertIn("**Old.** Closed. Demo site.\n  carried on here.", p.archives["2026-11"])
+
+    def test_archive_is_newest_first_and_merges(self):
+        existing = archive.merge_archive("", [r for r in archive.records(qfile([item("2026-11-20", "Mid")], [rec(5, "2026-11-20")]))], "2026-11", "questions")
+        text = qfile([item("2026-11-25", "Late"), item("2026-11-02", "Early")], [rec(6, "2026-11-25"), rec(4, "2026-11-02")])
+        out = archive.plan(text, {"2026-11": existing}, TODAY).archives["2026-11"]
+        self.assertLess(out.index("**Late.**"), out.index("**Mid.**"))
+        self.assertLess(out.index("**Mid.**"), out.index("**Early.**"))
+        self.assertLess(out.index("### 6."), out.index("### 5."))
+        self.assertLess(out.index("### 5."), out.index("### 4."))
+        self.assertTrue(out.startswith("# Archive: closed in November 2026"))
+
+    def test_a_record_already_archived_is_not_added_twice(self):
+        text = qfile([item(day(9), "Old")], [rec(1, day(9))])
+        first = archive.plan(text, {}, TODAY).archives["2026-11"]
+        again = archive.plan(text, {"2026-11": first}, TODAY)  # an interrupted run left both copies
+        self.assertEqual(again.archives["2026-11"], first)
+        self.assertNotIn("question 1?", again.new_text)
+
+
+class Property(unittest.TestCase):
+    def test_nothing_is_lost_and_a_second_run_moves_nothing(self):
+        for seed in range(60):
+            rnd = random.Random(seed)
+            done = [item(day(rnd.randint(0, 90)), f"Item {i}") + ("\n  more." if rnd.random() < 0.2 else "")
+                    for i in range(rnd.randint(0, 12))]
+            answered = [rec(i, day(rnd.randint(0, 90)), rnd.choice(["Answered", "Settled", "Dropped"]))
+                        + ("\n\n- a fact." if rnd.random() < 0.3 else "") for i in range(rnd.randint(0, 12))]
+            if rnd.random() < 0.3:
+                answered.append("### 99. [admin] Demo site: no date yet?\n\nWhy.")
+            text = qfile(done, answered)
+            p = archive.plan(text, {}, TODAY)  # plan() itself raises if a record is lost
+            before = sorted(r.text for r in archive.records(text))
+            after = sorted(r.text for t in [p.new_text, *p.archives.values()] for r in archive.records(t))
+            self.assertEqual(before, after, seed)
+            again = archive.plan(p.new_text, p.archives, TODAY)
+            self.assertEqual((again.moved, again.new_text), ({}, p.new_text), seed)
+
+
+class Main(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.src = self.dir / "questions.md"
+        self.text = qfile([item(day(9), "Old"), item(day(1), "New")], [rec(1, day(9)), rec(2, day(1))])
+        self.src.write_text(self.text)
+        self.old_source, archive.build.SOURCE = archive.build.SOURCE, self.src
+
+    def tearDown(self):
+        archive.build.SOURCE = self.old_source
+
+    def run_main(self, *args) -> str:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            archive.main(["--today", TODAY.isoformat(), *args])
+        return out.getvalue()
+
+    def test_dry_run_writes_nothing(self):
+        out = self.run_main()
+        self.assertIn("Would move 1 Done items and 1 Answered records", out)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["questions.md"])
+        self.assertEqual(self.src.read_text(), self.text)
+
+    def test_apply_backs_up_and_writes_and_a_rerun_does_nothing(self):
+        self.run_main("--apply")
+        names = sorted(p.name for p in self.dir.iterdir())
+        self.assertEqual(names, ["questions.archive-2026-11.md", "questions.md", f"questions.md.bak-{TODAY}-archive"])
+        self.assertEqual((self.dir / names[2]).read_text(), self.text)
+        self.assertNotIn("**Old.**", self.src.read_text())
+        self.assertIn("**Old.**", (self.dir / names[0]).read_text())
+        self.assertIn("Nothing to move.", self.run_main("--apply"))
+        self.assertEqual(len(list(self.dir.iterdir())), 3)
+
+    def test_a_change_during_the_run_leaves_the_file_alone(self):
+        real = archive.backup_path
+
+        def edit_then_backup(source, today):  # the session edits the file mid-run
+            source.write_text(source.read_text().replace("Next free number: 50", "Next free number: 51"))
+            return real(source, today)
+        archive.backup_path = edit_then_backup
+        try:
+            with self.assertRaises(SystemExit):
+                self.run_main("--apply")
+        finally:
+            archive.backup_path = real
+        now = self.src.read_text()
+        self.assertIn("Next free number: 51", now)
+        self.assertIn("**Old.**", now)  # left in place; the archive holds a copy
+        self.run_main("--apply")  # the rerun moves it without a duplicate
+        arch = (self.dir / "questions.archive-2026-11.md").read_text()
+        self.assertEqual(arch.count("**Old.**"), 1)
+        self.assertNotIn("**Old.**", self.src.read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()
