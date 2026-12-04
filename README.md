@@ -164,13 +164,11 @@ The gotcha hook reads no `CLAUDE.md`: it finds your gotchas file at `~/.claude/g
 
 The installer and kit-setup set these up when you choose them. Without either, set them up by hand as below.
 
-- **[Status line](extras/statusline/statusline.sh)** shows the session name, folder, branch, model and effort, plus context use against a token budget and the 5-hour and 7-day rate limits with a projection to reset. It needs `jq`. The kit's base settings turn it on; to set it by hand, point your `~/.claude/settings.json` at it:
+- **[Status line](extras/statusline/statusline.sh)** shows the session name, folder, branch, model and effort, plus context use as Claude Code reports it and the 5-hour and 7-day rate limits with a projection to reset. It needs `jq`. The kit's base settings turn it on; to set it by hand, point your `~/.claude/settings.json` at it:
 
   ```json
   "statusLine": {"type": "command", "command": "/path/to/claude-kit/extras/statusline/statusline.sh", "refreshInterval": 30}
   ```
-
-  The budget (default 400K) and yellow threshold (250K) can be set with the `STATUSLINE_CONTEXT_BUDGET` and `STATUSLINE_CONTEXT_YELLOW` environment variables, e.g. in the `env` block of `settings.json`.
 
 - **Session names** ([zsh](extras/zsh/claude-names.zsh), [bash](extras/bash/claude-names.bash)) start every interactive `claude` in a terminal with a stable `--name`: the repo name in a main checkout, `<repo>--<task>` in a worktree, and the folder name elsewhere. Sessions use these names as messaging addresses. The installer's line in `~/.zshrc` or `~/.bashrc` loads it, along with `kit-secret`.
 

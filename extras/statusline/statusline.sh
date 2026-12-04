@@ -5,7 +5,7 @@
 #   https://code.claude.com/docs/en/statusline
 #
 # Line 1: session-name │ user:dir [git-branch] model effort
-# Line 2: context tokens against a context budget | 5-hour and 7-day limits,
+# Line 2: context use as Claude Code reports it | 5-hour and 7-day limits,
 #         each with its projected use at reset
 #
 # Written in bash + jq (not Python/rich) on purpose: the status line re-runs
@@ -24,12 +24,12 @@ color_dim='\033[2m'
 color_bold='\033[1m'
 color_reset='\033[0m'
 
-# The context bar fills toward a context budget, in tokens. Absolute because
-# every turn re-reads the whole context, so cost tracks tokens, not the share
-# of the model's window. Yellow: look for a stopping point. Red: finish the task and start
-# the next one in a fresh session.
-context_budget_tokens=${STATUSLINE_CONTEXT_BUDGET:-400000}
-context_tokens_yellow=${STATUSLINE_CONTEXT_YELLOW:-250000}
+# The context bar shows context_window.used_percentage exactly as Claude Code
+# gives it: total input tokens as a share of the auto-compact window (or of the
+# whole window when auto-compact is off). No rescaling here. Before the first
+# response the field is null; then the bar estimates from total_input_tokens
+# against this fallback window and the figure is marked with "~".
+fallback_window_tokens=400000
 
 # --- Parse every field we need in a single jq pass --------------------------
 # Percentages are floored to integers so bash arithmetic works. Absent values
@@ -37,7 +37,7 @@ context_tokens_yellow=${STATUSLINE_CONTEXT_YELLOW:-250000}
 # Fields are joined with the ASCII unit separator: unlike tab, it isn't IFS
 # whitespace, so an empty field stays in place instead of shifting the rest.
 IFS=$'\x1f' read -r session_name model_display_name effort_level current_directory_name \
-                 context_input_tokens \
+                 context_used_percent context_input_tokens \
                  five_hour_percent five_hour_reset_epoch \
                  seven_day_percent seven_day_reset_epoch < <(
   printf '%s' "$session_json" | jq -r '
@@ -45,6 +45,7 @@ IFS=$'\x1f' read -r session_name model_display_name effort_level current_directo
       (.model.display_name // "?"),
       (.effort.level // ""),
       (.workspace.current_dir // "" | split("/") | last // ""),
+      (.context_window.used_percentage // -1 | floor),
       (.context_window.total_input_tokens // 0),
       (.rate_limits.five_hour.used_percentage  // -1 | floor),
       (.rate_limits.five_hour.resets_at        // -1),
@@ -61,27 +62,6 @@ percent_to_color() {
   if   (( percent >= 90 )); then printf '%b' "$color_red"
   elif (( percent >= 70 )); then printf '%b' "$color_yellow"
   else                           printf '%b' "$color_green"
-  fi
-}
-
-# Pick a traffic-light color from a context size in tokens.
-tokens_to_color() {
-  local token_count=$1
-  if   (( token_count >= context_budget_tokens )); then printf '%b' "$color_red"
-  elif (( token_count >= context_tokens_yellow )); then printf '%b' "$color_yellow"
-  else                                                  printf '%b' "$color_green"
-  fi
-}
-
-# Humanize a token count: 1234 -> 1k, 1500000 -> 1.5M.
-humanize_tokens() {
-  local token_count=$1
-  if   (( token_count >= 1000000 )); then
-    printf '%d.%dM' $(( token_count / 1000000 )) $(( (token_count % 1000000) / 100000 ))
-  elif (( token_count >= 1000 )); then
-    printf '%dk' $(( token_count / 1000 ))
-  else
-    printf '%d' "$token_count"
   fi
 }
 
@@ -162,26 +142,30 @@ printf '%b%b%s%b:%b%s%b%b %b%s%b%b\n' \
   "$effort_part"
 
 # --- Line 2: context window + limits ----------------------------------------
-bar_width=10
-filled_block_count=$(( context_input_tokens * bar_width / context_budget_tokens ))
-(( filled_block_count > bar_width )) && filled_block_count=$bar_width
-empty_block_count=$(( bar_width - filled_block_count ))
+context_estimated=""
+if (( context_used_percent < 0 && context_input_tokens > 0 )); then
+  context_used_percent=$(( context_input_tokens * 100 / fallback_window_tokens ))
+  context_estimated="~"
+fi
 
-printf -v filled_run "%${filled_block_count}s" ""
-printf -v empty_run  "%${empty_block_count}s" ""
-context_bar="${filled_run// /█}${empty_run// /░}"
-context_bar_color=$(tokens_to_color "$context_input_tokens")
+if (( context_used_percent < 0 )); then
+  # Nothing to show yet (before the first response).
+  second_line="$(printf '%bctx --%b' "$color_dim" "$color_reset")"
+else
+  bar_width=10
+  filled_block_count=$(( context_used_percent * bar_width / 100 ))
+  (( filled_block_count > bar_width )) && filled_block_count=$bar_width
+  empty_block_count=$(( bar_width - filled_block_count ))
 
-# "180k/400k" under budget; "470k/400k +70k" once past it.
-over_budget_part=""
-(( context_input_tokens > context_budget_tokens )) &&
-  over_budget_part=" +$(humanize_tokens $(( context_input_tokens - context_budget_tokens )))"
+  printf -v filled_run "%${filled_block_count}s" ""
+  printf -v empty_run  "%${empty_block_count}s" ""
+  context_bar="${filled_run// /█}${empty_run// /░}"
+  context_bar_color=$(percent_to_color "$context_used_percent")
 
-second_line="$(printf '%bctx %b%s %4s%b/%s%s%b' \
-  "$color_dim" \
-  "$context_bar_color" "$context_bar" "$(humanize_tokens "$context_input_tokens")" "$color_dim" \
-  "$(humanize_tokens "$context_budget_tokens")" \
-  "$over_budget_part" "$color_reset")"
+  # "ctx ████░░░░░░ 45%"; "~45%" when estimated from tokens.
+  second_line="$(printf '%bctx %b%s %s%d%%%b' \
+    "$color_dim" "$context_bar_color" "$context_bar" "$context_estimated" "$context_used_percent" "$color_reset")"
+fi
 
 five_hour_segment=$(build_limit_segment "5h" "$five_hour_percent" "$five_hour_reset_epoch" 18000 3600)
 seven_day_segment=$(build_limit_segment "7d" "$seven_day_percent" "$seven_day_reset_epoch" 604800 86400)
