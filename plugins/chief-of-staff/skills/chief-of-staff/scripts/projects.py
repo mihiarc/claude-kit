@@ -34,7 +34,7 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 ITEM = re.compile(r"^- (?:\*\*)?(Where|Session|Due|You|Decide|Run|Waiting on)\b([^:]*?)(?:\*\*)?:\s*(.*)$")
 ISO = re.compile(r"(\d{4}-\d{2}-\d{2})")
 CHECK = re.compile(r"\bcheck(?:\s+back)?(?:\s+on)?\s+(\d{4}-\d{2}-\d{2})")
-SET_ASIDE = ("someday", "set aside", "parked")  # a `## ` heading holding projects off the brief
+SET_ASIDE = ("someday", "set aside", "parked")  # a `# ` heading holding projects off the brief
 ON_CAL = re.compile(r"\s*\[cal\]\s*$")  # a Due line whose event is on the deadline calendar ends `[cal]`
 
 
@@ -78,7 +78,7 @@ def parse(text: str) -> dict:
 
     A project is a `## ` heading. Its items are top-level `- ` lines that start with a known kind
     (Where, Session, Due, You, Decide, Run, Waiting on); an indented line belongs to the item above
-    it. A project under a heading named Someday (or set aside, parked) stays off the brief."""
+    it. A project under a `# ` heading named Someday (or set aside, parked) stays off the brief."""
     lines = text.split("\n")
     projects, over, unread = [], [], []
     cur, item, aside = None, None, False
@@ -94,9 +94,6 @@ def parse(text: str) -> dict:
         m = H2.match(line)
         if m:
             name = m.group(1).strip()
-            if any(name.lower().startswith(w) for w in SET_ASIDE):
-                aside, cur, item = True, None, None
-                continue
             cur = {"name": name, "line": n, "end": n, "aside": aside, "items": []}
             projects.append(cur)
             item = None
@@ -173,7 +170,7 @@ def record_next(cwd: str) -> str:
         text = path.read_text()
     except OSError:
         return ""
-    m = re.search(r"^### Next[^\n]*\n((?:(?!#).*\n?)*)", text, flags=re.M)
+    m = re.search(r"^### Next[^\n]*\n((?:(?!#{1,6} ).*\n?)*)", text, flags=re.M)
     first = [l.strip(" -") for l in (m.group(1).split("\n") if m else []) if l.strip()]
     return clip(first[0], 160) if first else ""
 
@@ -219,14 +216,22 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
     out += [f"- {p['name']} · {i['kind']}: {clip(i['text'], 120)} ({span(i)})" for p, i in waits] or ["- Nothing."]
     others = items(projects, "Waiting on")
     due_back = [(p, i) for p, i in others if i["date"] and i["date"] <= today]
+    undated = [(p, i) for p, i in others if not i["date"]]
     if due_back:
         out.append("\n## Waiting on others, check date come (look for the answer both ways first)")
         out += [f"- {p['name']} · {i['who']}: {clip(i['text'], 110)} ({span(i)})" for p, i in due_back]
-    if len(others) > len(due_back):
-        out.append(f"({len(others) - len(due_back)} more waiting on others, not yet due for a check.)")
+    if undated:
+        out.append("\n## Waiting on others with no check date (check now, then give each a `check <date>`)")
+        out += [f"- {p['name']} · {i['who']}: {clip(i['text'], 110)} ({span(i)})" for p, i in undated]
+    later = len(others) - len(due_back) - len(undated)
+    if later:
+        out.append(f"({later} more waiting on others, not yet due for a check.)")
 
-    named = {i["text"].split()[0]: p["name"] for p, i in items(projects, "Session")
-             if i["text"].split() and i["text"].split()[0].lower() not in ("none", "-", "<the")}
+    named = {}
+    for p, i in items(projects, "Session"):
+        name = (i["text"].split() or [""])[0].strip("`*,.;()")
+        if name and name.lower() not in ("none", "-") and not name.startswith("<"):
+            named[name] = p["name"]
     out.append("\n## Sessions")
     if agents is None:
         out.append("- Not read (--no-sessions).")

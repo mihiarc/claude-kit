@@ -39,8 +39,9 @@ doesn't get opened, and a copy the session keeps for them goes stale.
 - **The deadline calendar**: a calendar the user's CLAUDE.md names, holding one all-day event per
   deadline (Deadlines and the calendar, below). The user creates it once, because the calendar
   connector can create events but not calendars.
-- **The session.** Named `chief-of-staff` (sessions report to that name), launched from the
-  project list's folder, with any launcher the user's CLAUDE.md names.
+- **The session.** Named `chief-of-staff`, the name the tasks it launches report to (start-task
+  records it), launched from the project list's folder, with any launcher the user's CLAUDE.md
+  names.
 - **Shared projects.** When the user's CLAUDE.md puts a project's decisions in a shared tool (a
   repo's issues, say), they go there under that tool's rules, and the project list points to
   them. A confidential project never uses a shared tool.

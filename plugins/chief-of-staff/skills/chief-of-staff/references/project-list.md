@@ -28,8 +28,9 @@ session: short, current, checked. It holds no history; that goes to the progress
 - Where: ~/work/archive
 ```
 
-- **A project is a `## ` heading** under `# Projects`. Projects under a `# Someday` heading are
-  set aside: they keep their lines but stay off the brief, the calendar check and the interview.
+- **A project is a `## ` heading** under `# Projects`. Projects under a `# Someday` heading (a
+  top-level `# `, not `## `) are set aside: they keep their lines but stay off the brief, the
+  calendar check and the interview.
 - **Each fact is one top-level `- ` line** that starts with its kind. Indented lines belong to the
   line above (a decision's options and facts). Any other top-level line is flagged by the script.
 
@@ -37,9 +38,10 @@ session: short, current, checked. It holds no history; that goes to the progress
 
 - **`Where:`** where the work lives: repo, folder, document, thread or channel. Paths and ids are
   fine here; this is what a later session uses to check live state.
-- **`Session:`** the session working on it, by name, or `none`.
-- **`Due <YYYY-MM-DD>: <what>`** one line per deadline, with what is due in a few words (the
-  calendar event's title is built from it). The date is ISO so the script can read it; the brief
+- **`Session:`** the session working on it, as its bare name (`example-paper--methods`), or
+  `none`.
+- **`Due <YYYY-MM-DD>: <what>`**, colon included, one line per deadline, with what is due in a
+  few words (the calendar event's title is built from it). The date is ISO so the script can read it; the brief
   shows it with its weekday. `[cal]` at the end means its event is on the deadline calendar.
 - **`You:`** something waiting on the user that isn't a decision: a review, a reply owed, a call
   to make. Name the source that would show it done (a PR, a mail thread).
@@ -52,6 +54,7 @@ session: short, current, checked. It holds no history; that goes to the progress
   it does and the output to expect. Remove it once its output is in.
 - **`Waiting on <person>: <what>, check <YYYY-MM-DD>`** something someone else holds, with the
   day to look for it. On that day the brief checks for the answer both ways before asking anyone.
+  A line without a check date is listed at every start until it gets one.
 
 ## Rules
 

@@ -113,6 +113,16 @@ class Format(unittest.TestCase):
         self.assertNotIn("in a fence", out)
         self.assertNotIn("Not a project", out)
 
+    def test_only_a_top_level_someday_sets_projects_aside(self):
+        out = run("# Projects\n\n## Someday project\n- Where: x\n\n## Beta\n- Due 2026-12-09: the thing\n")
+        self.assertIn("2 active and 0 set aside", out)
+        self.assertIn("- Wed Dec 9: Beta: the thing (L7)", out)
+
+    def test_waiting_on_without_a_check_date_is_listed(self):
+        out = run("# Projects\n\n## P\n- Due 2026-12-09: x\n- Waiting on Lee: the keys\n")
+        self.assertIn("- P · Lee: the keys (L5)", part(out, "Waiting on others with no check date"))
+        self.assertNotIn("more waiting on others", out)
+
     def test_a_project_without_a_deadline_is_asked_for_one(self):
         self.assertIn("- Q: no dated deadline (L2); ask the user for one", run("# Projects\n## Q\n- Where: here\n"))
 
@@ -139,9 +149,13 @@ class Sessions(unittest.TestCase):
 
     def test_a_record_next_line_is_shown(self):
         d = Path(tempfile.mkdtemp())
-        (d / "CLAUDE.local.md").write_text("## Progress\n\nTask.\n\n### Next\n- Rerun the zonal statistics.\n")
+        (d / "CLAUDE.local.md").write_text("## Progress\n\nTask.\n\n### Next\n#14 first. Rerun the zonal statistics.\n")
         agents = [dict(self.AGENTS[0], cwd=str(d))]
-        self.assertIn("record's Next: Rerun the zonal statistics.", run(SAMPLE.read_text(), agents))
+        self.assertIn("record's Next: #14 first. Rerun the zonal statistics.", run(SAMPLE.read_text(), agents))
+
+    def test_a_session_name_in_backticks_matches(self):
+        text = SAMPLE.read_text().replace("- Session: example-paper--methods", "- Session: `example-paper--methods`,")
+        self.assertIn("· Example paper", part(run(text, self.AGENTS), "Sessions"))
 
     def test_unavailable_and_skipped(self):
         self.assertIn("failed or timed out", run(SAMPLE.read_text(), "unavailable"))

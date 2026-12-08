@@ -70,7 +70,9 @@ time zone. Name things the way the user does, with no line numbers, paths or has
 3. **Sessions**: one line per running session: what it is doing and what it waits on.
 
 Then, below the brief: what was settled from recorded decisions (one line each, with its
-citation), the calendar changes, and any source still coming. Then the interview.
+citation), the calendar changes, and any source still coming. Then the interview, in the
+AskUserQuestion dialog rather than in the chat text. The 40 lines hold the brief and these notes
+together; one plain sentence may open it when something is urgent today.
 
 ### Example, with made-up projects
 
