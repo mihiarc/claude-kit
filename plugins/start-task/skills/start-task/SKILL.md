@@ -218,10 +218,11 @@ Its Run line has no report clause: it returns its result to this session as its 
      in, or one the user names): use that folder. Ask if it's unclear which folder holds it.
    - **Otherwise make a new one** with `mkdir -p` at `<home>/<task>`, where `<home>` is the home
      folder of the topic or project the task belongs to (Step 1), as the user's CLAUDE.md names
-     it. A home folder the user has already trusted covers every task folder made below it, so
-     those tasks start in the background without a trust prompt (Step 6). A task that belongs to
-     no topic or project goes where the user's CLAUDE.md says task folders go, or at
-     `~/claude-tasks/<task>` if it names no place. `<task>` is a slug specific to this task, in
+     it. Outside a repo, Claude Code's trust in a folder covers the folders below it, so once the
+     user has trusted the home folder, its task folders need no trust prompt of their own
+     (Step 6). A task that belongs to no topic or project, or whose home folder is in a git
+     repo, goes where the user's CLAUDE.md says task folders go, or at `~/claude-tasks/<task>`
+     if it names no place. `<task>` is a slug specific to this task, in
      lowercase letters, digits and hyphens (`land-trust-cover-letter`,
      `tax-forms-2026`), never a generic word such as `draft`, `notes` or `task`. If that folder
      already exists and isn't empty, it is another task's or an earlier start of this one: read
@@ -231,7 +232,7 @@ Its Run line has no report clause: it returns its result to this session as its 
    - **Not inside a git repo.** `git -C <folder> rev-parse --is-inside-work-tree` fails with
      `not a git repository`. If it prints `true`, the record could be committed with that repo,
      so take the git path or another folder. This happens when a topic's home folder is itself
-     in a repo: use a folder outside it.
+     in a repo: use the place for task folders with no topic, above.
    - **Not a broad folder.** Never the home folder, a catch-all under it (`~/Documents`,
      `~/Desktop`, `~/Downloads`, a cloud-drive root), or a folder with git repos below it
      (`find <folder> -maxdepth 3 -name .git -print -quit` prints a path). A `CLAUDE.local.md`
@@ -280,11 +281,12 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/check_trust.py" <folder>
 ```
 
 It prints `trusted: <path>` when the folder's repo root (a worktree's main checkout), or outside
-a repo the folder or its nearest trusted ancestor, is trusted. On `not trusted` or `trust
-unknown`, don't launch in the background; tell the user up front, not after a launch fails, to
-run `claude` once in a separate terminal and accept the trust prompt. Name where: the repo root
-the check printed, or for a task folder the topic's or project's home folder, so that one
-answer covers this task folder and every later one below it. Don't edit `~/.claude.json`
+a repo the folder or its nearest trusted ancestor, is trusted. On anything else, don't launch in
+the background; tell the user up front, not after a launch fails, to run `claude` once in a
+separate terminal and accept the trust prompt. Name where: the repo root the check printed, or
+for a task folder its parent (the topic's or project's home folder, or the place task folders
+go, such as `~/claude-tasks`), so that one answer covers this task folder and every later one
+beside it. Don't edit `~/.claude.json`
 yourself: it is Claude Code's own state, and trusting a folder is the user's call.
 
 Then tell the user the folder's path, the Why and Task lines, anything under Open questions,

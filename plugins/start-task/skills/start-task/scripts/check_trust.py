@@ -16,7 +16,7 @@ in ~/.claude.json.
 Prints one line and exits:
   0  trusted: <the path whose trust covers the folder>
   1  not trusted: <the path to run `claude` in once, interactively, to trust it>
-  2  the config can't be read, so trust is unknown
+  2  the folder doesn't exist, or the config can't be read, so trust is unknown
 """
 
 import argparse
@@ -40,9 +40,11 @@ def repo_root(folder):
     also for a linked worktree. None outside a repo."""
     if git(folder, "rev-parse", "--is-inside-work-tree") != "true":
         return None
-    common = git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if common and os.path.basename(common) == ".git":
-        return os.path.dirname(common)
+    common = git(folder, "rev-parse", "--git-common-dir")  # relative to folder on older git
+    if common:
+        common = os.path.normpath(os.path.join(folder, common))
+        if os.path.basename(common) == ".git":
+            return os.path.dirname(common)
     return git(folder, "rev-parse", "--show-toplevel")
 
 

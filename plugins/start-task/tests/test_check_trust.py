@@ -91,6 +91,22 @@ class CheckTrust(unittest.TestCase):
         self.trust({wt: True})
         self.assertEqual(self.run_script(wt), (1, f"not trusted: {repo}"))
 
+    def test_worktree_subfolder_uses_the_main_checkout_root(self):
+        repo = self.mk("repo")
+        self.git(repo, "init", "-q")
+        self.git(repo, "commit", "-q", "--allow-empty", "-m", "first")
+        wt = repo / ".claude/worktrees/task"
+        self.git(repo, "worktree", "add", "-q", str(wt), "-b", "worktree-task")
+        sub = wt / "docs"
+        sub.mkdir()
+        self.trust({repo: True})
+        self.assertEqual(self.run_script(sub), (0, f"trusted: {repo}"))
+
+    def test_missing_folder_is_unknown(self):
+        self.trust({})
+        code, out = self.run_script(self.root / "nope")
+        self.assertEqual(code, 2)
+
     def test_symlinked_spelling_matches(self):
         real = self.mk("real/Topic")
         link = self.root / "link"
