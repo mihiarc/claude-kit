@@ -26,7 +26,7 @@
     {
       "name": "chief-of-staff",
       "source": "./plugins/chief-of-staff",
-      "description": "Runs one chief-of-staff session across all your projects: it interviews you on the questions waiting on you, settles what your recorded decisions already answer, dispatches tasks to background sessions and steers them by message."
+      "description": "Runs one chief-of-staff session across all your projects: it briefs you in chat from live sources (what is due this week beside your meetings, what waits on you, what each session is doing), keeps your deadlines on a calendar, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message."
     },
     {
       "name": "start-task",

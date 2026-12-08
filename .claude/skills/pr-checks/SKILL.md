@@ -1,6 +1,6 @@
 ---
 name: pr-checks
-description: How to verify a change in claude-kit end to end before opening a PR. Covers plugin manifest validation, the private-terms scan, plugin unit tests, and the chief-of-staff digest and archive on a scratch copy of the sample questions file. Run it before every PR; the PR's `Verified by:` line reports what it showed.
+description: How to verify a change in claude-kit end to end before opening a PR. Covers plugin manifest validation, the private-terms scan, plugin unit tests, and the chief-of-staff brief on a made-up project list. Run it before every PR; the PR's `Verified by:` line reports what it showed.
 ---
 
 # Verify a change in claude-kit
@@ -24,19 +24,18 @@ description: How to verify a change in claude-kit end to end before opening a PR
 ## End-to-end check: a skill change
 Load the changed skill in a session (symlink the checkout's skill folder into `~/.claude/skills/`, or `/plugin install` from a local marketplace) and run one prompt from its `evals/` file, or the request its description names. It passes when the skill triggers and does what its SKILL.md says.
 
-## End-to-end check: the digest and the archive (`scripts/digest.py`, `scripts/archive.py`)
-Never point either at the user's real questions file; `archive.py --apply` rewrites the file it is given.
+## End-to-end check: the chief-of-staff brief (`plugins/chief-of-staff`)
+Never point it at the user's real project list or calendar; the check is read-only and uses made-up projects.
 
-1. On a scratch copy of `plugins/chief-of-staff/tests/sample/questions.md`: `COS_QUESTIONS=<copy> python3 -I scripts/digest.py --no-sessions` prints the digest with no traceback, and each `L<n>` it gives is the line that names that entry.
-2. `COS_QUESTIONS=<copy> python3 -I archive.py` says it would move 1 Done item and 1 Answered record (the 2000 entries) and writes nothing. With `--apply` it writes `questions.archive-2000-01.md` and a `questions.md.bak-<date>-archive` backup, and a second run says `Nothing to move.`
-3. On a scratch copy of the real questions file (it stays on this machine): the digest is under 12,000 bytes (`| wc -c`), and `archive.py` without `--apply` lists what would move.
+1. `COS_PROJECTS=plugins/chief-of-staff/tests/sample/projects.md COS_TODAY=2026-12-08 python3 -I plugins/chief-of-staff/skills/chief-of-staff/scripts/projects.py --no-sessions` prints the due, past-due, waiting and sessions parts with no traceback, and each `L<n>` it gives is the line it names. `… projects.py calendar` prints one event per active Due line.
+2. A change to the skill's start pass: in a scratch folder, copy the sample to `projects.md` and start `claude --plugin-dir <checkout>/plugins/chief-of-staff` with `COS_PROJECTS` pointing at the copy and a prompt from `evals/trigger-prompts.json` that starts the day. It passes when the brief has its three parts (due and meetings by day, waiting on you, sessions), is built from live sources (GitHub at least), runs under 40 lines, and nothing outside the scratch folder is written. Record the line count and the time it took.
 
 ## Needs
 - The `claude` CLI and `python3` (stdlib only).
 
 ## Known gaps
 - No CI. Every check here runs by hand before a PR.
-- The digest, the archive and their shared parser have unit tests. The skill's instructions are checked only by the skill-change check above.
+- The project-list reader has unit tests. The skill's instructions are checked only by the skill-change check and the brief check above.
 
 ## Report
 End the PR body with: `Verified by: plugin validate (marketplace + <plugins>) and private-terms scan pass; <end-to-end check and what it showed>`, or `none` and why. Once the PR's independent review is done, a `Reviewed by:` line goes just above it: who reviewed, what they found and what was fixed, or `none` and why.

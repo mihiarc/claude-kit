@@ -1,10 +1,14 @@
 [
   {
-    "query": "morning. start the day as chief of staff: what's waiting on me across the projects?",
+    "query": "morning. start the day as chief of staff: what's due and what's waiting on me across the projects?",
     "should_trigger": true
   },
   {
     "query": "go with the 2024 layer on the canopy baseline, and drop the export rename. and spin up a background session on the export retry bug, it should report back to you",
+    "should_trigger": true
+  },
+  {
+    "query": "the methods section for the paper slipped, it's now due the 17th. move it",
     "should_trigger": true
   },
   {

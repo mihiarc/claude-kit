@@ -40,7 +40,7 @@ for later. On a rerun, say what their files say now and ask only whether they wa
 
 8. **Skills.** Say which skills the setup links, one line each, and ask if that's right:
    - `start-task`: starts each task in a fresh session with its own folder and notes.
-   - `chief-of-staff`: one session that keeps the questions waiting on you and steers the others.
+   - `chief-of-staff`: one session that briefs you each morning on what is due and what waits on you, and steers the others.
    - `papercuts`: the papercut sweep, and the hook that shows a known fix when a command fails.
    - `verify-setup` (git users only): writes how to check a change in a repo.
    The kit's `.claude-plugin/marketplace.json` lists the others with a line each; mention that
