@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Read the chief-of-staff project list for the session's start pass. Nothing here writes a file.
+"""Read the chief-of-staff board for the session's start pass. Nothing here writes a file.
 
-The project list is the session's working state, not a page for the user: per project, its dated
-deadlines, where the work lives, the session on it and what waits on the user. Its format is in
-`references/project-list.md`. This script prints the parts of the brief that come from the list
-and from the running sessions, with line numbers, so the session reads only the lines it needs;
-the rest of the brief comes from live sources (the calendar, GitHub, mail, Slack).
+The board is the session's working state, not a page for the user: one `## ` section per topic,
+each with its state file, its Resume note, where the work lives, the session on it, its dated
+deadlines and what waits on the user. Its format is in `references/board.md`. This script prints
+what the board and the running sessions say, with line numbers, so the session reads only the
+lines it needs; the rest of the start pass comes from live sources (GitHub, mail, Slack).
 
-    python3 -I projects.py [brief] [--days N] [--no-sessions]  what the list and the sessions say
-    python3 -I projects.py calendar     each deadline as the all-day event it should have, as JSON
-    python3 -I projects.py record <folder|file>   a task's progress record: its task, Next, open
-                                                  questions, Branch and the end of Done
+    python3 -I projects.py [brief] [--days N] [--no-sessions]  what the board and the sessions say
+    python3 -I projects.py calendar     each deadline as the all-day event it would have, as JSON
+                                        (used only when the user's CLAUDE.md names a deadline calendar)
+    python3 -I projects.py record <folder|file>   a task's progress record: its task, Next, what
+                                                  waits on the user, Branch and the end of Done
 
-The list is $COS_PROJECTS, or ~/.claude/chief-of-staff/projects.md. $COS_TODAY (YYYY-MM-DD) pins
-today, for checks.
+The board is $COS_BOARD (or the older $COS_PROJECTS), else ~/.claude/chief-of-staff/board.md.
+$COS_TODAY (YYYY-MM-DD) pins today, for checks.
 """
 import datetime as dt
 import json
@@ -23,7 +24,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-SOURCE = Path(os.environ.get("COS_PROJECTS", "~/.claude/chief-of-staff/projects.md")).expanduser()
+SOURCE = Path(os.environ.get("COS_BOARD") or os.environ.get("COS_PROJECTS")
+              or "~/.claude/chief-of-staff/board.md").expanduser()
+OLD = "projects.md"  # version 2's project list, read in place of a board not yet moved
 DAYS = 7  # the brief's window: today and the six days after it
 CAP = 400  # characters in any line of the list
 RECORD_BUDGET = 3_000  # bytes of a progress-record digest
@@ -31,10 +34,14 @@ EVENT = "Due: {project} – {what}"  # the title of a deadline's all-day event
 
 H1, H2, H3 = re.compile(r"^# (.+)"), re.compile(r"^## (.+)"), re.compile(r"^### (.+)")
 FENCE = re.compile(r"^\s*(```|~~~)")
-ITEM = re.compile(r"^- (?:\*\*)?(Where|Session|Due|You|Decide|Run|Waiting on)\b([^:]*?)(?:\*\*)?:\s*(.*)$")
+ITEM = re.compile(r"^- (?:\*\*)?(State|Resume|Where|Session|Due|You|Decide|Run|Waiting on)\b((?:[^:]|(?<=\d):(?=\d))*?)(?:\*\*)?:(?!\d)\s*(.*)$")
 ISO = re.compile(r"(\d{4}-\d{2}-\d{2})")
 CHECK = re.compile(r"\bcheck(?:\s+back)?(?:\s+on)?\s+(\d{4}-\d{2}-\d{2})")
-SET_ASIDE = ("someday", "set aside", "parked")  # a `# ` heading holding projects off the brief
+SET_ASIDE = ("someday", "set aside", "parked")  # a `# ` heading holding topics off the brief
+STAMP = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}:\d{2}))?")  # a Resume note's date and time
+PARKED = re.compile(r"^Parked:\s*(.*)$")  # `Parked: weekly <date|none> · monthly <date|none>`
+RECORD = re.compile(r"\s*\bRecord:\s*(\S+)\s*$")  # a Decide line's pointer to the full record
+WEEK = 7  # days between weekly reflections on the parked list
 ON_CAL = re.compile(r"\s*\[cal\]\s*$")  # a Due line whose event is on the deadline calendar ends `[cal]`
 
 
@@ -74,13 +81,14 @@ def in_fence(lines: list) -> list:
 
 
 def parse(text: str) -> dict:
-    """The list as {projects: [...], over_cap: [(n, len)], unread: [(n, line)]}.
+    """The board as {topics: [...], parked: (line, text) or None, over_cap: [(n, len)], unread: [(n, line)]}.
 
-    A project is a `## ` heading. Its items are top-level `- ` lines that start with a known kind
-    (Where, Session, Due, You, Decide, Run, Waiting on); an indented line belongs to the item above
-    it. A project under a `# ` heading named Someday (or set aside, parked) stays off the brief."""
+    A topic is a `## ` heading. Its items are top-level `- ` lines that start with a known kind
+    (State, Resume, Where, Session, Due, You, Decide, Run, Waiting on); an indented line belongs to
+    the item above it. A topic under a `# ` heading named Someday (or set aside, parked) stays off
+    the start pass. The `Parked:` line sits above the first topic."""
     lines = text.split("\n")
-    projects, over, unread = [], [], []
+    topics, over, unread, parked = [], [], [], None
     cur, item, aside = None, None, False
     for n, (line, code) in enumerate(zip(lines, in_fence(lines)), 1):
         if not code and len(line) > CAP:
@@ -95,10 +103,12 @@ def parse(text: str) -> dict:
         if m:
             name = m.group(1).strip()
             cur = {"name": name, "line": n, "end": n, "aside": aside, "items": []}
-            projects.append(cur)
+            topics.append(cur)
             item = None
             continue
         if cur is None:
+            if PARKED.match(line) and parked is None:
+                parked = (n, PARKED.match(line).group(1))
             continue
         if line.strip():
             cur["end"] = n
@@ -110,7 +120,8 @@ def parse(text: str) -> dict:
             kind, extra, rest = m.group(1), m.group(2).strip(), m.group(3).lstrip("* ").strip()
             on_cal = bool(ON_CAL.search(rest))
             rest = ON_CAL.sub("", rest)
-            item = {"kind": kind, "line": n, "end": n, "text": rest, "who": "", "date": None, "cal": on_cal}
+            item = {"kind": kind, "line": n, "end": n, "text": rest, "who": "", "date": None, "cal": on_cal,
+                    "sub": [], "record": ""}
             if kind == "Due":
                 d = ISO.search(extra) or ISO.match(rest)
                 item["date"] = date(d.group(1)) if d else None
@@ -119,20 +130,33 @@ def parse(text: str) -> dict:
                 if item["date"] is None:
                     unread.append((n, line))
             elif kind == "Waiting on":
-                item["who"] = extra
-                c = CHECK.search(rest)
+                # `Waiting on Dana (check 2026-12-09): the export`, or the older
+                # `Waiting on Dana: the export, check 2026-12-09`
+                c = CHECK.search(extra) or CHECK.search(rest)
+                item["who"] = re.sub(r"\s*\(\s*check[^)]*\)\s*$", "", extra)
                 item["date"] = date(c.group(1)) if c else None
+            elif kind == "Resume":
+                s = STAMP.search(extra)
+                item["date"] = date(s.group(1)) if s else None
+                item["when"] = s.group(0) if s else ""
+                if item["date"] is None:
+                    unread.append((n, line))
+            elif kind == "Decide":
+                r = RECORD.search(rest)
+                if r:
+                    item["record"], item["text"] = r.group(1), rest[: r.start()].rstrip()
             cur["items"].append(item)
         elif line[:1] in (" ", "\t") and item is not None and line.strip():
             item["end"] = n
+            item["sub"].append(line.strip().lstrip("- ").strip())
         elif line.startswith("- "):
             item = None
             unread.append((n, line))
-    return {"projects": projects, "over_cap": over, "unread": unread}
+    return {"topics": topics, "parked": parked, "over_cap": over, "unread": unread}
 
 
-def items(projects: list, kind: str) -> list:
-    return [(p, i) for p in projects if not p["aside"] for i in p["items"] if i["kind"] == kind]
+def items(topics: list, kind: str) -> list:
+    return [(p, i) for p in topics if not p["aside"] for i in p["items"] if i["kind"] == kind]
 
 
 def span(i: dict) -> str:
@@ -175,19 +199,39 @@ def record_next(cwd: str) -> str:
     return clip(first[0], 160) if first else ""
 
 
+def reflection(parked, today: dt.date) -> list:
+    """What the `Parked:` line says is due: the monthly reflection at the first start of a month,
+    the weekly one once a week has passed since the last. Never both: the monthly covers the week."""
+    if parked is None:
+        return ["- No `Parked:` line above the first topic; add `Parked: weekly none · monthly none` "
+                "(references/board.md)."]
+    n, text = parked
+    got = {}
+    for kind in ("weekly", "monthly"):
+        m = re.search(kind + r"\s+(\d{4}-\d{2}-\d{2})", text)
+        got[kind] = date(m.group(1)) if m else None
+    month = got["monthly"]
+    if month is None or (month.year, month.month) < (today.year, today.month):
+        return [f"- Offer the monthly reflection once this session (last: {month or 'none'}; L{n})."]
+    week = got["weekly"]
+    if week is None or (today - week).days >= WEEK:
+        return [f"- Offer the weekly reflection once this session (last: {week or 'none'}; L{n})."]
+    return []
+
+
 def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> str:
-    """What the list and the sessions say, for the session to merge with the live sources."""
+    """What the board and the sessions say, for the session to check against the live sources."""
     data = parse(text)
-    projects = data["projects"]
-    active = [p for p in projects if not p["aside"]]
+    topics = data["topics"]
+    active = [p for p in topics if not p["aside"]]
     end = today + dt.timedelta(days=days - 1)
-    out = [f"Project list: {home(source)}, {len(active)} active and {len(projects) - len(active)} set aside, "
+    out = [f"Board: {home(source)}, {len(active)} active topics and {len(topics) - len(active)} set aside, "
            f"{len(text.splitlines())} lines. Today {day(today)} {today.year}; the window ends {day(end)}."]
 
-    dues = sorted(items(projects, "Due"), key=lambda pi: (pi[1]["date"] or dt.date.max, pi[0]["name"]))
+    dues = sorted(items(topics, "Due"), key=lambda pi: (pi[1]["date"] or dt.date.max, pi[0]["name"]))
     late = [(p, i) for p, i in dues if i["date"] and i["date"] < today]
     week = [(p, i) for p, i in dues if i["date"] and today <= i["date"] <= end]
-    out.append("\n## Due in the window, by day (check each is still due before you present it)")
+    out.append("\n## Due in the window, by day (check each is still due before you name it)")
     if week:
         for d in sorted({i["date"] for _, i in week}):
             row = [f"{p['name']}: {clip(i['text'], 90)} ({span(i)})" for p, i in week if i["date"] == d]
@@ -195,40 +239,60 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
     else:
         out.append("- Nothing.")
     if late:
-        out.append("\n## Past due (ask whether each is done, moved or still owed; never present it as due)")
+        out.append("\n## Past due (ask the user of each: done, moved or still owed? Never name it as due)")
         out += [f"- {day(i['date'])} · {p['name']}: {clip(i['text'], 90)} ({span(i)})" for p, i in late]
     after = {}
     for p, i in dues:
         if i["date"] and i["date"] > end and p["name"] not in after:
             after[p["name"]] = (p, i)
-    quiet = [p for p in active if p["name"] not in {q["name"] for q, _ in week + late}]
+    quiet = [p for p in active if p["name"] in after and p["name"] not in {q["name"] for q, _ in week + late}]
     if quiet:
-        out.append("\n## Next deadline of each project with none in the window")
+        out.append("\n## Next deadline of each topic with none in the window")
         for p in quiet:
-            if p["name"] in after:
-                _, i = after[p["name"]]
-                out.append(f"- {p['name']}: {day(i['date'])}, {clip(i['text'], 80)} ({span(i)})")
-            else:
-                out.append(f"- {p['name']}: no dated deadline (L{p['line']}); ask the user for one")
+            _, i = after[p["name"]]
+            out.append(f"- {p['name']}: {day(i['date'])}, {clip(i['text'], 80)} ({span(i)})")
 
-    waits = [(p, i) for p in active for i in p["items"] if i["kind"] in ("You", "Decide", "Run")]
-    out.append("\n## Waiting on the user, per the list (check each against its live source)")
-    out += [f"- {p['name']} · {i['kind']}: {clip(i['text'], 120)} ({span(i)})" for p, i in waits] or ["- Nothing."]
-    others = items(projects, "Waiting on")
+    soonest = {p["name"]: min((i["date"] for i in p["items"] if i["kind"] == "Due" and i["date"]), default=dt.date.max)
+               for p in active}
+    order = {p["name"]: k for k, p in enumerate(active)}
+    waits = sorted(((p, i) for p in active for i in p["items"] if i["kind"] in ("You", "Decide", "Run")),
+                   key=lambda pi: (soonest[pi[0]["name"]], order[pi[0]["name"]]))
+    out.append("\n## Waiting on the user, soonest topic deadline first (rank by what each blocks, "
+               "then this order; check each against its live source)")
+    out += [f"- {p['name']} · {i['kind']}: {clip(i['text'], CAP if i['kind'] == 'Decide' else 120)} ({span(i)})"
+            + (f" · record: {i['record']}" if i["record"] else "") for p, i in waits] or ["- Nothing."]
+    others = items(topics, "Waiting on")
     due_back = [(p, i) for p, i in others if i["date"] and i["date"] <= today]
     undated = [(p, i) for p, i in others if not i["date"]]
     if due_back:
         out.append("\n## Waiting on others, check date come (look for the answer both ways first)")
         out += [f"- {p['name']} · {i['who']}: {clip(i['text'], 110)} ({span(i)})" for p, i in due_back]
     if undated:
-        out.append("\n## Waiting on others with no check date (check now, then give each a `check <date>`)")
+        out.append("\n## Waiting on others with no check date (check now, then give each a `(check <date>)`)")
         out += [f"- {p['name']} · {i['who']}: {clip(i['text'], 110)} ({span(i)})" for p, i in undated]
     later = len(others) - len(due_back) - len(undated)
     if later:
         out.append(f"({later} more waiting on others, not yet due for a check.)")
 
+    notes = sorted(items(topics, "Resume"), key=lambda pi: pi[1].get("when", ""), reverse=True)
+    out.append("\n## Resume notes, newest first (the thread the user left in each topic)")
+    for p, i in notes:
+        out.append(f"- {p['name']}, {i.get('when') or 'undated'} ({span(i)})")
+        out += [f"  - {clip(s, 160)}" for s in i["sub"][:2]]
+    if not notes:
+        out.append("- None yet.")
+    stalled = [(p, i) for p, i in notes for s in i["sub"] if re.match(r"Next\b.*\(carried\b.*\(carried\b", s)]
+    if stalled:
+        out.append("\n## Next actions carried twice (the first step is too big: propose a smaller one)")
+        out += [f"- {p['name']} ({span(i)})" for p, i in stalled]
+
+    parked = reflection(data["parked"], today)
+    if parked:
+        out.append("\n## Parked list")
+        out += parked
+
     named = {}
-    for p, i in items(projects, "Session"):
+    for p, i in items(topics, "Session"):
         name = (i["text"].split() or [""])[0].strip("`*,.;()")
         if name and name.lower() not in ("none", "-") and not name.startswith("<"):
             named[name] = p["name"]
@@ -241,33 +305,33 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
         running = [s for s in live(agents) if s["kind"] != "interactive" or s["name"] in named]
         for s in running:
             nxt = record_next(s["cwd"]) if s["cwd"] else ""
-            out.append(f"- {s['name']} ({s['id']}, {s['state']}) · {named.get(s['name'], 'no project names it')}"
+            out.append(f"- {s['name']} ({s['id']}, {s['state']}) · {named.get(s['name'], 'no topic names it')}"
                        + (f" · record's Next: {nxt}" if nxt else " · no record Next; read `claude logs " + s["id"] + " | tail -20`"))
         if not running:
             out.append("- No background sessions running.")
         gone = sorted(n for n in named if n not in {s["name"] for s in live(agents)})
         if gone:
-            out.append("- Named on the list but not running: " + ", ".join(f"{n} ({named[n]})" for n in gone))
+            out.append("- Named on the board but not running: " + ", ".join(f"{n} ({named[n]})" for n in gone))
 
     if data["over_cap"]:
         out.append(f"\n## Lines over {CAP} characters (rewrite each to current state; history goes to the progress list)")
         out.append("- " + ", ".join(f"L{n} ({k})" for n, k in data["over_cap"]))
     if data["unread"]:
-        out.append("\n## Lines this script can't read (fix the format: references/project-list.md)")
+        out.append("\n## Lines this script can't read (fix the format: references/board.md)")
         out += [f"- L{n}: {clip(l, 100)}" for n, l in data["unread"]]
     return "\n".join(out) + "\n"
 
 
 def calendar(text: str) -> list:
-    """Each dated deadline of an active project as the all-day event it should have, and whether
-    its line says the event was made (`[cal]`)."""
+    """Each dated deadline of an active topic as the all-day event it would have, and whether its
+    line says the event was made (`[cal]`). Used only when the user names a deadline calendar."""
     return [{"date": i["date"].isoformat(), "title": EVENT.format(project=p["name"], what=clip(i["text"], 120)),
-             "line": i["line"], "on_calendar": i["cal"]} for p, i in items(parse(text)["projects"], "Due") if i["date"]]
+             "line": i["line"], "on_calendar": i["cal"]} for p, i in items(parse(text)["topics"], "Due") if i["date"]]
 
 
 def record(path: Path) -> str:
-    """A progress record cut to what a check needs: the task, Next, open questions, Branch and the
-    last 5 lines of Done, with the line numbers of everything else."""
+    """A progress record cut to what a check needs: the task, Next, open questions, what waits on
+    the user, Branch and the last 5 lines of Done, with the line numbers of everything else."""
     path = path / "CLAUDE.local.md" if path.is_dir() else path
     lines = path.read_text().split("\n")
     fence = in_fence(lines)
@@ -291,7 +355,7 @@ def record(path: Path) -> str:
         if re.match(r"done\b(?! when)", key):
             out += [f"### {head} (last {min(5, len(body))} of {len(body)} lines) {where}",
                     *([clip(l, 300) for l in body[-5:]] or ["(empty)"])]
-        elif re.match(r"(next|branch|(open )?questions?)\b", key):
+        elif re.match(r"(next|branch|(open )?questions?|waiting on (the user|me|you))\b", key):
             shown = [clip(l, 300) for l in body[:12]] + ([f"… {len(body) - 12} more lines"] if len(body) > 12 else [])
             out += [f"### {head} {where}", *(shown or ["(empty)"])]
         else:
@@ -322,11 +386,15 @@ def main(argv: list) -> int:
             return 1
         sys.stdout.write(record(path))
         return 0
-    if not SOURCE.is_file():
-        print(f"No project list at {home(SOURCE)}. Start one from the skill's assets/projects-template.md "
-              "(or set COS_PROJECTS).", file=sys.stderr)
+    source, note = SOURCE, ""
+    if not source.is_file() and (source.parent / OLD).is_file():
+        source = source.parent / OLD
+        note = f"(No board yet: reading the project list {home(source)}; references/migration.md moves it.)\n"
+    if not source.is_file():
+        print(f"No board at {home(SOURCE)}. Start one from the skill's assets/board-template.md "
+              "(or set COS_BOARD).", file=sys.stderr)
         return 1
-    text = SOURCE.read_text()
+    text = source.read_text()
     if argv[:1] == ["calendar"]:
         print(json.dumps(calendar(text), indent=1, ensure_ascii=False))
         return 0
@@ -342,7 +410,7 @@ def main(argv: list) -> int:
     if "--no-sessions" not in args:
         agents = agent_list()
         agents = "unavailable" if agents is None else agents
-    sys.stdout.write(brief(SOURCE, text, today(), agents, days))
+    sys.stdout.write(note + brief(source, text, today(), agents, days))
     return 0
 
 

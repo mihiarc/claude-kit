@@ -1,7 +1,7 @@
 {
   "name": "chief-of-staff",
-  "version": "1.0.0",
-  "description": "Runs one chief-of-staff session across all your projects: it briefs you in chat from live sources (what is due this week beside your meetings, what waits on you, what each session is doing), keeps your deadlines on a calendar, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message.",
+  "version": "1.1.0",
+  "description": "Runs one chief-of-staff session across all your topics: at each start it checks a private board by topic against live sources and names one next action, asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message.",
   "author": {
     "name": "Chris Mihiar",
     "url": "https://github.com/mihiarc"

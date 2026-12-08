@@ -1,13 +1,15 @@
-# The brief
+# The live check, the opening and the full brief
 
-Read this before the first brief of a session. The brief is the only thing the user reads, so it
-has to be right, short and quick: under 40 lines, from sources checked in the last few minutes.
+Read this before the first start of a session. Every session starts with the live check and a
+short opening that names one next action. The full brief of the week is given only when the user
+asks for it. Both are all the user reads, so they have to be right, short and quick, from sources
+checked in the last few minutes.
 
-## 1. Read the list and the sessions
+## 1. Read the board and the sessions
 
-`python3 -I "${CLAUDE_SKILL_DIR}/scripts/projects.py"` prints what the project list says and
-which sessions run, with line numbers. Treat every line of it as a claim to check, not as status:
-it says what was true when the line was written.
+`python3 -I "${CLAUDE_SKILL_DIR}/scripts/projects.py"` prints what the board says and which
+sessions run, with line numbers. Treat every line of it as a claim to check, not as status: it
+says what was true when the line was written.
 
 ## 2. Ask the live sources, all in one message
 
@@ -15,19 +17,19 @@ Start these together, so the slowest sets the time, not the sum. Give each subag
 model, the lines it needs with their numbers, and the shape of its answer.
 
 - **Calendar** (yourself, through the calendar connector): the user's events from today through
-  the window's last day, and the deadline calendar's events from today on. Leave out declined
-  events, all-day markers that aren't meetings (working location, out of office), and the
-  deadline calendar's own events from the meetings.
+  the window's last day, and, only when the user's CLAUDE.md names a deadline calendar, its
+  events from today on. Leave out declined events, all-day markers that aren't meetings (working
+  location, out of office), and the deadline calendar's own events from the meetings.
 - **GitHub** (a subagent, read-only, `gh` only): open PRs where the user's review is requested
   (`gh search prs --review-requested=@me --state=open`); the user's open PRs updated in the last
   7 days (`gh search prs --author=@me --state=open --updated=">=<date>"`); and each PR a `You:`,
   `Decide:` or `Where:` line names. For each, `gh pr view <n> -R <repo> --json
   state,reviewDecision,statusCheckRollup,headRefOid,body` gives whether it merged, CI at the head,
   and its `Verified by:` and `Reviewed by:` lines. It answers in at most 10 lines: one per PR that
-  waits on the user (to review, or ready to merge on their word), and one per list line a PR
+  waits on the user (to review, or ready to merge on their word), and one per board line a PR
   state contradicts (merged, closed), with the line number.
 - **Mail and Slack** (a subagent, read-only): replies the user owes, from the last 7 days and from
-  the people and threads the list names. It searches both ways, because a search of one side
+  the people and threads the board names. It searches both ways, because a search of one side
   misses what the other side already did: mail from and to each person, Slack direct messages,
   mentions and thread replies, the user's own replies among them. A reply is owed when someone
   asked the user something and the user's last message in that thread is older. For each
@@ -36,32 +38,59 @@ model, the lines it needs with their numbers, and the shape of its answer.
   who, what, where, since when, and a thread or message id.
 - **Sessions** (yourself for three or fewer, else a subagent): for each running session, its
   record's Next from the script and `claude logs <id> | tail -20`, to one line of what it is doing
-  now and whether it waits on something. A session named on the list that isn't running gets one
+  now and whether it waits on something. A session named on the board that isn't running gets one
   line too: finished, stopped, or gone without a report.
 
-A source that hasn't answered when the rest have doesn't hold up the brief. Give the brief, say
-in its last line which part is still coming, and add that part as a short follow-up when it
-lands. A source that fails (a connector not signed in, `gh` not authenticated) gets one line
-saying so, never a guess in its place.
+A source that hasn't answered when the rest have doesn't hold up the opening. Go on, say which
+part is still coming, and add it as a short follow-up when it lands. A source that fails (a
+connector not signed in, `gh` not authenticated) gets one line saying so, never a guess in its
+place.
 
-## 3. Fix the list
+## 3. Fix the board
 
-Before writing the brief, rewrite each list line a source contradicts, and send what happened to
+Before saying anything, rewrite each board line a source contradicts, and send what happened to
 the progress list: a merged PR's `You:` line goes; a sent reply's goes; an arrived answer turns a
-`Waiting on` line into what the user now does with it; a deadline the user moved on the calendar
-moves its Due line. Bring the deadline calendar in line (SKILL.md, Deadlines and the calendar).
-A past-due deadline is never shown as due: the brief asks whether it is done, moved or still
-owed.
+`Waiting on` line into what the user now does with it. With a deadline calendar named, a deadline
+the user moved there moves its Due line (SKILL.md, Deadlines). Rewrite the Resume note of any
+topic whose thread the sources moved. Note which topics moved since the newest Resume note's
+time: the opening asks "which topic?" only when there is more than one.
 
-## 4. Write the brief
+## 4. The opening
+
+A few lines, never the full brief unasked: about five, and under ten when much has moved. Dates
+with their weekday; things named the way the user names them, with no line numbers, paths or
+hashes. The week's deadlines and the sessions feed the choice of next action; they are not listed.
+A session gets a line only when it finished, failed, or waits on the user.
+
+1. What changed that the user should know, one line each, and what was settled from recorded
+   decisions, each with its citation.
+2. Each past-due deadline: "done, moved or still owed?"
+3. When more than one topic moved: **which topic?**, as AskUserQuestion with `multiSelect: true`,
+   one option per topic that moved (four to a question; a second question in the same call takes
+   the rest), each described in one line by what changed and its nearest date within 7 days.
+   Recommend none unless a date is close or someone outside is waiting.
+4. One next action and why it is first (SKILL.md, One thing, then ask), then ask. When it is a
+   decision, the question is the dialog.
+5. A due reflection on the parked list, offered in one line.
+
+### Example, with made-up topics
+
+```markdown
+Since Monday: example-service #12 passed review and waits on your merge. Dana sent the field plot export.
+Past due: Example service health route on staging (Fri Dec 4): done, moved or still owed?
+Next: decide the canopy baseline year, because the methods section is due Thursday and its rerun waits on it. Ask it now?
+The monthly look through the parked list is due; want it after this?
+```
+
+## 5. The full brief, when asked
 
 Three parts, in this order, in under 40 lines. Dates with their weekday, times in the user's
 time zone. Name things the way the user does, with no line numbers, paths or hashes.
 
 1. **Due and meetings, by day**: one line per day in the window that has a deadline or a meeting.
-   Deadlines first, each with its project; then the day's meetings by start time and short title,
+   Deadlines first, each with its topic; then the day's meetings by start time and short title,
    up to five, then "+<n> more". Past-due deadlines go in one line at the end of this part, each
-   asked as done, moved or still owed. Each quiet project's next deadline beyond the window can
+   asked as done, moved or still owed. Each quiet topic's next deadline beyond the window can
    share one line ("Later: Example app Fri Jan 15").
 2. **Waiting on you**: merges ready on the user's word (with CI, Verified by and Reviewed by
    states), reviews requested, replies owed (who, about what, since when), commands to run, and
@@ -70,11 +99,11 @@ time zone. Name things the way the user does, with no line numbers, paths or has
 3. **Sessions**: one line per running session: what it is doing and what it waits on.
 
 Then, below the brief: what was settled from recorded decisions (one line each, with its
-citation), the calendar changes, and any source still coming. Then the interview, in the
-AskUserQuestion dialog rather than in the chat text. The 40 lines hold the brief and these notes
-together; one plain sentence may open it when something is urgent today.
+citation), any deadline calendar changes, and any source still coming. Then one next action, and
+ask. The 40 lines hold the brief and these notes together; one plain sentence may open it when
+something is urgent today.
 
-### Example, with made-up projects
+### Example, with made-up topics
 
 ```markdown
 **Tue Dec 8, the week to Mon Dec 14**
@@ -91,17 +120,19 @@ together; one plain sentence may open it when something is urgent today.
 - Reply to Dana about the field plot export: she sent it Dec 7 by mail and asked a question.
 - Comment on the co-author's results figures (mail, Dec 5).
 - Run `! example-cli login` for the deploy tool.
-- Decide: baseline year for the canopy layer (asking next).
+- Decide: baseline year for the canopy layer.
 
 **Sessions**
 - example-paper--methods: waits on the baseline decision to rerun the zonal statistics.
 - example-service--health: PR #12 open, idle until the merge.
+
+Next: the canopy baseline decision, because the methods section is due Thursday. Ask it now?
 ```
 
-## What the brief never is
+## What the opening and the brief never are
 
-- **Not a page.** It is given in chat, not written to a file, doc, Artifact, board or message the
+- **Not a page.** They are given in chat, not written to a file, doc, Artifact or message the
   user has to open, and not sent by Slack or mail.
-- **Not the list.** It never pastes the project list or a part of it unchecked.
+- **Not the board.** They never paste the board or a part of it unchecked.
 - **Not long.** Over 40 lines means it says too much: cut meetings to the ones that matter for a
   deadline, merge lines, and leave detail for when the user asks.
