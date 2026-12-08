@@ -15,13 +15,18 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
    The user's CLAUDE.md may require a wrapper or an interactive launch for some kinds of work
    (cloud credentials, say); follow it.
 3. **Confirm the name registered** with `claude agents --json --all`.
-4. **Name the session on its project's `Session:` line**, and add a `Due` line for the task if
-   the user gave a date (with its calendar event: SKILL.md, Deadlines and the calendar).
+4. **Name the session on its topic's `Session:` line**, and add a `Due` line for the task if
+   the user gave a date (with its event only when the user names a deadline calendar: SKILL.md,
+   Deadlines). Work that recurs on a schedule is not dispatched as a task: it becomes a skill or
+   a scheduled task.
 
 ## Steering
 
-- **Turn a session's questions into `Decide:` lines with a lean**, and relay each answer back
-  to it.
+- **A session's question** is written in full in its own progress record under
+  `### Waiting on the user` (start-task's records have that section). Check that it reads on its
+  own and that its facts hold, then put a one-line `Decide:` with its lean and `Record:` on the
+  board (SKILL.md, Decisions). Relay each answer back to the session, which clears the question
+  from its record.
 - **A session's long runs don't depend on it.** If a report says it is waiting on a long run,
   that run should be detached with its log and exit marker in the task's progress record, so a
   fresh session can pick it up.
@@ -76,9 +81,9 @@ nothing. A task with no repo follows "A task with no repo" below.
    (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`; skip it when GitHub already
    deleted the branch after the merge). Work that is handed on, or a session that is only
    pausing, keeps its worktree and branches.
-4. Say in one line what was stopped and deleted, add it to the progress list, and set the
-   project's `Session:` line to `none` (or drop the project if its work is finished and the user
-   has no deadline left on it).
+4. Say in one line what was stopped and deleted, add it to the progress list, set the topic's
+   `Session:` line to `none`, and close the task (SKILL.md, When a task closes): its result to
+   the topic's state file, its lines off the board.
 
 ### A task with no repo
 
@@ -95,5 +100,5 @@ the user's own work.
    session started there doesn't resume a finished task. That one section is the only thing
    tidying up removes. Never delete the task folder or any file in it, `CLAUDE.local.md`
    included, even when the cleared file is left empty.
-4. Say in one line what was stopped and cleared, add it to the progress list, and set the
-   project's `Session:` line to `none`.
+4. Say in one line what was stopped and cleared, add it to the progress list, set the topic's
+   `Session:` line to `none`, and close the task (SKILL.md, When a task closes).
