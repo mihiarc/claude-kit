@@ -94,7 +94,8 @@ questions**, still with your lean, so the working session can get a one-word ans
 
 **Every task reports to the session that launched it.** Find your own name (ListAgents prints
 "This session is <name>"; otherwise it is the `--name` you were started with) and record it in
-the Reports to line with what to report and a word limit. Don't route the report to another
+the Reports to line, which always has all four parts: the session's name, the channel (SendMessage),
+what to report with a word limit, and "stop and report when a command is denied". Don't route the report to another
 session because it happens to be live.
 
 **Choose the model and effort yourself**; don't ask the user. Pick the cheapest that can finish
