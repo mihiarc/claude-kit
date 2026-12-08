@@ -1,0 +1,22 @@
+[
+  {
+    "query": "we just decided the bakery is going wholesale only. go through everything we decided for it before and tell me which of those still hold",
+    "should_trigger": true
+  },
+  {
+    "query": "review the decisions in my thesis project. half of them were made before my advisor changed",
+    "should_trigger": true
+  },
+  {
+    "query": "my garden plan's state file says to sort facts from assumptions. can you do that pass?",
+    "should_trigger": true
+  },
+  {
+    "query": "should I use Postgres or SQLite for this little app? just give me your pick",
+    "should_trigger": false
+  },
+  {
+    "query": "review this PR for bugs before I merge it",
+    "should_trigger": false
+  }
+]

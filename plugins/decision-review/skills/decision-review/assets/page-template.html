@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE: two to four words, e.g. "Workshop Decision Review"}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a decision document for one reader who rules on each line
+   IDEA a planning office's ruled register, with the verdict stamped in the margin
+   PICTURE a tally of verdicts per area, one ruled bar per area, where the change concentrates
+   COLOUR stone ground, black ink, brick for change, ink block for questions, white panels; night #171513
+   TYPE Schibsted Grotesk 800 for titles, Schibsted Grotesk for text
+   LAYOUT finding and figures across the top, tally full width beneath; then shifts, optional flow, questions, register, stale text */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#ece8e2);--panel:light-dark(#fff,#211e1b);--rule:light-dark(#cbc5bc,#3b3632);--mut:light-dark(#5b564f,#a8a198);--brick:light-dark(#c8371e,#e2593e);--keep:light-dark(#d3cdc4,#3d3833);--drop:light-dark(#a39d94,#5e5852)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px}
+h3{font-size:18px;letter-spacing:-.01em;margin-bottom:6px}
+p{margin:0 0 10px;max-width:68ch}
+.lede{font-size:17px;margin-top:14px;color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:0;margin:26px 0 22px;border-top:2px solid var(--ink)}
+.fg{padding:10px 14px 4px 0;border-right:1px solid var(--rule)}
+.fg:last-child{border-right:0}
+.fg b{display:block;font-size:clamp(30px,3.6vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.fg span{font-size:14px;color:var(--mut)}
+.fg.c b{color:var(--brick)}
+.fg.n b{color:var(--mut)}
+.tally{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr) 2.6em;gap:7px 14px;align-items:center}
+.tl{font-size:15px;font-weight:500}
+.tb{display:flex;height:28px;background:var(--panel);border-radius:2px;overflow:hidden}
+.sg{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
+.sg.k{background:var(--keep);color:var(--ink)}
+.sg.c{background:var(--brick);color:#fff}
+.sg.d{background:repeating-linear-gradient(135deg,var(--drop) 0 3px,var(--keep) 3px 7px);color:var(--ink)}
+.sg.a{background:var(--ink);color:var(--bg)}
+.tn{font-size:14px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;color:var(--mut)}
+.key i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border-radius:2px}
+.nav{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--bg)}
+.nav .wrap{display:flex;gap:4px 22px;flex-wrap:wrap;padding:10px max(5vw,16px);font-size:14px;font-weight:500}
+.nav a{color:inherit;text-decoration:none;padding:4px 0}
+.nav a:hover{text-decoration:underline}
+.panel{background:var(--panel)}
+.shifts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:0;border-top:2px solid var(--ink)}
+.sh{padding:16px 18px 10px 0;border-bottom:1px solid var(--rule)}
+.sh p{font-size:16px}
+.lane{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px 16px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
+.lane:first-of-type{border-top:2px solid var(--ink)}
+.ln{font-weight:700;font-size:15px;padding-top:8px}
+.steps{display:flex;flex-wrap:wrap;gap:8px 0;align-items:center}
+.st{padding:8px 12px;border:1px solid var(--rule);background:var(--bg);font-size:15px;line-height:1.3}
+.st.hot{background:var(--brick);border-color:var(--brick);color:#fff;font-weight:700}
+.st.no{color:var(--mut);border-style:dashed}
+.ar{padding:0 8px;color:var(--mut);font-weight:700}
+.qs{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.qs li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.qn{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.qs b{display:block;font-weight:700}
+.qs span{color:var(--mut);font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 18px}
+.tools button{font:500 15px/1 "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:2px;cursor:pointer}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools button:focus-visible,.tools input:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.tools input{font:16px "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);border-radius:2px;flex:1 1 14em;max-width:22em}
+.area{margin-top:28px}
+.area h3{font-size:20px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:500;color:var(--mut);padding:8px 10px 6px 0;border-bottom:1px solid var(--rule)}
+td{vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);line-height:1.4}
+td.n{font-weight:700;font-variant-numeric:tabular-nums;width:2.6em;color:var(--mut)}
+td.dt{white-space:nowrap;color:var(--mut);font-size:14px}
+td.rs{color:var(--mut);font-size:14px}
+td.rs em{font-style:italic;opacity:.8}
+td.v{width:6.4em}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 8px;border-radius:2px;white-space:nowrap}
+.chip.k{background:var(--keep);color:var(--ink)}
+.chip.c{background:var(--brick);color:#fff}
+.chip.d{background:repeating-linear-gradient(135deg,var(--drop) 0 3px,var(--keep) 3px 7px);color:var(--ink)}
+.chip.a{background:var(--ink);color:var(--bg)}
+tr.dr td.dc{color:var(--mut)}
+.empty{color:var(--mut);padding:14px 0}
+.stale{columns:2 22em;column-gap:40px;margin:0;padding-left:18px}
+.stale li{margin-bottom:8px;break-inside:avoid}
+.foot{font-size:15px;color:var(--mut)}
+td.rl{width:13.5em}
+td.rl select,td.rl input{display:block;width:100%;font:15px "Schibsted Grotesk",sans-serif;min-height:40px;padding:0 8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:2px}
+td.rl input{margin-top:6px;font-size:14px}
+td.rl select:focus-visible,td.rl input:focus-visible,.rulebox textarea:focus-visible{outline:3px solid var(--brick);outline-offset:1px}
+tr.ruled td.rl select{border-color:var(--ink);font-weight:700}
+tr.diff td.rl select{border:2px solid var(--brick)}
+tr.more td.rl select{border:2px dashed var(--ink)}
+.mb{display:block;margin-top:8px;font:500 13px/1 "Schibsted Grotesk",sans-serif;min-height:32px;padding:0 10px;border:1px solid var(--rule);background:transparent;color:var(--mut);border-radius:2px;cursor:pointer}
+.mb[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mb:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+tr.mx>td{background:var(--panel);padding:14px 16px 16px;border-bottom:2px solid var(--ink)}
+.mx h4{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.mx ul{margin:0 0 12px;padding-left:18px}
+.mx li{margin-bottom:8px;font-size:14px;line-height:1.45}
+.mx li span{color:var(--mut)}
+.mx .ctx{font-size:15px;max-width:80ch;margin-bottom:12px}
+.mx code{font:13px ui-monospace,Menlo,monospace;color:var(--mut)}
+.progress{height:10px;background:var(--bg);border:1px solid var(--rule);border-radius:2px;overflow:hidden;margin:6px 0 16px;max-width:40em}
+.progress i{display:block;height:100%;background:var(--ink)}
+.rulebox textarea{width:100%;min-height:14em;font:14px/1.5 ui-monospace,Menlo,monospace;padding:12px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:2px}
+@media(max-width:600px){
+.tally{grid-template-columns:minmax(0,1fr) 2.4em}
+.tl{grid-column:1/-1;margin-top:6px}
+.lane{grid-template-columns:1fr}
+.ln{padding-top:0}
+table{font-size:14px}
+.stack thead{display:none}
+.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}
+.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start;width:auto}
+.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px;font-weight:500}
+.stack td:empty{display:none}
+.stack tr.mx td{padding-inline-start:12px}
+.stack tr.mx td::before{display:none}
+}
+</style>
+</head>
+<body>
+
+<!--
+  decision-review page template. Fill the DATA block in the script at the bottom; leave the
+  markup alone. Every count, the tally, the questions list and the register are computed from
+  DATA.rows, so a figure can't disagree with the rows. Then run:
+    sed -n '/^<script id="data">/,/^<\/script>/p' page.html | sed '1d;$d' > check.js && node --check check.js
+  Sections with no data (flow, stale) are hidden.
+-->
+<section class="band">
+<div class="wrap">
+<h1 id="headline"></h1>
+<p class="lede" id="lede"></p>
+<div class="figs" id="figs"></div>
+<div class="tally" id="tally" role="img" aria-label="Verdicts per area"></div>
+<div class="key"><span><i style="background:var(--keep)"></i>Keep</span><span><i style="background:var(--brick)"></i>Change</span><span><i style="background:repeating-linear-gradient(135deg,var(--drop) 0 3px,var(--keep) 3px 7px)"></i>Drop</span><span><i style="background:var(--ink)"></i>Your answer needed</span></div>
+</div>
+</section>
+
+<nav class="nav"><div class="wrap" id="navlinks"></div></nav>
+
+<section class="band panel" id="shifts">
+<div class="wrap">
+<h2 id="shifts-h"></h2>
+<div class="shifts" id="shift-list"></div>
+</div>
+</section>
+
+<section class="band" id="flow" hidden>
+<div class="wrap">
+<h2 id="flow-h"></h2>
+<div id="lanes"></div>
+</div>
+</section>
+
+<section class="band panel" id="questions">
+<div class="wrap">
+<h2 id="qs-h"></h2>
+<ol class="qs" id="qs"></ol>
+</div>
+</section>
+
+<section class="band" id="register">
+<div class="wrap">
+<h2>Every decision, with its reason on record</h2>
+<p>Each row gives the decision, when you set it, the reason written down (or none), the recommended verdict and why, and a place for your ruling. Pick Keep, Change, Drop or Revisit on any row, and add what you want instead or your answer in the note. A red border marks a ruling that differs from the recommendation. “Details” shows where a row came from; “Tell me more” asks Claude to dig in before you rule (put your question in the note).</p>
+<div class="tools" role="group" aria-label="Filter by verdict">
+<button data-f="all" aria-pressed="true">All</button>
+<button data-f="c" aria-pressed="false">Change</button>
+<button data-f="d" aria-pressed="false">Drop</button>
+<button data-f="a" aria-pressed="false">Your answer</button>
+<button data-f="k" aria-pressed="false">Keep</button>
+<button data-f="none" aria-pressed="false">No reason on record</button>
+<button data-f="todo" aria-pressed="false">Not ruled yet</button>
+<input id="q" type="search" placeholder="Search decisions" aria-label="Search decisions">
+</div>
+<div id="areas"></div>
+</div>
+</section>
+
+<section class="band panel" id="stale" hidden>
+<div class="wrap">
+<h2>Text that's already out of date</h2>
+<p>These documents still state decisions you replaced before today. Once you've ruled, one session brings them in line along with your rulings.</p>
+<ul class="stale" id="stale-list"></ul>
+</div>
+</section>
+
+<section class="band panel" id="rulings">
+<div class="wrap rulebox">
+<h2>Your rulings</h2>
+<p id="ruled-count"></p>
+<div class="progress" aria-hidden="true"><i id="ruled-bar" style="width:0"></i></div>
+<div class="tools">
+<button id="accept">Take the recommendation on every row I haven't ruled</button>
+<button id="copy">Copy rulings</button>
+<button id="dl">Download rulings</button>
+<button id="clear">Clear my rulings</button>
+</div>
+<label for="out" class="foot">What gets copied: paste it into the chat with Claude.</label>
+<textarea id="out" readonly></textarea>
+<p class="foot">Your picks are saved in this browser only, on this computer. Nothing is sent anywhere until you paste or send the text yourself.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>How to rule</h2>
+<p id="howto"></p>
+<p class="foot" id="sources"></p>
+</div>
+</section>
+
+<script id="data">
+{
+// ===== DATA: the only part to fill =====
+const DATA={
+  // A stable id for this review: the browser saves the user's picks under it
+  id:"{{topic-yyyy-mm-dd}}",
+  headline:"{{The finding in one sentence, not the page's name}}",
+  lede:"{{What was read, against what lens, the rough split, how many need an answer. End: nothing changes until you rule.}}",
+  areas:["{{Area 1}}","{{Area 2}}"],
+  // Each row: [area index, decision (short), set (e.g. "Nov 28", "undated"), recorded reason ("" when none recorded), verdict k|c|d|a, why (names the rule, the lens or a fact; a Change says what replaces it; an Ask says what only the owner can settle), details]
+  // details (optional): {x:[ids in extract this row merges], k:[ids in contra that touch it], ctx:"a sentence or three of context the why leaves out"}
+  rows:[
+    [0,"{{decision}}","{{date}}","{{reason on record, or empty}}","k","{{why}}",{x:["1.1"],k:[],ctx:""}]
+  ],
+  // The extraction's rows, by its own ids: [decision, set by and date, recorded reason, premise, tag, source with file names spelled out]
+  extract:{"1.1":["{{decision}}","{{Owner, 2026-01-15}}","{{reason, or none recorded}}","{{premise}}","{{tag}}","{{STATE.md:50}}"]},
+  // The extraction's contradictions, by number: "{{text}}"
+  contra:{},
+  shiftsHeading:"{{e.g. Three shifts carry most of the change}}",
+  // 3 to 5 themes that carry most Changes and Drops: [title, one paragraph]
+  shifts:[["{{title}}","{{paragraph}}"]],
+  // Optional: one sequence the review moves (e.g. when the first payment arrives). null to hide.
+  // {heading, lanes:[[label,[[text,"" | "hot" | "no"], ...]], ...]}
+  flow:null,
+  // Out-of-date text and contradictions from the extraction: [bold lead, rest]
+  stale:[["{{e.g. Free first consultations}}","{{replaced Jan 15: where it still appears}}"]],
+  howto:"{{Reply in the chat: “as recommended, except 8, 41 …” with what you want instead, and answer the N questions. Where the rulings go. Every decision stays in force until you rule.}}",
+  sources:"{{Sources read, and the date. Dates are YYYY unless marked; “undated” means none is recorded.}}"
+};
+// ===== end of DATA =====
+const V={k:"Keep",c:"Change",d:"Drop",a:"Your answer"};
+const W=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+const word=n=>n<W.length?W[n]:String(n);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const R=DATA.rows;
+R.forEach((r,i)=>r.n=i+1);
+const cnt=v=>R.filter(r=>r[4]===v).length;
+const asks=cnt("a"),none=R.filter(r=>!r[3]).length;
+const P={k:"Keep",c:"Change",d:"Drop",r:"Revisit",m:"Tell me more"};
+const X=DATA.extract||{},K=DATA.contra||{};
+const KEY="decision-review:"+DATA.id;
+let S={};
+try{S=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){S={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const ruling=n=>S[n]&&S[n].v?S[n].v:"";
+const ruled=n=>{const v=ruling(n);return v&&v!=="m"};
+const open=new Set();
+$("headline").textContent=DATA.headline;
+$("lede").textContent=DATA.lede;
+$("figs").innerHTML=[["",R.length,"decisions in force"],["n",none,"with no reason on record"],["k",cnt("k"),"keep"],["c",cnt("c"),"change"],["d",cnt("d"),"drop"],["a",asks,"need your answer"]].map(([c,n,l])=>`<div class="fg ${c}"><b>${n}</b><span>${l}</span></div>`).join("");
+$("tally").innerHTML=DATA.areas.map((a,ai)=>{const rs=R.filter(r=>r[0]===ai),t=rs.length;if(!t)return"";const seg=["k","c","d","a"].map(v=>{const n=rs.filter(r=>r[4]===v).length;return n?`<div class="sg ${v}" style="width:${n/t*100}%" title="${V[v]}: ${n}">${n}</div>`:""}).join("");return `<div class="tl">${esc(a)}</div><div class="tb">${seg}</div><div class="tn">${t}</div>`}).join("");
+$("shifts-h").textContent=DATA.shiftsHeading;
+$("shift-list").innerHTML=DATA.shifts.map(([t,p])=>`<div class="sh"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join("");
+const nav=[["shifts",cap(word(DATA.shifts.length))+" shifts"]];
+if(DATA.flow){$("flow").hidden=false;$("flow-h").textContent=DATA.flow.heading;$("lanes").innerHTML=DATA.flow.lanes.map(([l,steps])=>`<div class="lane"><div class="ln">${esc(l)}</div><div class="steps">${steps.map(([t,c])=>`<span class="st ${c||""}">${esc(t)}</span>`).join('<span class="ar">→</span>')}</div></div>`).join("");nav.push(["flow",DATA.flow.navLabel||"The sequence"])}
+$("qs-h").textContent=`${cap(word(asks))} question${asks===1?"":"s"} only you can answer`;
+$("qs").innerHTML=R.filter(r=>r[4]==="a").map(r=>`<li><span class="qn">${r.n}</span><div><b>${esc(r[1])}</b><span>${esc(r[5])}</span></div></li>`).join("");
+nav.push(["questions","Your questions"],["register","Every decision"]);
+nav.push(["rulings","Your rulings"]);
+if(DATA.stale.length){$("stale").hidden=false;$("stale-list").innerHTML=DATA.stale.map(([b,t])=>`<li><b>${esc(b)}</b>${t?", "+esc(t):""}</li>`).join("");nav.push(["stale","Stale text"])}
+$("navlinks").innerHTML=nav.map(([id,l])=>`<a href="#${id}">${esc(l)}</a>`).join("");
+$("howto").textContent=DATA.howto;
+$("sources").textContent=DATA.sources;
+let f="all";
+const box=$("areas"),q=$("q");
+const keep=r=>f==="all"||(f==="none"?!r[3]:f==="todo"?!ruled(r.n):r[4]===f);
+const rowCls=r=>{const v=ruling(r.n);return [r[4]==="d"?"dr":"",v?"ruled":"",v==="m"?"more":v&&v!==r[4]?"diff":""].join(" ")};
+const hasMore=r=>{const d=r[6]||{};return (d.x&&d.x.length)||(d.k&&d.k.length)||d.ctx};
+const details=r=>{const d=r[6]||{};let h="";if(d.ctx)h+=`<p class="ctx">${esc(d.ctx)}</p>`;const xs=(d.x||[]).filter(i=>X[i]);if(xs.length)h+=`<h4>Merged from ${xs.length} extracted decision${xs.length===1?"":"s"}</h4><ul>${xs.map(i=>{const e=X[i];return `<li><b>${esc(e[0])}</b><br><span>Set: ${esc(e[1])} · Reason on record: ${esc(e[2])} · Rests on: ${esc(e[3])} · Tag: ${esc(e[4])}</span><br><code>${esc(e[5])}</code></li>`}).join("")}</ul>`;const ks=(d.k||[]).filter(i=>K[i]);if(ks.length)h+=`<h4>Contradictions found</h4><ul>${ks.map(i=>`<li>${esc(K[i])}</li>`).join("")}</ul>`;return h};
+const detailRow=r=>hasMore(r)?`<tr class="mx" id="mx-${r.n}"${open.has(r.n)?"":" hidden"}><td colspan="7" data-l="">${details(r)}</td></tr>`:"";
+const moreBtn=r=>hasMore(r)?`<button type="button" class="mb" data-mx="${r.n}" aria-expanded="${open.has(r.n)}" aria-controls="mx-${r.n}">Details</button>`:"";
+const picker=r=>{const v=ruling(r.n),note=S[r.n]&&S[r.n].note||"";return `<td class="rl"><select data-n="${r.n}" aria-label="Your ruling on row ${r.n}"><option value="">Not ruled</option>${Object.entries(P).map(([k,l])=>`<option value="${k}"${v===k?" selected":""}>${l}${k===r[4]?" (recommended)":""}</option>`).join("")}</select><input type="text" data-n="${r.n}" value="${esc(note)}" placeholder="${v==="m"?"What do you want to know?":r[4]==="a"?"Your answer":"What instead, or why"}" aria-label="Note on row ${r.n}"></td>`};
+function render(){const t=q.value.trim().toLowerCase();let out="";DATA.areas.forEach((a,ai)=>{const rs=R.filter(r=>r[0]===ai&&keep(r)&&(!t||(r[1]+" "+r[3]+" "+r[5]+" "+(S[r.n]&&S[r.n].note||"")).toLowerCase().includes(t)));if(!rs.length)return;out+=`<div class="area"><h3>${esc(a)}</h3><table class="stack"><thead><tr><th>#</th><th>Decision</th><th>Set</th><th>Reason on record</th><th>Recommended</th><th>Why</th><th>Your ruling</th></tr></thead><tbody>${rs.map(r=>`<tr id="row-${r.n}" class="${rowCls(r)}"><td class="n">${r.n}</td><td class="dc">${esc(r[1])}${moreBtn(r)}</td><td class="dt">${esc(r[2])}</td><td class="rs">${r[3]?esc(r[3]):"<em>none recorded</em>"}</td><td class="v"><span class="chip ${r[4]}">${V[r[4]]}</span></td><td>${esc(r[5])}</td>${picker(r)}</tr>${detailRow(r)}`).join("")}</tbody></table></div>`});box.innerHTML=out||`<p class="empty">No decisions match.</p>`}
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+function rulingsText(){const same=[],other=[],more=[],todo=[];R.forEach(r=>{const s=S[r.n]||{},v=s.v||"";if(v==="m"){more.push(r);return}if(!v&&!s.note){todo.push(r);return}(v===r[4]&&!s.note?same:other).push(r)});const L=[`${document.title}: rulings (${DATA.id}), ${today()}`,`Ruled ${R.filter(r=>ruled(r.n)).length} of ${R.length}.`];if(more.length){L.push("","Tell me more before I rule (these stay in force):");more.forEach(r=>{const s=S[r.n]||{};L.push(`- ${r.n}. ${r[1]} | recommended ${r[4]==="a"?"Ask":V[r[4]]}${s.note?` | ${s.note}`:""}`)})}if(same.length)L.push("",`As recommended: ${same.map(r=>r.n).join(", ")}`);if(other.length){L.push("","Different from the recommendation, or with a note:");other.forEach(r=>{const s=S[r.n]||{};L.push(`- ${r.n}. ${r[1]} | recommended ${r[4]==="a"?"Ask":V[r[4]]} | ruled ${s.v?P[s.v]:"not ruled"}${s.note?` | ${s.note}`:""}`)})}if(todo.length)L.push("",`Not ruled yet (they stay in force): ${todo.map(r=>r.n).join(", ")}`);return L.join("\n")}
+function summarize(){const done=R.filter(r=>ruled(r.n)).length;$("ruled-count").textContent=`You've ruled on ${done} of ${R.length}. Rows you leave unruled stay in force.`;$("ruled-bar").style.width=`${done/R.length*100}%`;$("out").value=rulingsText()}
+box.addEventListener("change",e=>{const el=e.target;if(el.tagName!=="SELECT")return;const n=+el.dataset.n,r=R[n-1];S[n]=Object.assign({},S[n],{v:el.value});if(!S[n].v&&!S[n].note)delete S[n];save();el.closest("tr").className=rowCls(r);const ni=el.parentNode.querySelector("input");if(ni)ni.placeholder=el.value==="m"?"What do you want to know?":r[4]==="a"?"Your answer":"What instead, or why";summarize();if(f==="todo")render()});
+box.addEventListener("click",e=>{const b=e.target.closest(".mb");if(!b)return;const n=+b.dataset.mx,row=$("mx-"+n);if(!row)return;const show=row.hidden;row.hidden=!show;b.setAttribute("aria-expanded",String(show));show?open.add(n):open.delete(n)});
+box.addEventListener("input",e=>{const el=e.target;if(el.tagName!=="INPUT")return;const n=+el.dataset.n;S[n]=Object.assign({},S[n],{note:el.value});if(!S[n].v&&!S[n].note)delete S[n];save();summarize()});
+$("accept").addEventListener("click",()=>{R.forEach(r=>{if(!ruling(r.n)&&r[4]!=="a")S[r.n]=Object.assign({},S[r.n],{v:r[4]})});save();render();summarize()});
+$("copy").addEventListener("click",()=>{const t=rulingsText(),b=$("copy"),done=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy rulings",1800)};const fallback=()=>{const o=$("out");o.value=t;o.select();try{document.execCommand("copy");done()}catch(e){b.textContent="Select the text below and copy it"}};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fallback);else fallback()});
+$("dl").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rulingsText()+"\n"],{type:"text/plain"}));a.download=`${DATA.id}-rulings.txt`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+let armed=false;$("clear").addEventListener("click",()=>{const b=$("clear");if(!armed){armed=true;b.textContent="Click again to clear every ruling";setTimeout(()=>{armed=false;b.textContent="Clear my rulings"},4000);return}armed=false;b.textContent="Clear my rulings";S={};save();render();summarize()});
+document.querySelectorAll("#register .tools button").forEach(b=>b.addEventListener("click",()=>{f=b.dataset.f;document.querySelectorAll("#register .tools button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
+q.addEventListener("input",render);
+render();
+summarize();
+}
+</script>
+</body>
+</html>
