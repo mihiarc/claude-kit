@@ -31,7 +31,7 @@
     {
       "name": "start-task",
       "source": "./plugins/start-task",
-      "description": "Starts a task in a fresh Claude session: sizes it, settles open decisions with you, and writes its opening progress record (goal, what is settled, the checks that define done, what is out of scope) where the new session loads it."
+      "description": "Starts a task in a fresh Claude session: pins the goal it serves, sizes it, settles open decisions with you, and writes its opening progress record (why, what it does with each decision written into the line it constrains, the model and effort, the checks that define done, what is out of scope) where the new session loads it."
     },
     {
       "name": "human-handoff",

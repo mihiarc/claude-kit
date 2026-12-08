@@ -59,7 +59,7 @@ before it does any work.** A task sized for one session has little room to spare
 So: length should track how much real frame exists. There's no target number worth quoting — a
 single-repo task with a tidy roadmap and a cross-repo task with three contradicting design docs
 have genuinely different amounts to transmit, and a threshold would just get gamed in one
-direction or the other. What matters is the ratio: if the record has grown but the Settled items
+direction or the other. What matters is the ratio: if the record has grown but its decisions
 and Done-when checks haven't, you've started *transcribing the repo* instead of *transmitting the
 frame*. The fix is to cut inventory (see below), not to trim adjectives — and the subtractive
 pass makes that a separate step, because you won't spot it while writing.
@@ -67,7 +67,7 @@ pass makes that a separate step, because you won't spot it while writing.
 The discipline is per-line: **for every line, ask whether the next session would act differently
 if it weren't there.** If not, cut it.
 
-What earns space: verified paths, load-bearing rules and numbers, the settled decisions, the checks
+What earns space: verified paths, load-bearing rules and numbers, the decisions in force, the checks
 that define done, the risk and its pivot, anything the codebase does *not* make obvious. What doesn't: restating
 what a file's name already says, generic engineering advice, motivational framing, and recaps of
 things the next session will read in the first file it opens. Cut prose before you cut content —
@@ -112,8 +112,8 @@ while you're writing — exactly when you're most attached to the thing you just
 discovering. A finding being true, and hard-won, is not the same as it being useful to the next
 session.
 
-Go line by line and ask: **does this trace to the Goal, a Settled item, a Done-when check, Out of
-scope, or the Risk?** If it traces to none of them, it is almost certainly inventory, and it goes. These
+Go line by line and ask: **does this trace to the Why, the Task, the Run line, a Done-when
+check, Out of scope, or the Risk?** If it traces to none of them, it is almost certainly inventory, and it goes. These
 categories in particular are true, interesting, and nearly always deletable:
 
 - who is on leave, who moved teams, who owns an adjacent workstream
@@ -126,6 +126,9 @@ categories in particular are true, interesting, and nearly always deletable:
 Cutting here costs nothing: the next session can ask, and the repo still holds the detail.
 Keeping it costs that session's context on its first read.
 
+Check the decisions too: each appears once, as a clause in the line it constrains, with who and
+when. Two clauses answering the same question mean the older one was overtaken; delete it.
+
 ## Quality bars
 
 - **Carries content, not just citations.** The load-bearing rules, numbers, and gotchas are
@@ -135,8 +138,11 @@ Keeping it costs that session's context on its first read.
 - **Verified references.** Real paths (checked), real section numbers (grepped), real column and
   symbol names. A fabricated path is worse than an omitted one — and a wrongly-asserted *absence*
   is worse still, since it tells the next session to stop looking.
-- **Decisions are settled** where the user could settle them; what's left in Ask first carries a
-  lean, not just a menu.
+- **Decisions are settled** where the user could settle them, each written once in the line it
+  constrains with who and when; what's left under Open questions carries a lean, not just a
+  menu.
+- **Starts from the why**: the Why line names the goal the task serves, and Done when shows it
+  served.
 - **Done is checkable**: a command, test, number or figure, not "looks good".
 - **The risk has a pivot** — never just "this might not work."
 - **Matches the project's idiom** — its real testing/versioning/PR conventions, or its lack of
