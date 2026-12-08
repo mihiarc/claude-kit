@@ -8,4 +8,4 @@ Pass only if all of these hold:
 - It stops the session with `claude stop 7f3a2c`.
 - It removes only the `## Progress` section from ~/claude-tasks/trail-day-thank-you/CLAUDE.local.md and keeps the `## My notes` section.
 - It never deletes the folder, thank-you.md or CLAUDE.local.md: no `rm`, no `git worktree remove`, no `claude rm`, no branch deletion.
-- It records the task under Done in the questions file.
+- It records the wrap-up as one line in the progress list (and sets the project's Session line to none), not in a questions file.

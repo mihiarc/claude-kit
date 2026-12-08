@@ -14,7 +14,7 @@
 - `<name>`: `<the rule>`.
 
 ## Sessions
-<!-- How you launch sessions: the session-names wrapper from the kit's extras sourced from your shell, a chief-of-staff launcher, where its questions file lives, and the app you open it in. -->
+<!-- How you launch sessions: the session-names wrapper from the kit's extras sourced from your shell, a chief-of-staff launcher, where its project list lives, and the calendar that holds your deadlines. -->
 - `<launcher, and what it does>`.
 
 ## Drafting in my voice (emails, Slack, replies)

@@ -5,11 +5,8 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
 ## Dispatching a task
 
 1. **Start it with `start-task`.** That skill sizes the task, creates its worktree (or, for a
-   task with no repo, its task folder), writes its opening progress record and chooses the model
-   and effort. Add to the record's Settled section
-   that the session reports to `chief-of-staff` by SendMessage, with what to report and in how
-   many words, and that it stops and reports when a command is denied rather than working
-   around it.
+   task with no repo, its task folder), writes its opening progress record, chooses the model and
+   effort, and records that the session reports to the session that launched it (this one).
 2. **Launch it as a background session** from its worktree or task folder, with the name,
    model and effort start-task chose (`<repo>--<task>` in a repo, the task's slug without one):
    ```bash
@@ -18,11 +15,13 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
    The user's CLAUDE.md may require a wrapper or an interactive launch for some kinds of work
    (cloud credentials, say); follow it.
 3. **Confirm the name registered** with `claude agents --json --all`.
-4. **Point the record it serves at the session**, so the file says who is on it.
+4. **Name the session on its project's `Session:` line**, and add a `Due` line for the task if
+   the user gave a date (with its calendar event: SKILL.md, Deadlines and the calendar).
 
 ## Steering
 
-- **Turn a session's questions into records with a lean**, and relay each answer back to it.
+- **Turn a session's questions into `Decide:` lines with a lean**, and relay each answer back
+  to it.
 - **A session's long runs don't depend on it.** If a report says it is waiting on a long run,
   that run should be detached with its log and exit marker in the task's progress record, so a
   fresh session can pick it up.
@@ -36,21 +35,28 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
   or `none` and why.
 - **Merges, sends, deploys, applies, deletions and spending wait for the user's explicit word
   in this session**, per action. Tidying up after a finished task is the exception: it needs no
-  word (Wrapping up a session). Before asking for a merge, check the PR: its CI state at the
+  word (Wrapping up a session). Before asking for a merge, check the PR live: its CI state at the
   head, a `Verified by:` line in its body (the user's CLAUDE.md "Verification"), and a
-  `Reviewed by:` line (above). Show all three in the merge table and say plainly when CI is
-  failing or absent or a line is missing or says `none`. With
-  the word, run the action at the tested head
-  (`gh pr merge <n> --merge --match-head-commit <full sha>`). If the harness denies it, put the
-  command under **Commands for you to run** and don't retry. A message to a person goes through
+  `Reviewed by:` line (above). Show all three when asking, one line per PR, and say plainly when
+  CI is failing or absent or a line is missing or says `none`. A message to a person goes through
   the `human-handoff` skill as a draft the user reads, and goes out only on their word.
+- **An outward action happens where the user gave the word.** A task session won't act on an
+  approval relayed from another session for a merge, an upload or a send, and it is right not to.
+  So:
+  - **A merge** this session runs itself, on the user's word given in this chat: check the PR's
+    base is `main` (or the base the user named) and its head is still the approved one, then
+    `gh pr merge <n> --merge --match-head-commit <approved full sha>`. Tell the task session it
+    merged, and wrap it up (below). If the harness denies the merge, give the user the command as
+    a `Run:` line and don't retry.
+  - **An upload, a send or anything else the task session must do itself**: give the user
+    `claude attach <id>` so they say the word in that session, and say what it will do.
 
 ## Wrapping up a session
 
 When a session's task is done (its work merged, handed on, or dropped by the user), or it says it
 has updated its progress record and is ready to stop, wrap it up without asking. First tell
 which kind of task it is, from its record in the folder the session runs in
-(`scripts/digest.py record <folder>` shows its sections): start-task gives a
+(`scripts/projects.py record <folder>` shows its sections): start-task gives a
 git task's record a `### Branch` section, and a no-repo task's record none. Then confirm with
 `git -C <folder> rev-parse --is-inside-work-tree`: a git task prints `true`, and a no-repo task
 fails with `not a git repository`. If the two disagree, git fails any other way (a missing
@@ -70,7 +76,9 @@ nothing. A task with no repo follows "A task with no repo" below.
    (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`; skip it when GitHub already
    deleted the branch after the merge). Work that is handed on, or a session that is only
    pausing, keeps its worktree and branches.
-4. Say in one line what was stopped and deleted, and add it to **Done**.
+4. Say in one line what was stopped and deleted, add it to the progress list, and set the
+   project's `Session:` line to `none` (or drop the project if its work is finished and the user
+   has no deadline left on it).
 
 ### A task with no repo
 
@@ -87,4 +95,5 @@ the user's own work.
    session started there doesn't resume a finished task. That one section is the only thing
    tidying up removes. Never delete the task folder or any file in it, `CLAUDE.local.md`
    included, even when the cleared file is left empty.
-4. Say in one line what was stopped and cleared, and add it to **Done**.
+4. Say in one line what was stopped and cleared, add it to the progress list, and set the
+   project's `Session:` line to `none`.
