@@ -3,7 +3,7 @@ name: start-task
 description: Start a task in a fresh Claude Code session. Size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a plain task folder), and write its opening progress record (goal, what is settled and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command. Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "6.3"
+  version: "6.4"
 ---
 
 # start-task
@@ -90,8 +90,12 @@ invent a convention to fill a slot (writing-guide: "When the project is thin on 
 
 List the non-obvious or hard-to-reverse choices the task needs, each with your lean, and put them
 to the user now. Their answers go under **Settled**. What they defer goes under **Open
-questions**, still with your lean, so the working session can get a one-word answer. If the work
-reports to another session, say so in the record, with that session's name.
+questions**, still with your lean, so the working session can get a one-word answer.
+
+**Every task reports to the session that launched it.** Find your own name (ListAgents prints
+"This session is <name>"; otherwise it is the `--name` you were started with) and record it in
+the Reports to line with what to report and a word limit. Don't route the report to another
+session because it happens to be live.
 
 **Choose the model and effort yourself**; don't ask the user. Pick the cheapest that can finish
 the task, unless the user's CLAUDE.md sets a rule. Mechanical, well-specified work whose checks
@@ -123,6 +127,7 @@ Risk: <the biggest unknown, to check first, and the pivot if it fails.>   <omit 
 - <decision>: <the answer>. (<who>, <date>)
 - <approach tried>: fails because <why>. Don't retry.
 - Model <alias>, effort <level>: <one-line reason>. (<the session that started the task>)
+- Reports to: <launching session's name>, by SendMessage: <what to report>, in at most <N> words. Stop and report when a command is denied. (<launching session>, <date>)
 - Verification: run the repo's checks and its `pr-checks` skill before opening a PR, never open one on a failing check, end the PR body with a `Verified by:` line, and after three failed rounds on the same check stop and report. (user's CLAUDE.md "Verification")
 
 ### Done when
