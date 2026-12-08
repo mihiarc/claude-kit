@@ -93,7 +93,8 @@ to the user now. Their answers go under **Settled**. What they defer goes under 
 questions**, still with your lean, so the working session can get a one-word answer.
 
 **Every task reports to the session that launched it.** Find your own name (ListAgents prints
-"This session is <name>"; otherwise it is the `--name` you were started with) and record it in
+"This session is <name>"; otherwise it is the `--name` you were started with; if you have
+neither, ask the user) and record it in
 the Reports to line, which always has all four parts: the session's name, the channel (SendMessage),
 what to report with a word limit, and "stop and report when a command is denied". Don't route the report to another
 session because it happens to be live.
@@ -151,7 +152,7 @@ Risk: <the biggest unknown, to check first, and the pivot if it fails.>   <omit 
 - <branch>, from <base> at <sha>. Nothing committed yet.
 ```
 
-A **task with no repo** has no PR to verify, review or merge, so its record drops the
+A **task with no repo** keeps its Reports to line. It has no PR to verify, review or merge, so its record drops the
 Verification line under Settled, the review and landing lines under Done when, and the Branch
 section. Its Done when names what the user will look at and what it must show: the document and
 where it lives, the draft waiting in their mail, the form and its confirmation.
@@ -163,6 +164,7 @@ no action) goes (writing-guide: "Length, and mechanism over inventory"). Results
 that live in git, a PR or another record are cited, not copied.
 
 A **subagent** in this session gets the same content inline in its Agent prompt, with no file.
+It has no Reports to line: it returns its result to this session as its final report.
 
 ## Step 5 — Create the worktree or task folder, write, check
 
