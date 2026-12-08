@@ -1,6 +1,6 @@
-"""projects.py: the project list's deadlines, waiting lines and sessions reach the brief with the
-right line numbers, set-aside projects stay off it, the calendar view matches the Due lines, and a
-progress record is cut to what a check needs."""
+"""projects.py: the board's deadlines, waiting lines, Resume notes, parked-list reflections and
+sessions reach the start pass with the right line numbers, set-aside topics stay off it, the
+calendar view matches the Due lines, and a progress record is cut to what a check needs."""
 import contextlib
 import datetime as dt
 import io
@@ -13,9 +13,9 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/chief-of-staff/scripts"
-SAMPLE = Path(__file__).resolve().parent / "sample/projects.md"
-TEMPLATE = SCRIPTS.parent / "assets/projects-template.md"
-os.environ.setdefault("COS_PROJECTS", os.path.join(tempfile.mkdtemp(), "projects.md"))
+SAMPLE = Path(__file__).resolve().parent / "sample/board.md"
+TEMPLATE = SCRIPTS.parent / "assets/board-template.md"
+os.environ.setdefault("COS_BOARD", os.path.join(tempfile.mkdtemp(), "board.md"))
 sys.path.insert(0, str(SCRIPTS))
 import projects  # noqa: E402
 
@@ -23,7 +23,7 @@ TODAY = dt.date(2026, 12, 8)
 
 
 def run(text: str, agents=None, today=TODAY) -> str:
-    return projects.brief(Path("/tmp/projects.md"), text, today, agents)
+    return projects.brief(Path("/tmp/board.md"), text, today, agents)
 
 
 def part(out: str, title: str) -> str:
@@ -51,32 +51,51 @@ class Sample(unittest.TestCase):
 
     def test_due_in_the_window_by_day(self):
         due = part(self.out, "Due in the window")
-        self.assertIn("- Thu Dec 10: Example paper: methods section to the co-author (L8)", due)
-        self.assertIn("- Mon Dec 14: Example service: release 1.2 (L21)", due)
+        self.assertIn("- Thu Dec 10: Example paper: methods section to the co-author (L14)", due)
+        self.assertIn("- Mon Dec 14: Example service: release 1.2 (L24)", due)
         self.assertNotIn("Dec 21", due)  # after the window
         self.assertNotIn("[cal]", self.out)
 
     def test_past_due_is_never_shown_as_due(self):
-        self.assertIn("Fri Dec 4 · Example service: health route live on staging (L20)", part(self.out, "Past due"))
+        self.assertIn("Fri Dec 4 · Example service: health route live on staging (L23)", part(self.out, "Past due"))
         self.assertNotIn("Dec 4", part(self.out, "Due in the window"))
 
-    def test_a_quiet_project_shows_its_next_deadline(self):
-        self.assertIn("- Example app: Fri Jan 15, settings page out of beta (L28)", part(self.out, "Next deadline"))
+    def test_a_quiet_topic_shows_its_next_deadline(self):
+        self.assertIn("- Example app: Fri Jan 15, settings page out of beta (L34)", part(self.out, "Next deadline"))
 
-    def test_waiting_on_the_user_holds_you_decide_and_run(self):
+    def test_a_topic_with_no_date_is_fine(self):
+        self.assertNotIn("Example garden", part(self.out, "Next deadline"))
+        self.assertNotIn("no dated deadline", self.out)
+        self.assertIn("Example garden · You: order the spring seeds", part(self.out, "Waiting on the user"))
+
+    def test_waiting_on_the_user_soonest_topic_deadline_first(self):
         waits = part(self.out, "Waiting on the user")
-        self.assertEqual(re.findall(r"· (You|Decide|Run):", waits), ["You", "Decide", "You", "Run"])
-        self.assertIn("(L11-14)", waits)  # a decision spans its options and facts
+        topics = [re.match(r"- (.+?) ·", l).group(1) for l in waits.splitlines() if l.startswith("- ")]
+        # Example service has a past-due date, Example paper Dec 10, Example garden none
+        self.assertEqual(topics, ["Example service"] * 2 + ["Example paper"] * 2 + ["Example garden"])
+        self.assertEqual(re.findall(r"· (You|Decide|Run):", waits), ["You", "Run", "You", "Decide", "You"])
+
+    def test_a_decision_is_one_line_pointing_at_its_record(self):
+        waits = part(self.out, "Waiting on the user")
+        self.assertIn("(b) 2020 layer, matches the published numbers, misses 40 plots. Lean (a). (L17)"
+                      " · record: ~/work/example-paper/.claude/worktrees/methods", waits)
 
     def test_waiting_on_others_only_once_the_check_date_comes(self):
         self.assertIn("Example paper · Dana: the field plot export", part(self.out, "Waiting on others"))
-        self.assertNotIn("design team", self.out)
+        self.assertNotIn("design team", part(self.out, "Waiting on others"))
         self.assertIn("1 more waiting on others", self.out)
 
-    def test_someday_projects_stay_off_the_brief_and_the_calendar(self):
+    def test_resume_notes_newest_first_with_thread_and_next(self):
+        notes = part(self.out, "Resume notes")
+        self.assertIn("- Example paper, 2026-12-07 17:30 (L9-11)\n  - Thread: the baseline year", notes)
+        self.assertLess(notes.index("Example paper"), notes.index("Example app, 2026-12-01 09:10"))
+        self.assertIn("  - Next: nothing until the design team answers.", notes)
+        self.assertNotIn("carried twice", self.out)
+
+    def test_someday_topics_stay_off_the_brief_and_the_calendar(self):
         self.assertNotIn("archive", self.out.split("\n", 1)[1])
         self.assertNotIn("2027-03-01", json.dumps(projects.calendar(self.text)))
-        self.assertIn("3 active and 1 set aside", self.out)
+        self.assertIn("4 active topics and 1 set aside", self.out)
 
     def test_a_clean_list_has_no_flags(self):
         self.assertNotIn("over 400", self.out)
@@ -88,7 +107,11 @@ class Calendar(unittest.TestCase):
         events = projects.calendar(SAMPLE.read_text())
         self.assertEqual([e["date"] for e in events], ["2026-12-10", "2026-12-21", "2026-12-04", "2026-12-14", "2027-01-15"])
         self.assertEqual(events[0]["title"], "Due: Example paper – methods section to the co-author")
-        self.assertEqual([e["on_calendar"] for e in events], [True, False, False, False, False])
+        self.assertEqual([e["on_calendar"] for e in events], [False] * 5)
+
+    def test_a_cal_mark_is_read_and_kept_out_of_the_title(self):
+        events = projects.calendar("# Board\n\n## P\n- Due 2026-12-11: the poster [cal]\n")
+        self.assertEqual(events, [{"date": "2026-12-11", "title": "Due: P – the poster", "line": 4, "on_calendar": True}])
 
     def test_a_due_line_with_its_date_after_the_colon(self):
         events = projects.calendar("# Projects\n\n## P\n- Due: 2026-12-11, the poster\n")
@@ -113,9 +136,9 @@ class Format(unittest.TestCase):
         self.assertNotIn("in a fence", out)
         self.assertNotIn("Not a project", out)
 
-    def test_only_a_top_level_someday_sets_projects_aside(self):
+    def test_only_a_top_level_someday_sets_topics_aside(self):
         out = run("# Projects\n\n## Someday project\n- Where: x\n\n## Beta\n- Due 2026-12-09: the thing\n")
-        self.assertIn("2 active and 0 set aside", out)
+        self.assertIn("2 active topics and 0 set aside", out)
         self.assertIn("- Wed Dec 9: Beta: the thing (L7)", out)
 
     def test_waiting_on_without_a_check_date_is_listed(self):
@@ -123,13 +146,57 @@ class Format(unittest.TestCase):
         self.assertIn("- P · Lee: the keys (L5)", part(out, "Waiting on others with no check date"))
         self.assertNotIn("more waiting on others", out)
 
-    def test_a_project_without_a_deadline_is_asked_for_one(self):
-        self.assertIn("- Q: no dated deadline (L2); ask the user for one", run("# Projects\n## Q\n- Where: here\n"))
+    def test_the_older_waiting_on_form_still_reads(self):
+        out = run("# Board\n\n## P\n- Waiting on Lee: the keys, check 2026-12-08\n")
+        self.assertIn("- P · Lee: the keys, check 2026-12-08 (L4)", part(out, "Waiting on others, check date come"))
+
+    def test_a_check_date_in_the_future_waits(self):
+        out = run("# Board\n\n## P\n- Waiting on Lee (check 2026-12-09): the keys\n")
+        self.assertIn("1 more waiting on others", out)
+        self.assertNotIn("Lee", out)
+
+    def test_a_topic_without_a_deadline_is_not_asked_for_one(self):
+        out = run("# Board\n## Q\n- Where: here\n")
+        self.assertNotIn("Q", out.split("\n", 1)[1])
+        self.assertNotIn("can't read", out)
+
+    def test_a_next_carried_twice_is_a_step_too_big(self):
+        out = run("# Board\n\n## P\n- Resume (2026-12-01):\n  - Thread: t\n"
+                  "  - Next: draft the intro (carried 2026-12-04) (carried 2026-12-08)\n")
+        self.assertIn("- P (L4-6)", part(out, "Next actions carried twice"))
+        once = run("# Board\n\n## P\n- Resume (2026-12-01):\n  - Next: draft the intro (carried 2026-12-04)\n")
+        self.assertNotIn("carried twice", once)
+
+    def test_a_resume_note_without_a_date_is_flagged(self):
+        self.assertIn("- L4:", part(run("# Board\n\n## P\n- Resume (soon):\n  - Next: x\n"), "Lines this script can't read"))
 
     def test_the_template_reads(self):
         out = run(TEMPLATE.read_text())
-        self.assertIn("1 active and 1 set aside", out)
+        self.assertIn("1 active topics and 1 set aside", out)
         self.assertIn("· Decide:", out)
+        self.assertIn("monthly reflection", out)
+
+
+class Parked(unittest.TestCase):
+    def reflect(self, line: str, today=TODAY) -> str:
+        return part(run(f"# Board\n\n{line}\n\n## P\n- Where: x\n", today=today), "Parked list")
+
+    def test_the_first_start_of_a_month_offers_the_monthly(self):
+        self.assertIn("monthly reflection once this session (last: 2026-11-30; L3)",
+                      self.reflect("Parked: weekly 2026-11-30 · monthly 2026-11-30"))
+
+    def test_a_week_since_the_last_offers_the_weekly(self):
+        self.assertIn("weekly reflection once this session (last: 2026-12-01",
+                      self.reflect("Parked: weekly 2026-12-01 · monthly 2026-12-01"))
+
+    def test_within_the_week_and_the_month_offers_nothing(self):
+        self.assertEqual("", self.reflect("Parked: weekly 2026-12-02 · monthly 2026-12-01"))
+
+    def test_none_yet_offers_the_monthly(self):
+        self.assertIn("monthly reflection", self.reflect("Parked: weekly none · monthly none"))
+
+    def test_a_board_without_the_line_says_so(self):
+        self.assertIn("No `Parked:` line", part(run("# Board\n\n## P\n- Where: x\n"), "Parked list"))
 
 
 class Sessions(unittest.TestCase):
@@ -143,8 +210,8 @@ class Sessions(unittest.TestCase):
         out = part(run(SAMPLE.read_text(), self.AGENTS), "Sessions")
         self.assertIn("- example-paper--methods (aa11, working) · Example paper", out)
         self.assertNotIn("old-task", out)
-        self.assertNotIn("someone-chatting", out)  # an interactive session no project names
-        self.assertIn("Named on the list but not running: example-service--health (Example service)", out)
+        self.assertNotIn("someone-chatting", out)  # an interactive session no topic names
+        self.assertIn("Named on the board but not running: example-service--health (Example service)", out)
         self.assertNotIn("none", out)
 
     def test_a_record_next_line_is_shown(self):
@@ -181,6 +248,12 @@ class Record(unittest.TestCase):
         self.assertIn("Other sections: Settled L5-7", out)
         self.assertNotIn("mine", out)
 
+    def test_record_shows_what_waits_on_the_user(self):
+        d = self.write("## Progress\n\nTask.\n\n### Waiting on the user\n1. Which baseline year? Lean (a).\n\n### Done\n- x\n")
+        out = projects.record(d)
+        self.assertIn("### Waiting on the user", out)
+        self.assertIn("1. Which baseline year? Lean (a).", out)
+
     def test_a_huge_record_stays_under_its_budget(self):
         d = self.write("## Progress\n\n### Next\n" + "".join(f"- {'x' * 290}\n" for i in range(40)))
         self.assertLessEqual(len(projects.record(d).encode()), projects.RECORD_BUDGET)
@@ -196,15 +269,29 @@ class Record(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def test_a_missing_list_points_at_the_template(self):
+    def test_a_missing_board_points_at_the_template(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             self.assertEqual(projects.main(["--no-sessions"]), 1)
-        self.assertIn("projects-template.md", err.getvalue())
+        self.assertIn("board-template.md", err.getvalue())
+
+    def test_an_old_project_list_is_read_until_moved(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "projects.md").write_text("# Projects\n\n## P\n- Due 2026-12-09: the thing\n")
+        old = projects.SOURCE
+        projects.SOURCE = d / "board.md"
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(projects.main(["--no-sessions"]), 0)
+        finally:
+            projects.SOURCE = old
+        self.assertIn("No board yet: reading the project list", out.getvalue())
+        self.assertIn("P: the thing", out.getvalue())
 
     def test_main_reads_the_list_and_writes_nothing(self):
         d = Path(tempfile.mkdtemp())
-        src = d / "projects.md"
+        src = d / "board.md"
         src.write_text(SAMPLE.read_text())
         old = projects.SOURCE
         projects.SOURCE = src
@@ -219,7 +306,7 @@ class Main(unittest.TestCase):
         finally:
             projects.SOURCE = old
             del os.environ["COS_TODAY"]
-        self.assertEqual([p.name for p in d.iterdir()], ["projects.md"])
+        self.assertEqual([p.name for p in d.iterdir()], ["board.md"])
         self.assertEqual(src.read_text(), SAMPLE.read_text())
 
 

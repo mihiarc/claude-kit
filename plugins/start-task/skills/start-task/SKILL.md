@@ -3,7 +3,7 @@ name: start-task
 description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command. Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "7.0"
+  version: "6.5"
 ---
 
 # start-task

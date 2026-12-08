@@ -1,6 +1,6 @@
 [
   {
-    "query": "morning. start the day as chief of staff: what's due and what's waiting on me across the projects?",
+    "query": "morning. start the day as chief of staff: what's next across my topics?",
     "should_trigger": true
   },
   {
@@ -12,11 +12,23 @@
     "should_trigger": true
   },
   {
+    "query": "back from lunch. where was I?",
+    "should_trigger": true
+  },
+  {
+    "query": "park this for later: we should look at moving the docs site off the old host",
+    "should_trigger": true
+  },
+  {
     "query": "set up a fresh worktree and progress record for the CSV export task, I'll launch it myself",
     "should_trigger": false
   },
   {
     "query": "the cover-letter session says the letter is done and it has no repo. wrap it up",
+    "should_trigger": true
+  },
+  {
+    "query": "brief me on the week: what's due and what's waiting on me",
     "should_trigger": true
   }
 ]
