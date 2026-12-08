@@ -8,23 +8,23 @@ Next free number: 6 · Next command: C1
 
 ### Admin (access, contracts, approvals, scheduling, commands only the user runs)
 
-- **Renew the demo domain.** It lapses next week; the registrar needs a card on file. Demo site.
+- **Renew the demo domain.** It lapses Mon Nov 30; the registrar needs a card on file. Demo site.
 
 ### Writing (papers, memos, notes to people, reviewing others' writing)
 
-- **Review the methods draft.** The draft is in the shared folder and waits on your comments. Example paper.
+- **Review the methods draft.** The draft is in the shared folder and waits on your comments; checked Nov 28. Example paper.
 
 ### Building: data & science (estimators, models, datasets)
 
 ### Building: services & APIs (backends, data services)
 
-- **Merge example-repo #12.** Checks pass; it adds the health route. Example service.
+- **Merge example-repo #12.** Checks pass; it adds the health route; checked Dec 4. Example service.
 
 ### Building: agents (harness, agent configs, evals)
 
 ### Building: apps & UI (what users click)
 
-- **Try the new settings page.** It is deployed to staging and needs one click-through. Example app.
+- **Try the new settings page.** It is deployed to staging and needs one click-through by Thu Dec 10. Example app.
 
 ### Building: infra & ops (cloud, deploys, IAM, accounts)
 
@@ -76,7 +76,7 @@ The draft is close to done.
 
 ## Waiting on others
 
-- [data] **Get the field plots from the partner team.** They promised the export by Friday; check back then. Example study.
+- [data] **Get the field plots from the partner team.** They promised the export by Fri Dec 4; check back then. Example study.
 
 ### 4. [apps] Example app: which colour for the warning banner?
 
@@ -111,14 +111,14 @@ The design review will settle the palette first.
 
 ## Done
 
-- [infra, done 2099-01-01] **Rotate the staging key.** Rotated and the old key revoked. Example service.
+- [infra, done 2099-01-01] **Rotate the staging key.** Rotated Tue Nov 3 and the old key revoked; checked Nov 3. Example service.
 - [admin, done 2000-01-01] **Book the venue.** Booked long ago, so it is outside the Done window. Demo site.
 
 ## Answered
 
 ### 5. [agents] Example agent: keep the old prompt?
 
-**Answered** 2099-01-01 by you: no, use the new one.
+**Answered** 2099-01-01 by you: no, use the new one from Mon Nov 30.
 
 ### 3. [admin] Demo site: keep the old domain?
 

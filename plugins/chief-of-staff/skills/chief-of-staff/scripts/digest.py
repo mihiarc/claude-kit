@@ -6,7 +6,8 @@ lines; the open questions with their rank; item titles by work type; Waiting on 
 Someday; the PR table and the commands; what closed in the last week; and the live sessions.
 Each entry carries its line numbers, so the session reads only the lines it needs
 (`sed -n '<a>,<b>p' <file>`). The digest stays under BUDGET bytes, and it lists every line in the
-live sections (all but Done and Answered) longer than CAP characters.
+live sections (all but Done and Answered) longer than CAP characters, and every one that is due
+or stale: it names today or a past day with its weekday, or was last `checked` before today.
 
     python3 -I digest.py [--no-sessions]        the questions file ($COS_QUESTIONS or the default)
     python3 -I digest.py record <folder|file>   a task's progress record: its task, Next, open
@@ -30,6 +31,19 @@ CAP = 400  # characters in any line of a live section
 LIVE_EXEMPT = ("Done", "Answered")
 QUESTION = re.compile(r"(\d+)\.\s+(?:\[([^\]]+)\]\s+)?(?:([^:]+):\s+)?(.*)")
 TAGGED = re.compile(r"^- \[([^\],]+)(?:,\s*done\s+(\d{4}-\d{2}-\d{2}))?\]\s+(.+)")
+
+# Dates in a live line. A date with its weekday (`Tue Dec 8`, `Tuesday, December 8, 2026`,
+# `Tue 2026-12-08`) names something due; a bare one (`sent Dec 7`) is history and isn't read.
+# `checked <date>` (also `checked on GitHub Dec 3`) is the last time the line was checked.
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_WEEKDAY = (r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tues|Tue|Wed|Thurs|Thur|Thu|Fri|Sat|Sun)"
+            r"\.?,?\s+")
+_DATE = (r"(?:(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?"
+         r"|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?![\d:])(?:,?\s+(\d{4})(?!\d))?"
+         r"|(\d{4})-(\d{2})-(\d{2})(?!\d))")
+DATED = re.compile(_WEEKDAY + _DATE)
+CHECKED = re.compile(r"\b[Cc]hecked(?:\s+(?:on|in|via|by)\s+[\w.-]+)?\s+(?:on\s+)?(?:" + _WEEKDAY + r")?" + _DATE)
+DUE_SHOW = 30  # due or stale lines shown with their text; the rest by line number
 
 
 def clip(text: str, n: int) -> str:
@@ -100,6 +114,52 @@ def over_cap(secs: list) -> list:
     return out
 
 
+def date_of(m: "re.Match", today: dt.date) -> "dt.date | None":
+    """The date a _DATE match names. A date with no year takes the year that puts it nearest
+    today, so in December `Mon Jan 4` is next month and in January `Thu Dec 31` is last month."""
+    mon, day, year, iy, im, iday = m.groups()
+    try:
+        if iy:
+            return dt.date(int(iy), int(im), int(iday))
+        month, day = MONTHS.index(mon[:3]) + 1, int(day)
+        if year:
+            return dt.date(int(year), month, day)
+    except ValueError:
+        return None
+    near = []
+    for y in (today.year - 1, today.year, today.year + 1):
+        try:
+            near.append(dt.date(y, month, day))
+        except ValueError:  # Feb 29 outside a leap year
+            pass
+    return min(near, key=lambda d: abs((d - today).days)) if near else None
+
+
+def short_date(d: dt.date, today: dt.date) -> str:
+    return "today" if d == today else f"{d:%a %b} {d.day}" + (f", {d.year}" if d.year != today.year else "")
+
+
+def due_or_stale(secs: list, today: dt.date) -> list:
+    """(line number, section, reason, line) for each line outside Done and Answered that names
+    today or a past day with its weekday, or whose newest `checked <date>` is before today.
+    Fenced code doesn't count."""
+    out = []
+    for s in secs:
+        if s.name in LIVE_EXEMPT:
+            continue
+        for (n, line), code in zip(s.rows, questions.in_fence([l for _, l in s.rows])):
+            if code:
+                continue
+            due = [d for d in (date_of(m, today) for m in DATED.finditer(line)) if d and d <= today]
+            checked = [d for d in (date_of(m, today) for m in CHECKED.finditer(line)) if d]
+            why = [f"names {short_date(max(due), today)}"] if due else []
+            if checked and max(checked) < today:
+                why.append(f"checked {short_date(max(checked), today).split(' ', 1)[1]}")
+            if why:
+                out.append((n, s.name, ", ".join(why), line))
+    return out
+
+
 def question_line(head: str, a: int, b: int, body: str, extra: str = "") -> str:
     m = QUESTION.match(head)
     if not m:
@@ -166,8 +226,8 @@ def part(key: str, title: str, lines: list, pointer: str = "", compact: "list | 
 
 
 # To stay in the budget, the digest steps parts down in this order, each to its next level.
-TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", "projects", "open", "sessions", "open",
-        "sessions"]
+TRIM = ["someday", "closed", "projects", "waiting", "types", "commands", "prs", "due", "projects", "open", "sessions",
+        "open", "sessions"]
 OPEN_SHORT = 30  # open questions listed by title once the list itself has to shrink
 
 
@@ -212,6 +272,18 @@ def digest(source: Path, text: str, today: dt.date, agents: "list | None") -> st
             parts.append(part("archive", "Archive due, first run", [
                 f"{what} This is the first run for this file: run the dry run, {cmd}, show the user what "
                 "it would move, and write it only on their word."]))
+
+    # Lines that name a day now come or past, or were last checked before today: the session
+    # checks each against live state before it presents anything.
+    due = due_or_stale(order, today)
+    if due:
+        lines = [f"- L{n} ({sec}) {why}: " + clip(re.sub(r"^\s*[-*]\s+", "", line), 100)
+                 for n, sec, why, line in due[:DUE_SHOW]]
+        if len(due) > DUE_SHOW:
+            lines.append(f"- and {len(due) - DUE_SHOW} more: " + ", ".join(f"L{n}" for n, *_ in due[DUE_SHOW:]))
+        title = f"Due or stale ({len(due)}): check each against live state before presenting it"
+        parts.append(part("due", title, lines, compact=[
+            "Reasons and text left out to stay under the budget: " + ", ".join(f"L{n}" for n, *_ in due)]))
 
     # Open questions, highest rank first as the file orders them.
     sec = get("Open, by rank")

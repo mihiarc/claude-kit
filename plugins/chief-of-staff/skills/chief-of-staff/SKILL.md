@@ -3,7 +3,7 @@ name: chief-of-staff
 description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their projects while background sessions do the work. It interviews the user on the questions waiting on them, keeps every question in one file as a record that is marked answered and never deleted, settles a question itself when the user's recorded decisions already answer it (and shows what it settled), dispatches tasks with start-task, and steers the sessions by message. Use whenever the user says to start or resume as chief of staff or coordinator, asks what's waiting on them, says "add that to the questions", answers a waiting question in their own words ("go with the 2024 layer for the canopy baseline"), or asks to dispatch, steer or wrap up a session. A session's report that raises a question for the user is chief-of-staff work too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Chief of staff
@@ -41,9 +41,9 @@ Every turn re-reads the context, so read only what the next step needs.
 
 - **Read the file through the digest.** `python3 -I "${CLAUDE_SKILL_DIR}/scripts/digest.py"`
   (`COS_QUESTIONS` names a file elsewhere) prints, in under 12 KB, each project's status, the open
-  questions by rank, the items, PRs, commands, what closed this week and the live sessions, with
-  line numbers. Read more by those numbers (`sed -n '<a>,<b>p' <file>`), never a whole section.
-  Grep the archives and the progress list; never read them whole.
+  questions by rank, the items, PRs, commands, what closed this week, the live sessions and the
+  lines due or stale, with line numbers. Read more by those numbers (`sed -n '<a>,<b>p' <file>`),
+  never a whole section. Grep the archives and the progress list; never read them whole.
 - **A line holds current state, in at most 400 characters** (outside Done and Answered). The
   digest lists each line over that: rewrite it to what is true now and move its history to the
   progress list. Hand a long list to a subagent.
@@ -61,7 +61,20 @@ Every turn re-reads the context, so read only what the next step needs.
 3. **Act on what it flags.** When it says an archive is due, run the command it gives and say in
    one line what moved; it deletes nothing, so it needs no word. The first run for a file is the
    exception: the digest gives the dry run, and the user's word writes it.
-4. **Update the file** with what changed, settle what the recorded decisions answer (below),
+4. **Check what is due or stale, before presenting anything.** The digest's "Due or stale"
+   part lists each line that names today or a past day with its weekday, or whose newest
+   `checked <date>` is before today. Such a line says what was true when it was written, and
+   someone may have acted since. Hand the checks to subagents on the cheapest model, several
+   at once, each given its lines and the people they name. Each check searches both ways: mail
+   from and to the person, Slack messages and thread replies (the user's own among them), the
+   calendar, and GitHub. Rewrite each line with what is true now, ending `checked <today>`; a
+   date that has passed stays only as history, without its weekday (`sent Dec 7`). A line no
+   source settles keeps its claim and ends `checked <today>, unconfirmed: <what was searched>`.
+
+   For example, `**Get the survey export from Dana.** She promised it Mon Dec 7; checked Dec 4.`
+   is due. Mail from Dana holds the export, sent Dec 7 at 4 pm, so the line becomes
+   `**Review Dana's survey export.** She sent it Dec 7 by mail; checked Dec 8.`
+5. **Update the file** with what changed, settle what the recorded decisions answer (below),
    say in a few lines what changed, then interview the user.
 
 It keeps no handoff of its own: its state is the questions file and the progress records. When
