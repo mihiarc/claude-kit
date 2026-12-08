@@ -69,8 +69,8 @@ tag, and the contradictions you noticed.
   - A topic that just changed direction (say, a workshop that now sells to libraries rather than
     to individual buyers): `old` assumes what the change replaced (`retail`: selling one piece at
     a time to the public), `new` assumes the new direction (`libraries`), `any` holds either way.
-  - A topic whose lens is a question rather than a change (say, a planned move to another city,
-    with "sort facts from assumptions"): `observed` rests on a figure or record read from a
+  - A topic whose lens is a question rather than a change (say, a community garden's plan for
+    its second year, with "sort facts from assumptions"): `observed` rests on a figure or record read from a
     source, `assumed` rests on an estimate, projection or untested expectation, `choice` is the
     owner's preference with nothing to test, `unclear`.
 - **The areas** come from the topic's state file and index: 6 to 10, in the order the owner

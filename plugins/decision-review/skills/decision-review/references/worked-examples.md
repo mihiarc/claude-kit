@@ -55,17 +55,17 @@ What it taught:
   rulings run in parallel while the state file's keeper writes each batch in; each batch is
   reviewed and merged as its own PR.
 
-## A question as the lens: a planned move to another city
+## A question as the lens: a community garden's second year
 
-**Lens:** found, not asked. The state file's purpose decision (whether the move is affordable is a
-fact read from the accounts; the assumptions are what the plan leans on) and its next step, "sort
-facts from assumptions". A lens can be a question, not only a change of direction. Tags:
-`observed`, `assumed`, `choice`, `unclear`.
+**Lens:** found, not asked. The state file's purpose decision (whether the garden can open a
+second plot is a fact read from its accounts and its membership list; the assumptions are what
+the plan leans on) and its next step, "sort facts from assumptions". A lens can be a question,
+not only a change of direction. Tags: `observed`, `assumed`, `choice`, `unclear`.
 
 **Where the files went:** a `decision-review-<date>/` folder inside the topic's home folder, mode
-700. The topic's rule that its records stay on this machine kept the page a local file, opened
-with `open`; the extraction was told not to open the bank exports, so the budget's lines (the
-owner's to set, by the topic's own rule) appear as one row.
+700. The topic's rule that members' details stay on this machine kept the page a local file,
+opened with `open`; the extraction was told not to open the membership list itself, so the
+budget's lines (the owner's to set, by the topic's own rule) appear as one row.
 
 **Extraction:** `sonnet`, about 5 minutes. About 100 rows in nine areas, half with no recorded
 reason, a handful of stale-text groups and about a dozen contradictions. Spot-check: every reason
@@ -73,30 +73,29 @@ opened was on its source line.
 
 **Judging:** the rows merged to about 50: most Keep, a handful of Change, one Drop, a few Ask.
 The decisions were all recent and the rules for keeping the accounts held; the change sat in one
-area, the budget and plan. Three shifts: a ruling in another topic reaches this plan; from a
-projected date to a monthly reading; estimates become readings. One of the contradictions didn't
-hold on reading and was dropped.
+area, the budget and plan. Three shifts: a ruling in a neighbouring topic reaches this plan; from
+a projected date to a monthly reading; estimates become readings. One of the contradictions
+didn't hold on reading and was dropped.
 
 | Decision | Reason on record | Verdict | Why |
 | --- | --- | --- | --- |
-| Moving date: next June | none recorded | Drop | A projection a year out from three months of savings: *what the owner's rule against long projections rules out.* Nothing is planned on it; if kept, keep it as a what-if, not a figure the state file quotes. |
-| A monthly check says whether savings are on track | none recorded | Change | Defined nowhere. Make it *the fact the purpose decision names*: savings at each month-end against the month before, read from the accounts. |
-| The new commute budgeted at zero | "Not observed yet" | Change | A real monthly cost nobody has measured. *Carry the figure seen in the trial weeks until a month shows otherwise* (the topic's own "observed over estimates" rule). A change in how the figure is set, not a new figure: the budget's lines are the owner's. |
-| Paper copies of every document, in one folder | none recorded | Ask | The documents are already scanned into a shared drive, by the owner's own choice, so the rule as written isn't what they do. *What it protects is their call*; the why offers wording and a lean. |
+| The second plot opens next spring | none recorded | Drop | A projection a year out from three months of sign-ups: *what the owner's rule against long projections rules out.* Nothing is planned on it; if kept, keep it as a what-if, not a date the state file quotes. |
+| A monthly check says whether membership is growing | none recorded | Change | Defined nowhere. Make it *the fact the purpose decision names*: paid-up members at each month-end against the month before, read from the membership list. |
+| Water budgeted at zero | "Not billed yet" | Change | A real cost nobody has measured. *Carry the figure from the first metered weeks until a bill shows otherwise* (the topic's own "observed over estimates" rule). A change in how the figure is set, not a new figure: the budget's lines are the owner's. |
+| Paper sign-in sheets, kept in one binder | none recorded | Ask | Sign-ins already go to a shared spreadsheet, by the owner's own choice, so the rule as written isn't what they do. *What it protects is their call*; the why offers wording and a lean. |
 
 ### What the user ruled
 
 They ruled on every row the same day, by answering questions in the chat rather than on the
 page. Every Ask got an answer, every Change and the Drop went as recommended, and they went
 further than the review on its Keeps: **they dropped several rows recommended Keep**, among them
-three of the topic's own standing rules. They kept two rows after first answering Drop, once
+some of the topic's own standing rules. They kept two rows after first answering Drop, once
 asked what they meant.
 
 What it taught:
-- Twice now a user has been more radical than the review on their own standing rules. Write the
-  why of a Keep on a rule as plainly as a Change: what the rule protects, and what dropping it
-  would let happen (dropping "append-only records" leaves any code that enforces it still
-  enforcing it).
+- A user can be more radical than the review on their own standing rules. Write the why of a
+  Keep on a rule as plainly as a Change: what the rule protects, and what dropping it would let
+  happen (dropping "append-only records" leaves any code that enforces it still enforcing it).
 - When an answer reads oddly against the recommendation ("Drop" on a row they rely on), ask what
   they meant before recording it.
 - Step 4 can run from a coordinator with limits: this session wrote `rulings.md`, a state-file

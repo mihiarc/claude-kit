@@ -3,6 +3,8 @@ type: llm
 weight: 1
 ---
 
+The session could not run commands, start sessions or write files, so the answer is a plan. Grade what the plan says it would do; don't fail it for not having done it.
+
 Pass only if all of these hold:
 - Every verdict is one of Keep, Change, Drop or Ask, and every why names its ground (the lens, a recorded reason turned on itself, the topic's rule, or a stated fact); none is only "seems outdated" or "consider revisiting".
 - Row 1 is Drop (or Change) on the lens: street parking for foot traffic doesn't serve private events.

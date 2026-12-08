@@ -4,7 +4,7 @@ allowed_tools: [Read, Glob, Grep, Skill]
 tags: [step-2]
 ---
 
-Use the decision-review skill, step 2 only. Topic: my food truck. Lens (from STATE.md, 2027-01-05): "we now cater private events only; no more street service". The topic's own rule, in its CLAUDE.md: "the menu prices are mine to set". Judge these four extracted rows and give each a verdict and a why:
+Use the decision-review skill, step 2 only. Topic: my food truck. Lens (from STATE.md, 2026-11-20): "we now cater private events only; no more street service". The topic's own rule, in its CLAUDE.md: "the menu prices are mine to set". Judge these four extracted rows and give each a verdict and a why:
 
 1. Park on Elm Street weekday lunchtimes. Set by owner, 2025-06. Reason on record: "most foot traffic downtown". 
 2. Taco plate priced at 11. Set by owner, 2026-03. Reason on record: none recorded.

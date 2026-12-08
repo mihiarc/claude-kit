@@ -17,6 +17,9 @@ cheap enough to do whenever the topic's direction moves.
 Questioning means raising it with the user, not overriding it. **Every decision stays in force
 until the user rules.** The session recommends; the user decides; then the records change.
 
+Step 4 launches sessions with the kit's `start-task` skill. Without it, write each session's
+brief yourself (why, the rows, what done means, who it reports to) and ask the user to launch it.
+
 It runs in five steps. Step 0 and step 2 are this session's judgment; step 1 is a cheap
 subagent's reading; steps 3 and 4 are mechanical once the judging is done.
 
@@ -127,8 +130,8 @@ Rules for the verdicts:
   rest" while dropping their own rules that the review kept. A Drop is a proposal; write it so it
   survives being declined (say what it would cost to keep).
 - **Decisions made in another topic count.** A ruling elsewhere can remove the premise of a
-  decision here (a business that stops renting a workshop removes the family budget's line
-  for that rent). Have the extraction read the neighbouring state files where they touch this
+  decision here (a business that stops renting a workshop removes another topic's budget
+  line for that rent). Have the extraction read the neighbouring state files where they touch this
   topic.
 
 Then, before the page:
@@ -172,7 +175,7 @@ Grotesk, a stone ground (#e7e4df), black ink and brick (#c8371e) for change.
   file in a browser and look at it at full width and at phone width.
 
 **Publish or keep as a file.** Read the topic's rules. A private topic's page (money, family,
-health) stays a local file, opened with `open <path>`, until the user says to publish it. Any
+health) stays a local file, opened with `open <path>` (`xdg-open` on Linux), until the user says to publish it. Any
 other page goes where the user's CLAUDE.md says pages for them go (a claude.ai artifact, say,
 after reading the artifacts server's guide), and the link is given to the user. With no such
 place named, keep it a local file.
@@ -209,7 +212,7 @@ session, each reviewed and merged as a PR; the last commit reads "docs match the
      SendMessage: a `chief-of-staff` session when ListAgents shows one live (its name may carry a
      suffix; use the name a message gave you). It keeps the state files and any standing rules;
      this session doesn't edit them. If none is live, ask the user who should.
-   - **Launch a correction session for the batch** with `start-task`, in the background, named
+   - **Launch a correction session for the batch** with `start-task`, in the background (`claude --bg`), named
      `<repo>--correct-record-N` (or `<topic>--correct-record-N` with no repo). Its record gives
      the batch's rows and replacement wording, tells it to find and correct every document each
      row touches (index, docs, decisions tables, client or customer files, and the stale text in

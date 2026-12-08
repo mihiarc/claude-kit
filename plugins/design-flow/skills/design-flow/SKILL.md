@@ -119,7 +119,7 @@ the same files served locally for the phone, because Claude in Chrome can't narr
 its frame, is every switch loading its file, does any text overflow? A user who finds a broken
 view before the session did has been made to check the session's work.
 
-**"Show me" means open it on their screen.** Run `open <url>` (or `open` the files), then send the
+**"Show me" means open it on their screen.** Run `open <url>` (or `open` the files; `xdg-open` on Linux), then send the
 link. Don't describe what the page shows.
 
 Report to the session the task's record names: the link, one line per direction, your lean, and
