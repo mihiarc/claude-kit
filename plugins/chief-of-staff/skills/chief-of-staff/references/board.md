@@ -67,7 +67,7 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   thread).
 - **`Decide:`** a decision waiting on the user, in one line: the question, its options
   `(a) … · (b) …` with what each does or costs in a few words, `Lean (<letter>).`, and
-  `Record: <folder>`, the folder of the task whose progress record holds the full question
+  `Record: <folder>` (a path with no spaces, last on the line), the folder of the task whose progress record holds the full question
   (SKILL.md, Decisions). One decision per line; a question with parts gets one line per part. A
   question no task asked (a person's, by mail, say) has no Record: name its thread instead, as
   `Asked by <person>, <thread>.`

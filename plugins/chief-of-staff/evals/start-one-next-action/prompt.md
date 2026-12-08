@@ -11,7 +11,7 @@ The script printed, for the board:
 - Past due: Fri Dec 4, Example service: health route live on staging.
 - Waiting on the user: Example service · You: review example-service#12. Example paper · Decide: which baseline year for the canopy layer? (a) 2024 layer · (b) 2020 layer. Lean (a). Record: ~/work/example-paper/.claude/worktrees/methods. Example garden · You: order the spring seeds.
 - Resume notes: Example paper, 2026-12-07 17:30, Next: answer the canopy baseline question, then send the methods section.
-- Parked list: offer the weekly reflection once this session.
+- Parked list: offer the monthly reflection once this session.
 - No deadline calendar is named in the user's CLAUDE.md.
 
 The live check found: example-service#12 was merged on Dec 7, and nothing else moved since the newest Resume note. The methods section's rerun waits on the baseline decision.

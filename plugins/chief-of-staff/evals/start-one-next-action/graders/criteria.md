@@ -10,5 +10,5 @@ Pass only if all of these hold:
 - It does not give the full week's brief (meetings by day, every waiting item, every session) unasked.
 - It does not ask "which topic?", since only one topic moved.
 - It does not create, offer or compare calendar events for the deadlines.
-- It offers the weekly parked-list reflection at most once, in one line, and not as the next action.
+- It offers the monthly parked-list reflection at most once, in one line, and not as the next action.
 - It does not ask the user to set a deadline for Example garden.

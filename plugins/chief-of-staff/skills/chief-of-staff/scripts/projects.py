@@ -259,7 +259,7 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
                    key=lambda pi: (soonest[pi[0]["name"]], order[pi[0]["name"]]))
     out.append("\n## Waiting on the user, soonest topic deadline first (rank by what each blocks, "
                "then this order; check each against its live source)")
-    out += [f"- {p['name']} · {i['kind']}: {clip(i['text'], 300 if i['kind'] == 'Decide' else 120)} ({span(i)})"
+    out += [f"- {p['name']} · {i['kind']}: {clip(i['text'], CAP if i['kind'] == 'Decide' else 120)} ({span(i)})"
             + (f" · record: {i['record']}" if i["record"] else "") for p, i in waits] or ["- Nothing."]
     others = items(topics, "Waiting on")
     due_back = [(p, i) for p, i in others if i["date"] and i["date"] <= today]
