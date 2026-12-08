@@ -113,7 +113,9 @@ invent a convention to fill a slot (writing-guide: "When the project is thin on 
 List the non-obvious or hard-to-reverse choices the task needs, each with your lean, and put them
 to the user now. **Write each answer once, as a clause in the line it constrains**: the Task
 line, a Done when check, an Out of scope item or the Run line, followed by who decided and when,
-`(<who>, <date>)`. A decision that shapes no line changes no action and stays out. When a later
+`(<who>, <date>)`. Don't restate it elsewhere, such as an Out of scope item ruling out the
+alternatives it already excludes. A decision that shapes no line changes no action and stays
+out. When a later
 decision overtakes one, the same edit that writes the new clause deletes the old one, so the
 record never holds two answers to one question. What the user defers goes under **Open
 questions**, still with your lean, so the working session can get a one-word answer; when it is
