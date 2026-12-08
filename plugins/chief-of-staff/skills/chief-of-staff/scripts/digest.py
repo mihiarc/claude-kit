@@ -34,15 +34,17 @@ TAGGED = re.compile(r"^- \[([^\],]+)(?:,\s*done\s+(\d{4}-\d{2}-\d{2}))?\]\s+(.+)
 
 # Dates in a live line. A date with its weekday (`Tue Dec 8`, `Tuesday, December 8, 2026`,
 # `Tue 2026-12-08`) names something due; a bare one (`sent Dec 7`) is history and isn't read.
-# `checked <date>` (also `checked on GitHub Dec 3`) is the last time the line was checked.
+# `checked <date>` (also `checked: Dec 3`, `checked (Dec 3)`, `checked on GitHub Dec 3`) is the
+# last time the line was checked.
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-_WEEKDAY = (r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tues|Tue|Wed|Thurs|Thur|Thu|Fri|Sat|Sun)"
-            r"\.?,?\s+")
-_DATE = (r"(?:(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?"
-         r"|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?![\d:])(?:,?\s+(\d{4})(?!\d))?"
-         r"|(\d{4})-(\d{2})-(\d{2})(?!\d))")
+_WEEKDAY = (r"\b(?P<wd>Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day|sday|nesday|rsday|urday|rs|r|s)?\.?,?\s+")
+_DATE = (r"(?:(?P<mon>Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?"
+         r"|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(?P<day>\d{1,2})(?![\d:])(?:,?\s+(?P<year>\d{4})(?!\d))?"
+         r"|(?P<iy>\d{4})-(?P<im>\d{2})-(?P<iday>\d{2})(?!\d))")
 DATED = re.compile(_WEEKDAY + _DATE)
-CHECKED = re.compile(r"\b[Cc]hecked(?:\s+(?:on|in|via|by)\s+[\w.-]+)?\s+(?:on\s+)?(?:" + _WEEKDAY + r")?" + _DATE)
+CHECKED = re.compile(r"\b[Cc]hecked(?:\s+(?:on|in|via|by)(?:\s+[\w.-]+){1,4}?)?[\s:(]+(?:on\s+)?(?:" + _WEEKDAY + ")?"
+                     + _DATE)
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 DUE_SHOW = 30  # due or stale lines shown with their text; the rest by line number
 
 
@@ -114,25 +116,33 @@ def over_cap(secs: list) -> list:
     return out
 
 
-def date_of(m: "re.Match", today: dt.date) -> "dt.date | None":
-    """The date a _DATE match names. A date with no year takes the year that puts it nearest
-    today, so in December `Mon Jan 4` is next month and in January `Thu Dec 31` is last month."""
-    mon, day, year, iy, im, iday = m.groups()
+def date_of(m: "re.Match", today: dt.date, past: bool = False) -> "dt.date | None":
+    """The date a _DATE match names. A date with no year (or a four-digit number after it that
+    isn't a year from 2000 to 2099) takes, of last, this and next year, one whose weekday matches
+    the one written, and of those the nearest today: in December `Mon Jan 4` is next month, in
+    January `Thu Dec 31` last month. With past (a `checked` date) it takes the latest on or
+    before today."""
+    g = m.groupdict()
     try:
-        if iy:
-            return dt.date(int(iy), int(im), int(iday))
-        month, day = MONTHS.index(mon[:3]) + 1, int(day)
-        if year:
-            return dt.date(int(year), month, day)
+        if g["iy"]:
+            return dt.date(int(g["iy"]), int(g["im"]), int(g["iday"]))
+        month, day = MONTHS.index(g["mon"][:3]) + 1, int(g["day"])
+        if g["year"] and 2000 <= int(g["year"]) <= 2099:
+            return dt.date(int(g["year"]), month, day)
     except ValueError:
         return None
     near = []
     for y in (today.year - 1, today.year, today.year + 1):
         try:
             near.append(dt.date(y, month, day))
-        except ValueError:  # Feb 29 outside a leap year
+        except ValueError:  # Feb 29 outside a leap year, or no such day
             pass
-    return min(near, key=lambda d: abs((d - today).days)) if near else None
+    if past:
+        near = [d for d in near if d <= today]
+        return max(near) if near else None
+    wd = g.get("wd")
+    same = [d for d in near if wd and WEEKDAYS[d.weekday()] == wd]
+    return min(same or near, key=lambda d: abs((d - today).days)) if near else None
 
 
 def short_date(d: dt.date, today: dt.date) -> str:
@@ -150,8 +160,10 @@ def due_or_stale(secs: list, today: dt.date) -> list:
         for (n, line), code in zip(s.rows, questions.in_fence([l for _, l in s.rows])):
             if code:
                 continue
-            due = [d for d in (date_of(m, today) for m in DATED.finditer(line)) if d and d <= today]
-            checked = [d for d in (date_of(m, today) for m in CHECKED.finditer(line)) if d]
+            checks = list(CHECKED.finditer(line))
+            checked = [d for d in (date_of(m, today, past=True) for m in checks) if d]
+            inside = lambda m: any(c.start() <= m.start() < c.end() for c in checks)  # the checked date itself
+            due = [d for d in (date_of(m, today) for m in DATED.finditer(line) if not inside(m)) if d and d <= today]
             why = [f"names {short_date(max(due), today)}"] if due else []
             if checked and max(checked) < today:
                 why.append(f"checked {short_date(max(checked), today).split(' ', 1)[1]}")

@@ -70,6 +70,8 @@ Every turn re-reads the context, so read only what the next step needs.
    calendar, and GitHub. Rewrite each line with what is true now, ending `checked <today>`; a
    date that has passed stays only as history, without its weekday (`sent Dec 7`). A line no
    source settles keeps its claim and ends `checked <today>, unconfirmed: <what was searched>`.
+   A `checked` date brings the line back every later day, so drop it once the line holds only
+   settled state.
 
    For example, `**Get the survey export from Dana.** She promised it Mon Dec 7; checked Dec 4.`
    is due. Mail from Dana holds the export, sent Dec 7 at 4 pm, so the line becomes

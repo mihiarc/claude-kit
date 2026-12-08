@@ -108,13 +108,25 @@ class Due(unittest.TestCase):
         self.assertIsNone(self.one("**Merge #4.** Checks pass; checked Dec 8."))
         self.assertIsNone(self.one("**Merge #4.** Checked Dec 4, then checked Dec 8."))  # the newest counts
         self.assertEqual(self.one("**Call.** Mon Dec 7; checked Dec 4."), "names Mon Dec 7, checked Dec 4")
+        for line in ("Checked: Dec 4.", "Heads (checked Dec 4).", "checked in Slack and mail Dec 4."):
+            self.assertEqual(self.one(line), "checked Dec 4", line)
+
+    def test_a_checked_date_is_always_past_and_never_due(self):
+        self.assertEqual(self.one("**Someday.** Checked Mar 1."), "checked Mar 1")  # not next March
+        self.assertIsNone(self.one("**Call Dana.** checked Tue Dec 8."))
+        self.assertEqual(self.one("**Call Dana.** checked Mon Dec 7."), "checked Dec 7")
+
+    def test_the_weekday_picks_the_year(self):
+        self.assertEqual(self.one("**Promised** Mon Jun 1."), "names Mon Jun 1")  # 2026-06-01 is a Monday
+        self.assertIsNone(self.one("**Promised** Tue Jun 1."))  # 2027-06-01 is a Tuesday
 
     def test_the_year_boundary(self):
         jan, dec = dt.date(2027, 1, 2), dt.date(2026, 12, 30)
         self.assertEqual(self.one("**Book it** by Thu Dec 31.", jan), "names Thu Dec 31, 2026")
         self.assertEqual(self.one("**Merge.** checked Dec 30.", jan), "checked Dec 30, 2026")
         self.assertIsNone(self.one("**Kickoff** on Mon Jan 4.", dec))  # next month, not last January
-        self.assertEqual(self.one("**Kickoff** on Mon Jan 4, 2026.", dec), "names Sun Jan 4")
+        self.assertEqual(self.one("**Kickoff** on Sun Jan 4, 2026.", dec), "names Sun Jan 4")
+        self.assertIsNone(self.one("**Plant** Wed Dec 9, 1500 trees."))  # 1500 is a count, not a year
         self.assertIsNone(self.one("**Leap** on Mon Feb 29."))  # no such day near 2026: no date, no flag
 
     def test_done_answered_and_fenced_code_are_skipped(self):

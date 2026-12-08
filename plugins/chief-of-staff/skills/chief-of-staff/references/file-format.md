@@ -6,12 +6,13 @@ Read this before adding to or restructuring a section of the questions file. `sc
   fenced commands excepted; `scripts/digest.py` lists the lines over it. A line holds current
   state. When one grows, move its history to the progress list (Where things live, in SKILL.md)
   and keep the line to what is true now.
-- **Dates are `YYYY-MM-DD`** wherever a section dates something, because the digest and
+- **Closing dates are `YYYY-MM-DD`** (Done items, Answered records), because the digest and
   `scripts/archive.py` read them; a closed record with any other date never leaves the file.
 - **A date something is due carries its weekday** (`Tue Dec 8`, or `Tue 2026-12-08`); a date
   something happened doesn't (`sent Dec 7`). A line checked against live state ends
-  `checked <date>`. The digest lists, as due or stale, each live line with a weekday date on or
-  before today and each whose newest `checked` date is before today.
+  `checked <date>` (`checked Dec 8`); a line that holds only settled state carries none. The
+  digest lists, as due or stale, each live line with a weekday date on or before today and each
+  whose newest `checked` date is before today.
 
 - **By work type**: every waiting item, grouped under one `### ` subheading per kind of work, so
   the user can pick a day's focus by the kind of work. The template starts with Admin, Writing,
