@@ -209,8 +209,9 @@ becomes a new line. If two people's answers conflict, raise the conflict to both
 
 The user's recorded decisions are the decisions in force in the state files, the `Decided:` lines
 in the progress list, the answered records in any frozen questions archive
-(`references/migration.md`), the **Settled** sections of progress records, and their CLAUDE.md
-and memory. Grep them by topic. When one already answers a new question, settle it without
+(`references/migration.md`), the decisions in progress records (each written once, as a clause
+with who and when, in the line it constrains), and their CLAUDE.md and memory. Grep them by
+topic. When one already answers a new question, settle it without
 asking:
 
 - **It must answer this question, not one like it.** A decision about a different repo, a

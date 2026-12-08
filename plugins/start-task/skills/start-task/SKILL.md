@@ -1,9 +1,9 @@
 ---
 name: start-task
-description: Start a task in a fresh Claude Code session. Size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a plain task folder), and write its opening progress record (goal, what is settled and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command. Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
+description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command. Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "6.4"
+  version: "6.5"
 ---
 
 # start-task
@@ -12,8 +12,8 @@ Start **one task in a fresh Claude Code session**. The method is small tasks in 
 each task is sized so one session can finish it, and a task that runs longer keeps a progress
 record that the next session on it loads at start. This skill writes that record's **opening
 version**, before any session has worked on the task. The reader has none of this conversation,
-so the record must be self-contained and let that session inherit the frame (what is settled,
-what exists, what failed) instead of re-deriving or rebuilding it.
+so the record must be self-contained and let that session inherit the frame (why the task
+exists, what is decided, what exists, what failed) instead of re-deriving or rebuilding it.
 
 The record lives in `CLAUDE.local.md` at the root of the folder the task runs in, as a
 `## Progress` section, unless the user's CLAUDE.md names another place. For a task in a git repo
@@ -43,14 +43,35 @@ scope the claim to what you searched ("not under `src/fire/`").
 
 **Settle decisions now, not in the record.** This session has the frame loaded, so a question is
 cheapest to settle here, with the user, before you write. The record holds the answer and who
-gave it. Only a question that truly can't be settled now goes under Open questions, with your
-lean.
+gave it, once, in the line it constrains (Step 3). Only a question that truly can't be settled
+now goes under Open questions, with your lean.
 
-## Step 1 — Pin the task and size it
+**A record says what holds now, not how it got there.** It has no section that collects
+decisions, because such a section only grows: each new answer is added and the one it overtook
+stays. History lives in git, the PR and the user's own log; the record is cleared when the task
+is wrapped up.
 
-State the task in one sentence, with its *why* and its boundary. If the user named it, use that;
-otherwise find the canonical next item (a progress record's Next, a roadmap, an open TODO) and
-propose it in one line. Ask if it's ambiguous.
+## Step 1 — Pin the why, then the task, and size it
+
+**State the why first**, in one sentence: which of the goals in the user's CLAUDE.md this task
+serves, and how. The why is what the task is for, not what it does: "finish the thesis by May:
+the committee can't sign off on chapter 3 until its survey figures reproduce", not "fix the
+plotting script". If the user gave only the what, propose a why and get their word on it. A task
+that serves none of their goals doesn't start: tell the user instead. When the user's CLAUDE.md
+names no goals, skip this check, and the Why line gives the purpose the user stated.
+
+**When the task continues earlier work** (a progress record exists, or a session just finished),
+check that work against the why before writing anything: what moved toward the goal, what was
+done that didn't serve it, and whether the task is still needed and worth the user's time.
+Carry each open item forward, move it to the user's list of open tasks for later, or drop it,
+and tell the user which you moved or dropped.
+
+If the user's CLAUDE.md groups work into topics or projects, name the one this task belongs to;
+a task with no repo gets its folder under that one's home folder (Step 5).
+
+Then state the task in one sentence: what it does toward the why, and its boundary. If the user
+named it, use that; otherwise find the canonical next item (a progress record's Next, a roadmap,
+an open TODO) and propose it in one line. Ask if it's ambiguous.
 
 Then decide **whether the task has a repo**. A task that changes files in a git repo takes the
 git path: a worktree, a branch, a PR and the repo's pr-checks skill. Any other task takes the
@@ -59,7 +80,8 @@ in a folder that isn't under git. When the user's CLAUDE.md says they don't work
 task takes the no-repo path. Ask if it's unclear.
 
 Then check the size: **can one session finish it?** If not, split it into tasks that each can,
-and start the first (or each, if the user wants them run in parallel). If what you found
+and start the first (or each, if the user wants them run in parallel). Each carries the same
+why. If what you found
 contradicts what the user said (the PR they called merged is open), tell them in one line before
 writing, and confirm the target if it changes (writing-guide: "When your investigation
 contradicts the user").
@@ -89,23 +111,31 @@ invent a convention to fill a slot (writing-guide: "When the project is thin on 
 ## Step 3 — Settle what you can
 
 List the non-obvious or hard-to-reverse choices the task needs, each with your lean, and put them
-to the user now. Their answers go under **Settled**. What they defer goes under **Open
-questions**, still with your lean, so the working session can get a one-word answer.
+to the user now. **Write each answer once, as a clause in the line it constrains**: the Task
+line, a Done when check, an Out of scope item or the Run line, followed by who decided and when,
+`(<who>, <date>)`. Don't restate it elsewhere, such as an Out of scope item ruling out the
+alternatives it already excludes. A decision that shapes no line changes no action and stays
+out. When a later
+decision overtakes one, the same edit that writes the new clause deletes the old one, so the
+record never holds two answers to one question. What the user defers goes under **Open
+questions**, still with your lean, so the working session can get a one-word answer; when it is
+answered, the answer moves into its line and the question goes.
 
 **Every task reports to the session that launched it.** Find your own name (ListAgents prints
 "This session is <name>"; otherwise it is the `--name` you were started with; if you have
-neither, ask the user) and record it in
-the Reports to line, which always has all four parts: the session's name, the channel (SendMessage),
-what to report with a word limit, and "stop and report when a command is denied". Don't route the report to another
-session because it happens to be live.
+neither, ask the user) and record it on the Run line. The report clause always has all four
+parts: the session's name, the channel (SendMessage), what to report with a word limit, and
+"stop and report when a command is denied". Don't route the report to another session because
+it happens to be live.
 
-**Choose the model and effort yourself**; don't ask the user. Pick the cheapest that can finish
-the task, unless the user's CLAUDE.md sets a rule. Mechanical, well-specified work whose checks
-are clear (a rename, a sweep, a scripted data pull) gets a smaller model such as `sonnet` and
-`low` or `medium` effort. Work that needs judgment, design or open-ended debugging, or where a
-plausible wrong answer would be costly, gets the strongest model (`opus` or `fable`) and `high`
-effort. When it's unclear, leave both out and the user's defaults apply. Record the choice under
-Settled with a one-line reason, so a later relaunch of the task uses the same choice.
+**Choose the model and effort yourself, every time**; don't ask the user, and don't leave them
+out. Left out, the user's defaults apply, and those may be the costliest setting. Pick the
+cheapest that can finish the task, unless the user's CLAUDE.md sets a rule. Mechanical,
+well-specified work whose checks are clear (a rename, a sweep, a scripted data pull) gets a
+smaller model such as `sonnet` and `low` or `medium` effort. Work that needs judgment, design or
+open-ended debugging, or where a plausible wrong answer would be costly, gets the strongest
+model (`opus` or `fable`) and `high` effort. Record the choice on the Run line with a one-line
+reason, so a later relaunch of the task uses the same choice.
 
 Name the single biggest risk (a tool that may not work, data that may not exist) with a **pivot**:
 a smaller result still worth having if it fails. If there's a tempting shortcut that gives a
@@ -116,8 +146,10 @@ plausible wrong answer, name it as a trap under Out of scope.
 ```markdown
 ## Progress
 
-Task: <the task in one or two sentences: what, why, and how it relates to prior work.>
+Why: <the goal in the user's CLAUDE.md this task serves, and how, in one sentence; with no goals there, the purpose the user stated.>
+Task: <what it does toward the why, its boundary, and how it relates to prior work, in one or two sentences, each decision that shapes it as a clause with (<who>, <date>).>
 Risk: <the biggest unknown, to check first, and the pivot if it fails.>   <omit if none>
+Run: model <alias>, effort <level>: <one-line reason>. Reports to <launching session's name> by SendMessage: <what to report>, in at most <N> words; stop and report when a command is denied. (<launching session>, <date>)
 
 ### Read first
 - <file> §<n> "<heading>": <the commitment it carries, stated>
@@ -125,21 +157,19 @@ Risk: <the biggest unknown, to check first, and the pivot if it fails.>   <omit 
 ### Already exists (don't rebuild)
 - <path>: <what it is, one line>
 
-### Settled
-- <decision>: <the answer>. (<who>, <date>)
-- <approach tried>: fails because <why>. Don't retry.
-- Model <alias>, effort <level>: <one-line reason>. (<the session that started the task>)
-- Reports to: <launching session's name>, by SendMessage: <what to report>, in at most <N> words. Stop and report when a command is denied. (<launching session>, <date>)
-- Verification: run the repo's checks and its `pr-checks` skill before opening a PR, never open one on a failing check, end the PR body with a `Verified by:` line, and after three failed rounds on the same check stop and report. (user's CLAUDE.md "Verification")
-
 ### Done when
 - <end-to-end check>: <what drives the real thing (the repo's `pr-checks` skill, or the app, API, live session or pipeline run if it has none) and what it must show>
-- <check>: <the command, test, number or figure, and what it must show>
+- <check>: <the command, test, number or figure, and what it must show, with (<who>, <date>) if the user set it>
+- Verification: run the repo's checks and its `pr-checks` skill before opening a PR, never open one on a failing check, end the PR body with a `Verified by:` line, and after three failed rounds on the same check stop and report. (user's CLAUDE.md "Verification")
 - Independent review: before anyone is asked to merge, <who reviews: a fresh subagent given the diff and the repo's rules but not your conclusions, the `code-review` skill at `high` in a fresh context, or the session this task reports to> reviews the PR. Fix the confirmed findings, let CI rerun at the new head, and add a `Reviewed by:` line beside `Verified by:`: who reviewed, what they found and what was fixed.
 - <how the work lands: the project's branch, commit and PR norms, and the PR's `Verified by:` line>
+- How it closes: <where the result is kept: the merged PR, or the file the user's CLAUDE.md names for the project's current state>. This record is working memory, cleared when the task is wrapped up.
+
+### Check against the why
 
 ### Out of scope
-- <what this task does not touch, and the trap to avoid if there is one>
+- <what this task does not touch, with (<who>, <date>) if the user ruled it out, and the trap to avoid if there is one>
+- <approach tried>: fails because <why>. Don't retry.
 
 ### Open questions for <user>
 1. <question>: <options>. I lean <X> because <why>.
@@ -152,19 +182,24 @@ Risk: <the biggest unknown, to check first, and the pivot if it fails.>   <omit 
 - <branch>, from <base> at <sha>. Nothing committed yet.
 ```
 
-A **task with no repo** keeps its Reports to line. It has no PR to verify, review or merge, so its record drops the
-Verification line under Settled, the review and landing lines under Done when, and the Branch
-section. Its Done when names what the user will look at and what it must show: the document and
-where it lives, the draft waiting in their mail, the form and its confirmation.
+**Check against the why** starts empty. At each milestone and before it stops, the working
+session adds one dated line: what moved toward the why, what didn't serve it, and whether Why
+and Done when still hold.
 
-Drop an empty section, except **Done**, **Next** and (in a repo) **Branch**, which the working
-session fills. **Task**, **Done when** and **Out of scope** always stay. Keep a line only if the next
-session would act differently without it; inventory (file tours, org context, dates that change
-no action) goes (writing-guide: "Length, and mechanism over inventory"). Results and decisions
+A **task with no repo** keeps its Run line, report clause included. It has no PR to verify,
+review or merge, so its record drops the Verification, review and landing lines under Done
+when, and the Branch section. Its Done when names what the user will look at and what it must
+show: the document and where it lives, the draft waiting in their mail, the form and its
+confirmation.
+
+Drop an empty section, except **Check against the why**, **Done**, **Next** and (in a repo)
+**Branch**, which the working session fills. **Why**, **Task**, **Run**, **Done when** and
+**Out of scope** always stay. Keep a line only if the next session would act differently
+without it; inventory (file tours, org context, dates that change no action) goes (writing-guide: "Length, and mechanism over inventory"). Results and decisions
 that live in git, a PR or another record are cited, not copied.
 
 A **subagent** in this session gets the same content inline in its Agent prompt, with no file.
-It has no Reports to line: it returns its result to this session as its final report.
+Its Run line has no report clause: it returns its result to this session as its final report.
 
 ## Step 5 — Create the worktree or task folder, write, check
 
@@ -183,9 +218,14 @@ It has no Reports to line: it returns its result to this session as its final re
    **Choose the task folder** for a task with no repo. One folder holds one task.
    - **The task's material already lives in a folder outside git** (the folder this session runs
      in, or one the user names): use that folder. Ask if it's unclear which folder holds it.
-   - **Otherwise make a new one** with `mkdir -p`, where the user's CLAUDE.md says task folders
-     go, or at `~/claude-tasks/<task>` if it names no place. `<task>` is a slug specific to this
-     task, in lowercase letters, digits and hyphens (`land-trust-cover-letter`,
+   - **Otherwise make a new one** with `mkdir -p` at `<home>/<task>`, where `<home>` is the home
+     folder of the topic or project the task belongs to (Step 1), as the user's CLAUDE.md names
+     it. Outside a repo, Claude Code's trust in a folder covers the folders below it, so once the
+     user has trusted the home folder, its task folders need no trust prompt of their own
+     (Step 6). A task that belongs to no topic or project, or whose home folder is in a git
+     repo, goes where the user's CLAUDE.md says task folders go, or at `~/claude-tasks/<task>`
+     if it names no place. `<task>` is a slug specific to this task, in
+     lowercase letters, digits and hyphens (`land-trust-cover-letter`,
      `tax-forms-2026`), never a generic word such as `draft`, `notes` or `task`. If that folder
      already exists and isn't empty, it is another task's or an earlier start of this one: read
      what is there, and pick another slug unless it is this task.
@@ -193,7 +233,8 @@ It has no Reports to line: it returns its result to this session as its final re
    Then check the folder, and if a check fails, change the folder as it says or tell the user:
    - **Not inside a git repo.** `git -C <folder> rev-parse --is-inside-work-tree` fails with
      `not a git repository`. If it prints `true`, the record could be committed with that repo,
-     so take the git path or another folder.
+     so take the git path or another folder. This happens when a topic's home folder is itself
+     in a repo: use the place for task folders with no topic, above.
    - **Not a broad folder.** Never the home folder, a catch-all under it (`~/Documents`,
      `~/Desktop`, `~/Downloads`, a cloud-drive root), or a folder with git repos below it
      (`find <folder> -maxdepth 3 -name .git -print -quit` prints a path). A `CLAUDE.local.md`
@@ -226,16 +267,32 @@ some kinds of work. Otherwise:
 cd <folder> && claude --name <name> --model <alias> --effort <level> "Start on the task in CLAUDE.local.md's Progress section."
 ```
 
-`<folder>` is the worktree or the task folder. The name is `<repo>--<task>` for a task in a
-repo. For a task with no repo it is the task's slug: the new folder's name, or, for an existing
-folder whose name has spaces or capitals or is generic (`Notes`, `New Folder`), a slug made as
-in Step 5. Leave out `--model`
-and `--effort` if Step 3 chose the user's defaults. Add `--bg` to run it as a background
-session. Launch it yourself only when the user asks, or when you are the session that dispatches
-tasks.
+`<folder>` is the worktree or the task folder. Always give `--model` and `--effort`, as Step 3
+chose them. The name is `<repo>--<task>` for a task in a repo. For a task with no repo it is the
+task's slug: the new folder's name, or, for an existing folder whose name has spaces or capitals
+or is generic (`Notes`, `New Folder`), a slug made as in Step 5. Add `--bg` to run it as a background session. Launch it yourself only when the user
+asks, or when you are the session that dispatches tasks.
 
-Then tell the user the folder's path, the Task line, anything under Open questions, and the
-command. Don't print the record: the next session reads it.
+**Before a background launch, check that the folder is trusted.** `--bg` checks workspace trust
+before it starts, the docs name no flag or setting that skips it, and with no one there to
+answer the trust prompt it exits with `Workspace not trusted`. Read the stored trust, and never
+write it:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/check_trust.py" <folder>
+```
+
+It prints `trusted: <path>` when the folder's repo root (a worktree's main checkout), or outside
+a repo the folder or its nearest trusted ancestor, is trusted. On anything else, don't launch in
+the background; tell the user up front, not after a launch fails, to run `claude` once in a
+separate terminal and accept the trust prompt. Name where: the repo root the check printed, or
+for a task folder its parent (the topic's or project's home folder, or the place task folders
+go, such as `~/claude-tasks`), so that one answer covers this task folder and every later one
+beside it. Don't edit `~/.claude.json`
+yourself: it is Claude Code's own state, and trusting a folder is the user's call.
+
+Then tell the user the folder's path, the Why and Task lines, anything under Open questions,
+and the command. Don't print the record: the next session reads it.
 
 ## Reference
 
@@ -244,3 +301,5 @@ command. Don't print the record: the next session reads it.
 - `references/example-record.md`: a complete opening record for a task in a research repo,
   showing the grounding depth to aim for. A thinner project should produce a shorter record.
 - `scripts/check_refs.py`: Step 5.3, checks every path the record cites.
+- `scripts/check_trust.py`: Step 6, reads whether Claude Code trusts the folder before a
+  background launch.
