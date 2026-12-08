@@ -1,0 +1,22 @@
+[
+  {
+    "query": "the pricing section on the landing page looks flat. show me a few ways it could go before you build anything",
+    "should_trigger": true
+  },
+  {
+    "query": "I left comments on the review page for the header animation, can you go through them",
+    "should_trigger": true
+  },
+  {
+    "query": "we need a new tagline for the newsletter, give me options and show me how they'd look in the email header",
+    "should_trigger": true
+  },
+  {
+    "query": "here's a screenshot of a competitor's homepage, critique its design for me",
+    "should_trigger": false
+  },
+  {
+    "query": "fix the broken link in the footer and push it",
+    "should_trigger": false
+  }
+]
