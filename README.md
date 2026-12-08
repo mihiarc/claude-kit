@@ -138,6 +138,9 @@ The kit is developed and tested on macOS. The installer's tests also run its bas
 | [residue-sweep](plugins/residue-sweep) | skill | Removes development residue (history-narrating comments, stale names, dead code, doc drift) without changing behavior. |
 | [speaker-prep](plugins/speaker-prep) | skill | Turns a deck or brief into talking points or a timed script, with print-ready PDFs. |
 | [visual-inventory](plugins/visual-inventory) | skill | Report pages read at a glance: an items × checks grid on a fixed five-status scale, findings by kind, the top five and per-item detail, rendered from one JSON file into one self-contained HTML page. [Example](plugins/visual-inventory/skills/visual-inventory/assets/example.html). |
+| [word-test](plugins/word-test) | skill | Tests what a word, name, label or rule makes a Claude session assume: fresh sessions in safe mode (none of your files loaded) answer one question per candidate, scored against what you wanted, so a name is chosen on evidence, or the fault is shown to lie in the instructions around it. |
+| [decision-review](plugins/decision-review) | skill | Questions every decision in force in one project or topic in one pass: each one's recorded reason (or none), a Keep, Change, Drop or Ask recommendation against the topic's newest direction, a page where you rule by exception, and parallel sessions that correct every record your rulings touch. Works with start-task, and with chief-of-staff when it keeps your state files. |
+| [design-flow](plugins/design-flow) | skill | Brings you a design choice to decide by eye: 2 or 3 real directions with a lean on a review page (desktop, dark and a real phone view, a timing chart for motion, each limit with its source), your small asks as takes beside the originals, then your pick built and sent for your merge. Words are shown in the places they will live. |
 
 The installer links start-task, chief-of-staff, verify-setup and papercuts by default; set `plugins = all`, or name the ones you want, in your profile (kit-setup asks).
 
@@ -154,6 +157,9 @@ Your own `CLAUDE.md` is where skills find your specifics. Each skill works witho
 | papercut-sweep | Where the papercut log and gotchas file are; where your repos live and their GitHub owners; what must never reach GitHub; your rules for commit and PR text; any command that records what a session is working on | Asks where the log is |
 | human-handoff | Your rules for drafting in your voice; where the handoff tally goes | Tally at `~/.claude/human-handoff/tally.md` |
 | visual-inventory | Where report pages go, who opens them, and what must not appear in them | Saves the page in a folder named for its subject |
+| word-test | Nothing: it runs its sessions in safe mode precisely so they don't read your files | |
+| decision-review | Your projects or topics, each one's home folder and the state file it names (what is true now, and the decisions in force); the goal each serves; any standing rules for judging that kind of work; which topics are private or local-only; where pages for you go; whether you want an independent review before a merge | Asks which folder and file hold the decisions; keeps the page a local file |
+| design-flow | Where your brand rules live; where review pages go; where approved copy lives; the phone to show | Asks for brand rules; serves the page locally; a 440 × 956 phone at 3× |
 | verify-setup, codebase-audit, residue-sweep | Nothing of yours: they read the repo's own `CLAUDE.md` and README | |
 | speaker-prep | Nothing | |
 | kit-setup | Writes your `CLAUDE.md`; on a rerun it starts from the one you have | |
