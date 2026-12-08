@@ -1,0 +1,22 @@
+[
+  {
+    "query": "i'm about to rename NOTES.md in every task folder to HANDOFF.md. would a fresh session treat them differently? check before i do it",
+    "should_trigger": true
+  },
+  {
+    "query": "which is better for the rows in my index, \"area\" or \"stream\" or \"track\"? i keep second-guessing it",
+    "should_trigger": true
+  },
+  {
+    "query": "sessions keep appending to my DECISIONS.md instead of rewriting it. is the file name the problem?",
+    "should_trigger": true
+  },
+  {
+    "query": "rename the variable usr_cnt to user_count across the repo and run the tests",
+    "should_trigger": false
+  },
+  {
+    "query": "suggest five names for my bakery's new sourdough loaf, something warm and local",
+    "should_trigger": false
+  }
+]
