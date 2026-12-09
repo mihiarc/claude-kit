@@ -73,8 +73,8 @@ class Sample(unittest.TestCase):
         waits = part(self.out, "Waiting on the user")
         topics = [re.match(r"- (.+?) ·", l).group(1) for l in waits.splitlines() if l.startswith("- ")]
         # Example service has a past-due date, Example paper Dec 10, Example garden none
-        self.assertEqual(topics, ["Example service"] * 2 + ["Example paper"] * 2 + ["Example garden"])
-        self.assertEqual(re.findall(r"· (You|Decide|Run):", waits), ["You", "Run", "You", "Decide", "You"])
+        self.assertEqual(topics, ["Example service"] * 2 + ["Example paper"] * 2 + ["Example garden"] + ["Example admin"] * 2)
+        self.assertEqual(re.findall(r"· (You|Decide|Run):", waits), ["You", "Run", "You", "Decide", "You", "You", "You"])
 
     def test_a_decision_is_one_line_pointing_at_its_record(self):
         waits = part(self.out, "Waiting on the user")
@@ -96,11 +96,11 @@ class Sample(unittest.TestCase):
     def test_someday_topics_stay_off_the_brief_and_the_calendar(self):
         self.assertNotIn("archive", self.out.split("\n", 1)[1])
         self.assertNotIn("2027-03-01", json.dumps(projects.calendar(self.text)))
-        self.assertIn("4 active topics and 1 set aside", self.out)
+        self.assertIn("5 active topics and 1 set aside", self.out)
 
     def test_a_task_with_no_topic_is_listed_to_be_placed(self):
         self.assertIn("1 waiting for a topic", self.out)
-        self.assertIn("- Example photo sort (L54-57) · session: photo-sort · record: ~/claude-tasks/photo-sort",
+        self.assertIn("- Example photo sort (L59-62) · session: photo-sort · record: ~/claude-tasks/photo-sort",
                       part(self.out, "Waiting for a topic"))
 
     def test_a_task_with_no_topic_stays_off_the_rest_of_the_pass(self):
@@ -277,6 +277,32 @@ class Serves(unittest.TestCase):
         board = "## P\n- Serves: x (project)\n- Outcome: the poster shown · ends 2026-11-01\n"
         self.assertIn("the poster shown", part(run("# Board\n\n" + board), "Projects past their end"))
         self.assertNotIn("Projects past their end", run("# Board\n\n# Someday\n\n" + board))
+
+    def test_overhead_is_counted_with_its_oldest(self):
+        self.assertEqual(part(self.out, "Overhead waiting on the user"),
+                         "- 3 actions at L30, L48, L49; the oldest waiting since Tue Nov 24, 14 days; 1 with no date.\n\n")
+        waits = part(self.out, "Waiting on the user")
+        self.assertIn("(L30) · overhead", waits)  # marked on its line
+        self.assertIn("mark the finished items done (L49) · overhead", waits)  # in an overhead topic
+        self.assertNotIn("results figures (sent by mail Dec 5) (L18) · overhead", waits)
+
+    def test_the_overhead_mark_leaves_the_rest_of_the_line_as_it_was(self):
+        topics = projects.parse("# Board\n\n## P\n- Due 2026-12-10 (overhead since 2026-12-01): renew the sign-in\n"
+                                "- Waiting on Dana (check 2026-12-09) (overhead): the invoice\n")["topics"]
+        due, wait = topics[0]["items"]
+        self.assertEqual((due["date"], due["text"], due["overhead"], due["since"]),
+                         (dt.date(2026, 12, 10), "renew the sign-in", True, dt.date(2026, 12, 1)))
+        self.assertEqual((wait["who"], wait["date"], wait["overhead"], wait["since"]),
+                         ("Dana", dt.date(2026, 12, 9), True, None))
+
+    def test_overhead_not_waiting_on_the_user_is_not_counted(self):
+        out = run("# Board\n\n## P\n- Serves: overhead (area)\n- Waiting on Dana (check 2026-12-20): the invoice\n"
+                  "- Due 2026-12-20 (overhead): renew the sign-in\n")
+        self.assertNotIn("Overhead waiting", out)
+
+    def test_one_undated_action(self):
+        out = run("# Board\n\n## P\n- Serves: open tools (area)\n- Run (overhead): `! example-cli login`\n")
+        self.assertEqual(part(out, "Overhead waiting on the user"), "- 1 action at L5; 1 with no date.\n\n")
 
     def test_a_board_without_them_reads_as_before(self):
         """The old script's output on the sample before these lines existed is the oracle: the new

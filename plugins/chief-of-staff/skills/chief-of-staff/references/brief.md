@@ -72,7 +72,7 @@ A session gets a line only when it finished, failed, or waits on the user.
    drop, one line each with its reason, and each task waiting for a topic, asked as "which topic,
    or drop it?".
 2. Each past-due deadline: "done, moved or still owed?", and each project past its end: "closed,
-   or a new end?"
+   or a new end?" Then the overhead count, when the script gives one, in one line.
 3. When more than one topic moved: **which topic?**, as AskUserQuestion with `multiSelect: true`,
    one option per topic that moved (four to a question; a second question in the same call takes
    the rest), each described in one line by what changed and its nearest date within 7 days.
@@ -87,6 +87,7 @@ A session gets a line only when it finished, failed, or waits on the user.
 Since Monday: example-service #12 passed review and waits on your merge. Dana sent the field plot export.
 Moved to Someday: the garden seed order, since nothing needs it before February. Drop the old export cleanup? Nothing has touched it in a month and no goal needs it.
 Past due: Example service health route on staging (Fri Dec 4): done, moved or still owed?
+Overhead waiting on you: 3 actions, the oldest since Tue Nov 24.
 Next: decide the canopy baseline year, because the methods section is due Thursday and its rerun waits on it. Ask it now?
 The monthly look through the parked list is due; want it after this?
 ```

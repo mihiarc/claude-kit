@@ -85,6 +85,12 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   as well. The script lists a project whose dated end has passed, to be asked "closed, or a new
   end?"; a project that ends gets its closing record, and then its Outcome line goes (SKILL.md,
   When a project ends).
+- **`(overhead since <YYYY-MM-DD>)`** after a line's kind marks a line that serves no goal but
+  still has to be done (SKILL.md, Overhead): `- You (overhead since 2026-12-01): answer the
+  calendar invitations`, `- Run (overhead): …`. The date is the day it began waiting, left out
+  when unknown. Any kind of line takes the mark; the script counts the `You`, `Decide` and `Run`
+  lines that carry it, or sit in a topic that says `Serves: overhead (area)`, and reads the rest of
+  the line as it would without it.
 - **`State:`** the topic's state file, when the user's CLAUDE.md names one: what is true now and
   the decisions in force. A closed task's result is written there (SKILL.md, When a task closes).
 - **`Resume (<YYYY-MM-DD HH:MM>):`** the thread the user left in this topic, with two indented

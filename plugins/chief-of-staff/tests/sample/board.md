@@ -27,7 +27,7 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 - Due 2026-12-04: health route live on staging
 - Due 2026-12-14: release 1.2
 - You: review example-org/example-service#12 (adds the health route)
-- Run: `! example-cli login` signs in the deploy tool; it prints "Logged in".
+- Run (overhead since 2026-12-01): `! example-cli login` signs in the deploy tool; it prints "Logged in".
 
 ## Example app
 - Serves: client delivery (project) · shown by the settings page in use
@@ -42,6 +42,11 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 ## Example garden
 - Where: ~/home/garden-notes.md
 - You: order the spring seeds
+
+## Example admin
+- Serves: overhead (area)
+- You (overhead since 2026-11-24): answer the calendar invitations
+- You: mark the finished items done
 
 # Someday
 
