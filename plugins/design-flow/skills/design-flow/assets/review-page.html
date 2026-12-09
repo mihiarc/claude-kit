@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REPLACE: the question, short</title>
+<!--
+  Review page for one design decision. Fill the DATA block only; the page builds itself from it.
+  The page's own colours and type are neutral on purpose, so the directions carry the brand.
+  Check the script before publishing:  awk '/^<script id=.page.>/{f=1;next} /^<\/script>/{f=0} f' index.html > rp.js && node --check rp.js
+  Media live beside this file (clips/, img/) and are published with it (with the artifacts server, publish_files, one entry per file).
+  A phone other than 440x956: change --phone below to its CSS width/height.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* A review sheet for one decision, calm and exact: the option is the picture,
+   the notes sit beside it like a margin. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f6f3,#151514);--ink:light-dark(#1c1c1a,#ecebe6);--muted:light-dark(#5c5b55,#a8a69e);
+  --plate:#2b2f33;--line:light-dark(#dcdad3,#33322f);--accent:light-dark(#b4432a,#ec8a6f);--accentp:#f0a58f;
+  --card:light-dark(#ffffff,#1e1e1c);--phone:440/956}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);margin-bottom:16px}h2{font-size:clamp(28px,3.4vw,38px)}h3{font-size:21px}
+p{margin:0 0 .7em}a{color:inherit;text-underline-offset:3px}
+button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.top{background:var(--plate);color:#fff}
+.top .wrap{display:grid;gap:28px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end}
+.top p{max-width:62ch;color:#e4e2dc}
+.lean{border:1.5px solid #fff;border-radius:14px;padding:18px 20px}
+.lean p{color:#fff}.lean b{color:var(--accentp)}
+.round{border-bottom:1px solid var(--line);padding-bottom:0}
+.round h2{margin-bottom:6px}
+.opt{border-bottom:1px solid var(--line)}
+.opt .wrap{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.stage{background:#111;border-radius:14px;overflow:hidden;display:grid;place-items:center}
+.stage video,.stage img{display:block;width:100%;height:auto;max-height:78svh;object-fit:contain}
+.stage.tall{background:none}
+.stage.tall video,.stage.tall img{width:auto;max-width:100%;aspect-ratio:var(--phone);height:min(76svh,760px);border-radius:24px;box-shadow:0 0 0 1.5px var(--line),0 10px 30px rgb(0 0 0/.18)}
+.views{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.views button,.btn{font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;cursor:pointer}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pick[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#151514);font-weight:600}
+.tag{display:inline-block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.side h2{margin-bottom:12px}
+.tl{margin:18px 0 8px;display:grid;gap:5px}
+.tl .row{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.tl .track{position:relative;height:12px;background:var(--line);border-radius:3px}
+.tl .bar{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--ink)}
+.tl .bar.ac{background:var(--accent)}
+.tl .lim{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--muted)}
+.tl .scale{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;font-size:13px;color:var(--muted)}
+.tl .ticks{display:flex;justify-content:space-between}.tl .ticks .on{font-weight:600;color:var(--ink)}
+figure{margin:14px 0 0}figure img{width:100%;border-radius:10px;display:block}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+.facts{width:100%;border-collapse:collapse;font-size:16px}
+.facts th,.facts td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cols{display:grid;gap:clamp(24px,4vw,56px);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ol.refs{padding-left:1.3em;margin:0}ol.refs li{margin-bottom:12px}ol.refs span{display:block;color:var(--muted);font-size:15px}
+.ask li,.lim-l li{margin-bottom:10px}
+.small{font-size:15px;color:var(--muted)}
+.scroll{overflow-x:auto}
+.picks{background:var(--card)}
+#note,#fb{width:100%;min-height:96px;font-size:15px;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.cta{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#151514);font-weight:600}
+#msg{font-size:14px;color:var(--muted)}
+@media(max-width:900px){.top .wrap,.opt .wrap,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div><h1 id="q"></h1><p id="lede"></p></div>
+  <div class="lean" id="lean"></div>
+</div></header>
+<main id="opts"></main>
+<section class="band" id="facts-band" hidden><div class="wrap">
+  <h2 style="margin-bottom:16px" id="facts-h"></h2>
+  <div class="scroll"><table class="facts stack" id="facts"></table></div>
+  <p class="small" style="margin-top:12px" id="facts-note"></p>
+</div></section>
+<section class="band" style="background:var(--card)"><div class="wrap cols">
+  <div><h2 style="margin-bottom:14px">Questions for you</h2><ol class="ask" id="asks"></ol></div>
+  <div id="limits-col" hidden><h2 style="margin-bottom:14px">Limits, and where they come from</h2><ul class="lim-l" id="limits"></ul></div>
+</div></section>
+<section class="band picks" aria-labelledby="picks-h"><div class="wrap">
+  <h2 id="picks-h" style="margin-bottom:8px">Your pick</h2>
+  <p class="small" id="picked">Press "Pick this" under an option, add anything you want changed, then copy and paste it back to your assistant. Your pick stays in this browser.</p>
+  <label for="note" class="small">What you'd change, or your answers to the questions</label>
+  <textarea id="note" maxlength="2000"></textarea>
+  <div class="acts"><button type="button" class="btn cta" id="copy">Copy my picks</button><span id="msg" role="status"></span></div>
+  <textarea id="fb" hidden readonly aria-label="Your picks, to copy by hand"></textarea>
+</div></section>
+<section class="band" id="src-band" hidden><div class="wrap">
+  <h2 style="margin-bottom:16px">Sources</h2><ol class="refs" id="refs"></ol>
+</div></section>
+
+<script id="page">
+{
+/* ===== DATA: fill this block only ===== */
+const PAGE={
+  id:"REPLACE-task-yyyy-mm-dd",            // localStorage key; change it when the question changes
+  question:"REPLACE: the decision, as a question",
+  lede:"REPLACE: what the user said that led here, what is shown, and how to use the switches.",
+  lean:"REPLACE: <b>Lean: Name.</b> Why, in their terms.",
+  runnerUp:"REPLACE: Runner-up: Name, and why.",
+};
+// Views every option is shown in. Phone media is captured at 440x956 CSS px at 3x and fills its frame.
+const VIEWS=[["desktop","Desktop"],["desktop-dark","Desktop, dark"],["phone","Phone"]];
+// Rounds, newest first. An earlier round stays on the page, below, labeled; it is never replaced.
+const ROUNDS=[
+ {title:"", note:"", options:[
+  {id:"a", name:"REPLACE Option A", tag:"Lean", kind:"video",        // kind: "video" or "image"
+   src:"clips/a-{view}{take}.mp4",                                   // {view} and {take} are filled in
+   line:"REPLACE: one short paragraph: what it is and what it does.",
+   takes:[                                                           // takes the user asked for, beside the original; one entry if none
+     {label:"As built", suffix:"", done:4.2, rows:[["Intro",0.1,2.4],["Mark",2.3,2.95,"ac"],["Settle",2.95,4.2,"ac"]]},
+     {label:"Slower (your ask)", suffix:"-slow", done:5.4, rows:[["Intro",0.1,3.6],["Mark",3.5,4.15,"ac"],["Settle",4.15,5.4,"ac"]]}],
+   end:{src:"img/a-end.jpg", caption:"End state, and what reduced motion shows."}},
+  {id:"b", name:"REPLACE Option B", tag:"Runner-up", kind:"image",
+   src:"img/b-{view}.jpg",
+   line:"REPLACE: one short paragraph.",
+   takes:[{label:"", suffix:""}]}
+ ]}
+];
+// Motion only: the timeline's span and the limit it is measured against (null for no timeline).
+// accentLabel says what the accent bars (rows marked "ac") are.
+const TIMELINE={span:7.5, limit:5, limitLabel:"the dashed line is WCAG 2.2.2's 5 seconds", accentLabel:"Accent bars are the mark and how it settles"};
+const FACTS={title:"What each one costs and keeps",
+  head:["Option","REPLACE measure","REPLACE measure"],
+  rows:[["Option A","4.2 s","55.8 fps"],["Option B","n/a","57.0 fps"]],
+  note:"REPLACE: how and where it was measured."};
+// Each limit with where it comes from, who applied it, and the room it leaves.
+const LIMITS=[
+  {text:"REPLACE: Motion ends within 5 s, or has a pause control.", source:"WCAG 2.2.2 (Pause, Stop, Hide)", setBy:"applied by a session, not the user's rule", leaves:"slower takes need a Skip button, or overlap the last two steps"}];
+const ASKS=["<b>Which option?</b> REPLACE: parts mix freely, if they do.","REPLACE: a question answerable in a word."];
+const SOURCES=[["REPLACE title","https://example.org","who","what this option takes from it"]];
+/* ===== end of DATA ===== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ALL=ROUNDS.flatMap(r=>r.options);
+const st={};let pick=null;
+const KEY="review-"+PAGE.id;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){pick=ALL.some(o=>o.id===s.pick)?s.pick:null;$("#note").value=typeof s.note==="string"?s.note:""}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({pick,note:$("#note").value}))}catch(e){}};
+
+$("#q").innerHTML=PAGE.question;document.title=$("#q").textContent;
+$("#lede").innerHTML=PAGE.lede;
+$("#lean").innerHTML=`<p>${PAGE.lean}</p>${PAGE.runnerUp?`<p style="margin:0">${PAGE.runnerUp}</p>`:""}`;
+
+const src=(o,v,t)=>o.src.replace("{view}",v).replace("{take}",t.suffix);
+const pct=x=>(x/TIMELINE.span*100).toFixed(2)+"%";
+const tl=t=>!TIMELINE||!t.rows?"":`<div class="tl" aria-label="Timeline in seconds">${t.rows.map(([n,a,b,c])=>`<div class="row"><span>${esc(n)}</span><div class="track"><div class="bar${c?" "+c:""}" style="left:${pct(a)};width:${pct(b-a)}"></div>${TIMELINE.limit!=null?`<i class="lim" style="left:${pct(TIMELINE.limit)}"></i>`:""}</div></div>`).join("")}<div class="scale"><span></span><div class="ticks">${Array.from({length:Math.floor(TIMELINE.span)+1},(_,x)=>`<span${x===TIMELINE.limit?' class="on"':""}>${x}${x===0?" s":""}</span>`).join("")}</div></div></div>
+<p class="small">Done by ${t.done} s${TIMELINE.limit!=null&&t.done>TIMELINE.limit?`, past the ${TIMELINE.limit} s limit (see Limits)`:""}.${TIMELINE.accentLabel?" "+esc(TIMELINE.accentLabel)+";":""} ${esc(TIMELINE.limitLabel)}.</p>`;
+const media=(o,v,t)=>o.kind==="video"
+  ?`<video data-m="${o.id}" src="${src(o,v,t)}" muted playsinline loop controls ${rm?"":"autoplay"} preload="metadata"></video>`
+  :`<img data-m="${o.id}" src="${src(o,v,t)}" alt="${esc(o.name)}, ${v.replace("-",", ")} view.">`;
+
+$("#opts").innerHTML=ROUNDS.map(r=>`${r.title?`<section class="band round"><div class="wrap"><h2>${esc(r.title)}</h2>${r.note?`<p class="small">${r.note}</p>`:""}</div></section>`:""}${r.options.map(o=>{st[o.id]={v:VIEWS[0][0],t:0};const t=o.takes[0];return `
+<section class="band opt" id="opt-${o.id}" aria-labelledby="${o.id}-h"><div class="wrap">
+ <div>
+  <div class="stage" data-stage="${o.id}">${media(o,VIEWS[0][0],t)}</div>
+  <div class="views" role="group" aria-label="${esc(o.name)}: view">${VIEWS.map(([k,l],i)=>`<button type="button" data-o="${o.id}" data-view="${k}" aria-pressed="${i===0}">${esc(l)}</button>`).join("")}</div>
+  ${o.takes.length>1?`<div class="views" role="group" aria-label="${esc(o.name)}: take">${o.takes.map((x,i)=>`<button type="button" data-o="${o.id}" data-take="${i}" aria-pressed="${i===0}">${esc(x.label)}</button>`).join("")}</div>`:""}
+ </div>
+ <div class="side">
+  ${o.tag?`<span class="tag">${esc(o.tag)}</span>`:""}
+  <h2 id="${o.id}-h">${esc(o.name)}</h2>
+  <p>${o.line}</p>
+  <div data-tl="${o.id}">${tl(t)}</div>
+  ${o.end?`<figure><img src="${o.end.src}" alt="${esc(o.name)}: ${esc(o.end.caption)}" loading="lazy"><figcaption>${esc(o.end.caption)}</figcaption></figure>`:""}
+  <div class="views"><button type="button" class="pick" data-pick="${o.id}" aria-pressed="${pick===o.id}">Pick this</button></div>
+ </div>
+</div></section>`}).join("")}`).join("");
+
+if(FACTS&&FACTS.rows.length){$("#facts-band").hidden=false;$("#facts-h").textContent=FACTS.title;
+ $("#facts").innerHTML=`<thead><tr>${FACTS.head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${FACTS.rows.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${esc(FACTS.head[i]||"")}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+ $("#facts-note").innerHTML=FACTS.note||""}
+$("#asks").innerHTML=ASKS.map(a=>`<li>${a}</li>`).join("");
+if(LIMITS.length){$("#limits-col").hidden=false;$("#limits").innerHTML=LIMITS.map(l=>`<li><b>${esc(l.text)}</b><br><span class="small">From ${esc(l.source)}; ${esc(l.setBy)}. Leaves room for: ${esc(l.leaves)}.</span></li>`).join("")}
+if(SOURCES.length){$("#src-band").hidden=false;$("#refs").innerHTML=SOURCES.map(([t,u,w,l])=>`<li><a href="${esc(u)}">${esc(t)}</a> (${esc(w)})<span>${esc(l)}</span></li>`).join("")}
+
+const showPick=()=>{const o=ALL.find(x=>x.id===pick);$("#picked").textContent=o?`You picked ${o.name}${o.takes.length>1?`, ${o.takes[st[o.id].t].label}`:""}.`:"Press \"Pick this\" under an option, add anything you want changed, then copy and paste it back to your assistant. Your pick stays in this browser.";
+ document.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pick===pick)))};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.pick){pick=pick===b.dataset.pick?null:b.dataset.pick;save();showPick();return}
+  if(b.id==="copy"){copy();return}
+  const id=b.dataset.o;if(!id)return;const o=ALL.find(x=>x.id===id),s=st[id];
+  if(b.dataset.view)s.v=b.dataset.view;
+  if(b.dataset.take!==undefined){s.t=+b.dataset.take;$(`[data-tl="${id}"]`).innerHTML=tl(o.takes[s.t])}
+  const grp=b.dataset.view?"view":"take";
+  document.querySelectorAll(`button[data-o="${id}"][data-${grp}]`).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  const stg=$(`[data-stage="${id}"]`);stg.classList.toggle("tall",s.v==="phone");
+  stg.innerHTML=media(o,s.v,o.takes[s.t]);
+  showPick();
+});
+$("#note").addEventListener("input",save);
+function copy(){
+  const o=ALL.find(x=>x.id===pick),n=$("#note").value.trim();
+  const t=[PAGE.id,`Question: ${$("#q").textContent}`,`Pick: ${o?o.name+(o.takes.length>1?` (${o.takes[st[o.id].t].label})`:""):"none yet"}`,...(n?[`Notes: ${n}`]:[])].join("\n");
+  const fb=$("#fb"),fail=()=>{fb.hidden=false;fb.value=t;fb.focus();fb.select();$("#msg").textContent="Copying was blocked here: your picks are below, selected, to copy by hand."};
+  try{navigator.clipboard.writeText(t).then(()=>{fb.hidden=true;$("#msg").textContent="Copied. Paste it back to your assistant."},fail)}catch(err){fail()}
+}
+showPick();
+}
+</script>
+</body>
+</html>

@@ -62,6 +62,21 @@
       "name": "verify-setup",
       "source": "./plugins/verify-setup",
       "description": "Writes a repo's own pr-checks skill (how to check a change there end to end) from the repo's real commands, running each one before writing it down."
+    },
+    {
+      "name": "word-test",
+      "source": "./plugins/word-test",
+      "description": "Tests what a word, name, label or rule makes a Claude session assume: asks fresh sessions in safe mode (none of your files loaded) one question per candidate, scores the answers against what you wanted, and recommends a name or says the fault lies elsewhere."
+    },
+    {
+      "name": "decision-review",
+      "source": "./plugins/decision-review",
+      "description": "Questions every decision in force in one of your projects or topics in one pass: a cheap subagent lists each with the reason written down for it, the session recommends Keep, Change, Drop or Ask against the topic's newest direction, a page lets you rule by exception, and parallel sessions correct every record your rulings touch."
+    },
+    {
+      "name": "design-flow",
+      "source": "./plugins/design-flow",
+      "description": "Brings you a design choice the way you decide by eye: 2 or 3 real directions with a lean on a review page (side by side, desktop, dark and a real phone view, a timing chart for motion, each limit with its source), takes your comments and small asks as new takes beside the originals, then builds your pick and opens the PR for your merge. Words are shown in the places they will live."
     }
   ]
 }
