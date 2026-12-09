@@ -1,0 +1,22 @@
+{
+  "about": "Starting points for dark palettes, as tt.py spec 'colors'. Each one uses the shared muted accents plus its own background, text, bold (Claude Code's headings), cursor, selection and the two greys. All body text is above 11:1 against its background and the dim grey above 4:1.",
+  "accents": {
+    "red": "#E27D7D", "green": "#98C98A", "yellow": "#E3BC72", "blue": "#7FA3E0",
+    "magenta": "#B99BDB", "cyan": "#79C2BB", "white": "#D9D1C3",
+    "bright_red": "#F09A92", "bright_green": "#B3DCA1", "bright_yellow": "#F2D492",
+    "bright_blue": "#9DBDF0", "bright_magenta": "#D0B5EC", "bright_cyan": "#98D8D1", "bright_white": "#F5EFE4"
+  },
+  "palettes": {
+    "Dusk":       {"note": "soft slate-navy, gold headings",            "background": "#1F2138", "text": "#E6DED0", "bold": "#EDC27D", "cursor": "#E8B85C", "selection": "#3B3F63", "black": "#2A2D45", "bright_black": "#7B7F9A"},
+    "Indigo":     {"note": "rich indigo, cream text, bright gold",      "background": "#1E1C42", "text": "#F0DEC6", "bold": "#F2C66D", "cursor": "#F2C66D", "selection": "#3D3A6E", "black": "#2B2852", "bright_black": "#8580B0"},
+    "Plum":       {"note": "deep aubergine, rose headings",             "background": "#261C2E", "text": "#EADDD7", "bold": "#EBA7A0", "cursor": "#EBA7A0", "selection": "#46344F", "black": "#33273B", "bright_black": "#8D7C96"},
+    "Nightwater": {"note": "dark blue-teal, amber headings",            "background": "#132630", "text": "#DDE5DF", "bold": "#E8B86A", "cursor": "#E8B86A", "selection": "#24434F", "black": "#1C333E", "bright_black": "#6F8B95"},
+    "Tidepool":   {"note": "Nightwater with seafoam headings",          "background": "#132630", "text": "#DDE5DF", "bold": "#8ED6C4", "cursor": "#8ED6C4", "selection": "#24434F", "black": "#1C333E", "bright_black": "#6F8B95"},
+    "Deep Sea":   {"note": "bluer and darker than Nightwater",          "background": "#0F1F2E", "text": "#DAE3E8", "bold": "#E8B86A", "cursor": "#E8B86A", "selection": "#20384C", "black": "#17293A", "bright_black": "#6F869A"},
+    "Lagoon":     {"note": "greener than Nightwater, true teal",        "background": "#10292A", "text": "#DCE7E1", "bold": "#E8BE6C", "cursor": "#E8BE6C", "selection": "#224543", "black": "#183535", "bright_black": "#71948F"},
+    "Abyss":      {"note": "near-black teal, sharpest text",            "background": "#0B1A20", "text": "#D5E0DB", "bold": "#E6B263", "cursor": "#E6B263", "selection": "#1C3540", "black": "#13262E", "bright_black": "#66828C"},
+    "Harbor":     {"note": "lighter, foggy teal, softest contrast",     "background": "#1C3039", "text": "#E4E8E3", "bold": "#EDC07A", "cursor": "#EDC07A", "selection": "#2F4D59", "black": "#263C46", "bright_black": "#86A0A8"},
+    "Forest":     {"note": "deep green, sage-lime headings",            "background": "#17241E", "text": "#E4E0CF", "bold": "#C3DA8C", "cursor": "#C3DA8C", "selection": "#2B4236", "black": "#20312A", "bright_black": "#74897D"},
+    "Ember":      {"note": "warm charcoal-brown, orange headings",      "background": "#221B19", "text": "#EBDDCB", "bold": "#F0A868", "cursor": "#F0A868", "selection": "#45342C", "black": "#2E2522", "bright_black": "#8E7D72"}
+  }
+}
