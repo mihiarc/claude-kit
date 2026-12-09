@@ -86,7 +86,9 @@ nothing. A task with no repo follows "A task with no repo" below.
    since worktree branches often have no upstream; a missing `origin/<branch>` fails the check).
    If any check fails, report what's left instead of stopping the session or deleting anything.
 2. **Stop it**: `claude stop <id>`. An interactive session has no id; ask the user to exit it.
-3. **Once its work is merged or dropped, tidy up**: delete its worktree (`claude rm <id>` when
+3. **Once its work is merged or dropped, tidy up.** When the task is the last of a project that
+   ends, write the project's closing record first (SKILL.md, When a project ends), because its
+   record goes with the worktree. Then delete its worktree (`claude rm <id>` when
    the session created it, otherwise `git worktree remove <path>`), then its local branch if it
    remains (`git branch -D <branch>`, safe once step 1 passed), then its remote branch
    (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`; skip it when GitHub already
@@ -105,7 +107,8 @@ the user's own work.
    (the document, the draft in the user's mail, the filed form), or when the user dropped it. If it is
    only handed on or pausing, stop the session and keep its record.
 2. **Stop it**: `claude stop <id>`. An interactive session has no id; ask the user to exit it.
-3. **Once its work is done or dropped, clear its record**: remove the `## Progress` section from
+3. **Once its work is done or dropped, clear its record.** When the task is the last of a project
+   that ends, write the project's closing record first (SKILL.md, When a project ends). Then remove the `## Progress` section from
    the task folder's `CLAUDE.local.md` and leave the rest of that file as it is (if the file has
    more than one `## Progress` section, report it and clear nothing), so the next
    session started there doesn't resume a finished task. That one section is the only thing

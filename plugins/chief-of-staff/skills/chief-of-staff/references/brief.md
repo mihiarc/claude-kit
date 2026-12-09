@@ -71,7 +71,8 @@ A session gets a line only when it finished, failed, or waits on the user.
    decisions, each with its citation. Then what the pass moved to Someday and what it proposes to
    drop, one line each with its reason, and each task waiting for a topic, asked as "which topic,
    or drop it?".
-2. Each past-due deadline: "done, moved or still owed?"
+2. Each past-due deadline: "done, moved or still owed?", and each project past its end: "closed,
+   or a new end?"
 3. When more than one topic moved: **which topic?**, as AskUserQuestion with `multiSelect: true`,
    one option per topic that moved (four to a question; a second question in the same call takes
    the rest), each described in one line by what changed and its nearest date within 7 days.

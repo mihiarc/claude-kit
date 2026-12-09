@@ -284,6 +284,12 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
     if late:
         out.append("\n## Past due (ask the user of each: done, moved or still owed? Never name it as due)")
         out += [f"- {day(i['date'])} · {p['name']}: {clip(i['text'], 90)} ({span(i)})" for p, i in late]
+    ended = [(p, i) for p, i in items(topics, "Outcome") if i["date"] and i["date"] < today]
+    if ended:
+        out.append("\n## Projects past their end (ask the user of each: closed, or a new end? A closed one "
+                   "gets its closing record: SKILL.md, When a project ends)")
+        out += [f"- {day(i['date'])} · {p['name']}" + (f" · {i['project']}" if i["project"] else "")
+                + f": {clip(i['text'], 90)} ({span(i)})" for p, i in ended]
     after = {}
     for p, i in dues:
         if i["date"] and i["date"] > end and p["name"] not in after:
