@@ -1,6 +1,8 @@
 ---
 name: verify-setup
 description: Write or refresh a repo's own `pr-checks` skill (`.claude/skills/pr-checks/SKILL.md`), which says how to check a change in that repo end to end, from the repo's real commands. Use when a repo has no pr-checks skill (the user's CLAUDE.md "Verification" requires one before the first PR), when it is stale or fails, when a repo still has an older `.claude/skills/verify/` skill, or when the user says "set up verification", "add a pr-checks skill", "how do we verify changes here". Not for running a verification (use the repo's own `pr-checks` skill) or for adding CI (its own task).
+metadata:
+  version: "1.0.0"
 ---
 
 # verify-setup

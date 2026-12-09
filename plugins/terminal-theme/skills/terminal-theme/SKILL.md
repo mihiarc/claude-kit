@@ -1,6 +1,8 @@
 ---
 name: terminal-theme
 description: Customize how macOS Terminal.app looks and behaves for Claude Code by comparing options side by side. Opens rounds of up to six live Terminal windows, one setting changing per round (colour palette, font, letter height and size, weight, line spacing, cursor, translucency), then applies the user's pick to their profile and open sessions. Also matches Claude Code itself to the terminal (a custom /theme, bell notifications, clean window titles, Option-key trade-offs). Use whenever someone wants to change, fix or try out their Mac terminal's theme, colours, font, font size, spacing, cursor or transparency; says headings or text in Claude Code look wrong (all red, too faint, too tall, hard to read); wants Claude Code's colours to match the terminal; or asks to try fonts or palettes. Not for iTerm2, Ghostty or other terminals, the Claude Code status line (statusline-setup) or key remapping alone (keybindings-help).
+metadata:
+  version: "1.0.0"
 ---
 
 # Terminal theme

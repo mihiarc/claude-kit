@@ -301,6 +301,13 @@ def plugin_rows(h: Path) -> list:
     return out
 
 
+def kit_version(kit: str):
+    """The kit's own version, from the `version` of the checkout's marketplace manifest, or None."""
+    m = load(Path(kit) / ".claude-plugin" / "marketplace.json")
+    v = m.get("version") if isinstance(m, dict) else None
+    return v if isinstance(v, str) and VERSION_RE.match(v) else None
+
+
 def kit_rows(rec: dict, latest: dict) -> list:
     if not rec:
         return []
@@ -309,6 +316,8 @@ def kit_rows(rec: dict, latest: dict) -> list:
         return [row("kit", "claude-kit", "unknown", detail=f"the kit folder {tilde(kit)} named at install is gone")]
     head = git(kit, "rev-parse", "HEAD")
     out = []
+    kv = kit_version(kit)
+    ver = f" (kit version {kv})" if kv else ""
     reinstall = f"{tilde(kit)}/install.sh" + (f" --profile {tilde(rec['profile'])}" if rec.get("profile") else "")
     if rec.get("unstamped"):
         out.append(row("kit", "claude-kit", "unknown", None, head,
@@ -324,11 +333,11 @@ def kit_rows(rec: dict, latest: dict) -> list:
         else:
             where = f"at a different commit, {short(head)}"
         out.append(row("kit", "claude-kit", "behind", rec["commit"], head,
-                       f"settings built from {short(rec['commit'])}; the kit checkout is {where}", reinstall))
+                       f"settings built from {short(rec['commit'])}; the kit checkout is {where}{ver}", reinstall))
     else:
         dirty = " (from uncommitted changes)" if rec.get("dirty") else ""
         out.append(row("kit", "claude-kit", "ok", rec.get("commit"), head,
-                       f"settings built from the checkout's commit, {short(head)}{dirty}"))
+                       f"settings built from the checkout's commit, {short(head)}{dirty}{ver}"))
     origin = (latest or {}).get("kit_origin")
     if head and origin and origin != head:
         if git(kit, "merge-base", "--is-ancestor", origin, head) is None:

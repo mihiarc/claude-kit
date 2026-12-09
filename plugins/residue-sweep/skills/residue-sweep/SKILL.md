@@ -12,7 +12,7 @@ description: >-
   code simplification (/simplify).
 metadata:
   author: mihiarc
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # residue-sweep

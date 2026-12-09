@@ -1,6 +1,6 @@
 {
   "name": "word-test",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Tests what a word, name, label or rule makes a Claude session assume: asks fresh sessions in safe mode (none of your files loaded) one question per candidate, scores the answers against what you wanted, and recommends a name or says the fault lies elsewhere.",
   "author": {
     "name": "Chris Mihiar",

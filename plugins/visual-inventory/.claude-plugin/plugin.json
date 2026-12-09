@@ -1,6 +1,6 @@
 {
   "name": "visual-inventory",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Report pages read at a glance: an items × checks grid on a fixed five-status scale, findings by kind, the top five and per-item detail, rendered from one JSON file into one self-contained HTML page.",
   "author": {
     "name": "Chris Mihiar",

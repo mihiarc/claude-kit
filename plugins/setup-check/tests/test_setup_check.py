@@ -157,6 +157,9 @@ class EndToEnd(unittest.TestCase):
         rows = self.rows(snap)
         self.assertEqual(rows["cli"]["state"], "ok")
         self.assertEqual(rows["kit"]["state"], "ok")
+        kit_version = json.loads((self.kit / ".claude-plugin" / "marketplace.json").read_text())["version"]
+        self.assertRegex(kit_version, r"^\d+\.\d+\.\d+$")
+        self.assertIn(f"(kit version {kit_version})", rows["kit"]["detail"])
         self.assertEqual(snap["drift"], [])
         self.assertEqual(snap["drift_notes"], [])
         self.assertEqual(self.hook()[0], "")
