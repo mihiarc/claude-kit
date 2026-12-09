@@ -12,7 +12,7 @@ Everything runs through `scripts/tt.py` (paths here are relative to this skill's
 ## Ground rules
 
 - **Never type into a busy tab.** Windows running Claude Code (or anything else) are busy. Text sent there lands in that program; in Claude Code it becomes unsent paste in someone's input box. `tt.py` only runs samples in idle new windows it found by id. Don't hand-roll AppleScript that uses `front window` or `do script` without the same checks.
-- **Leave the user's original profile alone.** Build new profiles from a copy, so going back is always one click.
+- **Leave the user's original profile alone.** Build new profiles from a copy, under a new name, so going back is always one click. `promote` refuses to replace an existing profile unless given `--replace`; use that flag only for a profile this session made.
 - **Clean up every round.** Close the comparison windows and delete their profiles once the user picks, so their profile list stays short.
 - **Say what you couldn't verify.** Screenshots usually fail (no Screen Recording permission). Check results with `tt.py windows`, and tell the user what they need to look at themselves.
 - **Ask before trade-offs.** Option as Meta costs special characters; translucency costs contrast; installing fonts changes the system. Offer, explain, then act on their word.
@@ -71,11 +71,13 @@ Carry the pick forward as the next round's base (build it into `base.terminal`, 
 Name the profile after the user's pick (a palette name such as "Tidepool" reads better than "Custom"). Then:
 
 ```bash
-python3 scripts/tt.py build base.terminal final.json -o Tidepool.terminal
+python3 scripts/tt.py build base.terminal final.json -o Tidepool.terminal   # final.json sets "name": "Tidepool"
 python3 scripts/tt.py promote Tidepool.terminal --default
 ```
 
-`promote` imports the file under its name (replacing an older version of the same name), makes it the default and startup profile with `--default`, and switches every open tab that used it, routing through another profile so the new font takes. Applying a profile to a window running Claude Code only changes how it looks; nothing is typed. Confirm with `tt.py windows` that the sessions show the new profile and font. Each later tweak (size, spacing, cursor, alpha) is the same: change the spec, `build`, `promote`.
+`promote` imports the file under the name inside it, makes it the default and startup profile with `--default`, and switches every open tab that uses it, routing through another profile so the new font takes. Applying a profile to a window running Claude Code only changes how it looks; nothing is typed. Confirm with `tt.py windows` that the sessions show the new profile and font.
+
+Each later tweak (size, spacing, cursor, alpha) builds from `Tidepool.terminal`, keeps the name, and adds `--replace`: `promote Tidepool.terminal --replace`. If a tab can't be switched, `promote` keeps the old version and says so, rather than deleting a profile a session still uses. If the import fails, it puts the old name back.
 
 If the user tried a comparison profile on a live window via ⌘I, `cleanup` keeps that profile and says so; switch the window to the final profile first.
 

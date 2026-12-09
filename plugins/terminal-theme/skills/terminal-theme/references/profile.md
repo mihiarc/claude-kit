@@ -35,7 +35,7 @@ A variants file wraps several specs:
  "variants": [{"label": "15 pt (now)", "size": 15}, {"label": "14.5 pt", "size": 14.5}]}
 ```
 
-Each profile is named prefix + label. Keep the prefix unique to the round; `cleanup --prefix` uses it.
+Each profile is named prefix + label. The prefix is required and must be unique to the round (three characters or more, such as `Font · `), because `cleanup --prefix` deletes every profile that starts with it. `cleanup` also refuses a prefix that matches Terminal's own profiles.
 
 ## Underlying keys
 
@@ -60,11 +60,13 @@ Terminal's AppleScript can set a profile's basic colours, font name and size, an
 
 ## Quirks that cost time
 
+- **Built-in profiles store colours differently.** Basic stores none (Terminal draws its defaults, which follow the Light or Dark appearance); Pro stores greys. `contrast` and translucency fall back to the appearance's black or white and mark it; ANSI colours a profile doesn't store are listed as Terminal's defaults without a ratio.
 - **Bold colour drives Claude Code's headings.** Claude Code writes headings and bold lead-ins as plain bold, so Terminal's bold-text colour colours them all. A profile whose bold colour is red makes every heading look like an error.
 - **No screenshots.** `screencapture` fails without Screen Recording permission. Verify through `tt.py windows` (profile, font, grid size) and say what couldn't be checked by eye.
 - **`font size` from AppleScript is a whole number.** A 14.5 pt tab reports 14. `tt.py windows` also prints the size stored in the profile.
 - **Cells are whole pixels.** On a 1× display Terminal rounds each character's width to whole pixels, so several nearby sizes (here 14–15 pt) fit the same columns and differ only in letter height, and a small letter-spacing step can jump to the next pixel (77 → 68 columns). Read the grid size in the output to see it.
-- **Switching a tab straight to a re-imported profile can keep the old font.** `promote` switches through another profile (`--bounce`, default Basic) and back.
+- **Switching a tab straight to a re-imported profile can keep the old font.** `promote` switches through another profile (`--bounce`, default Basic, or any other if Basic is gone) and back.
+- **Terminal names an imported profile after its file**, not after the name stored inside. `promote` copies the file to `<name>.terminal` first, and `variants` names files after their profiles.
 - **Renamed profiles keep their old name on open tabs.** After renaming, tabs may still report the original name; `promote` treats both names as the old profile.
 - **Comparison windows open where the screen is.** `grid` fills the display you name (`--screen`, 0 = the one with the menu bar). If the user's sessions live on another display with different scaling, suggest dragging one window there to judge.
 - **AppleScript traps.** Variables are case-insensitive (`W` and `w` are one variable); `before` and similar words are reserved; iterating `every window` while closing windows skips some (iterate a list of ids); `repeat with i in (id of every window)` inside a `tell` fails (copy the list first); `front window` after `open` may still be an old window (find the new one by id). The bundled scripts already handle these.

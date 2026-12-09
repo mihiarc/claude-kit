@@ -122,6 +122,89 @@ class Variants(unittest.TestCase):
             self.assertEqual(Path(m["profiles"][1]["file"]).name, "Size · 14.5-a.terminal")
 
 
+def archived(obj):
+    return plistlib.dumps({"$objects": ["$null", obj]})
+
+
+class StoredColours(unittest.TestCase):
+    """Terminal's own profiles store greys (Pro) and no colours at all (Basic)."""
+
+    def test_nswhite_with_and_without_alpha(self):
+        self.assertEqual(tt.read_color(archived({"NSWhite": b"0 0.85\x00", "NSColorSpace": 3})), (0.0, 0.0, 0.0, 0.85))
+        self.assertEqual(tt.read_color(archived({"NSWhite": b"0.5\x00", "NSColorSpace": 3})), (0.5, 0.5, 0.5, 1.0))
+
+    def test_rgb_with_alpha_and_grey_components(self):
+        self.assertEqual(tt.read_color(archived({"NSRGB": b"0.2 0.1 0.1 0.65\x00"})), (0.2, 0.1, 0.1, 0.65))
+        self.assertEqual(tt.read_color(archived({"NSComponents": b"0.3 0.9"})), (0.3, 0.3, 0.3, 0.9))
+
+    def test_named_colour_is_refused(self):
+        with self.assertRaises(ValueError):
+            tt.read_color(archived({"NSCatalogName": "System", "NSColorName": "textColor"}))
+
+    def test_missing_colours_fall_back_by_appearance(self):
+        self.assertEqual(tt.profile_color({}, "BackgroundColor", dark=True), ((0.0, 0.0, 0.0, 1.0), False))
+        self.assertEqual(tt.profile_color({}, "TextColor", dark=False), ((0.0, 0.0, 0.0, 1.0), False))
+        self.assertEqual(tt.profile_color({}, "ANSIRedColor", dark=False), (None, False))
+
+    def test_translucency_on_a_profile_without_colours_keeps_its_background(self):
+        p = tt.apply_spec({"name": "Basic"}, {"background_alpha": 0.9}, archive=fake_archive, dark=False)
+        self.assertEqual(tt.to_hex(tt.read_color(p["BackgroundColor"])), "#FFFFFF")
+
+
+class Guards(unittest.TestCase):
+    """Nothing that deletes or replaces profiles runs on a vague target."""
+
+    def setUp(self):
+        self._osa, self._existing = tt.osa, tt.existing_profiles
+        self.calls = []
+        tt.osa = lambda script, *args, **kw: self.calls.append(args) or ""
+
+    def tearDown(self):
+        tt.osa, tt.existing_profiles = self._osa, self._existing
+
+    def test_cleanup_refuses_empty_or_short_prefix(self):
+        tt.existing_profiles = lambda: ["Basic", "Size · a"]
+        for bad in ["", "  ", "Sz"]:
+            with self.assertRaises(SystemExit):
+                tt.main(["cleanup", "--prefix", bad])
+        self.assertEqual(self.calls, [])
+
+    def test_cleanup_refuses_prefix_matching_built_in_profiles(self):
+        tt.existing_profiles = lambda: ["Basic", "Size · a"]
+        with self.assertRaises(SystemExit):
+            tt.main(["cleanup", "--prefix", "Bas"])
+        self.assertEqual(self.calls, [])
+
+    def test_variants_need_a_prefix(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            tt.save_profile(ApplySpec.base, d / "base.terminal")
+            (d / "v.json").write_text(json.dumps({"variants": [{"label": "a"}]}))
+            with self.assertRaises(SystemExit):
+                tt.main(["variants", str(d / "base.terminal"), str(d / "v.json"), "-d", str(d / "out")])
+
+    def promote(self, existing, *flags, name="My Profile"):
+        tt.existing_profiles = lambda: existing
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x.terminal"
+            tt.save_profile(dict(ApplySpec.base, name=name), f)
+            tt.main(["promote", str(f), *flags])
+
+    def test_promote_will_not_replace_an_existing_profile_by_default(self):
+        with self.assertRaises(SystemExit):
+            self.promote(["Basic", "My Profile"])
+        self.assertEqual(self.calls, [])
+
+    def test_promote_replaces_only_with_the_flag(self):
+        self.promote(["Basic", "My Profile"], "--replace")
+        self.assertEqual(self.calls[0][1:], ("My Profile", "0", "Basic"))
+
+    def test_promote_bounces_through_another_profile_when_basic_is_missing(self):
+        self.promote(["Pro", "Ocean"], name="Tidepool")
+        self.assertEqual(self.calls[0][3], "Pro")
+        self.assertTrue(self.calls[0][0].endswith("/Tidepool.terminal"))
+
+
 class Grid(unittest.TestCase):
     def test_bounds_fill_primary_below_menu_bar(self):
         screen = {"vx": 0, "vy": 0, "vw": 1920, "vh": 1055}

@@ -8,7 +8,8 @@ Subcommands:
   variants BASE VARIANTS -d DIR  build one profile per variant and a manifest.json
   contrast FILE                contrast of each colour against the background
   grid MANIFEST                open the variants side by side, each showing a sample
-  promote FILE                 make a profile live: import, apply to open tabs, default
+  promote FILE                 make a profile live: import, apply to open tabs, default;
+                               --replace to update a profile of the same name
   cleanup --prefix P           close idle comparison windows and delete their profiles
   fonts QUERY                  PostScript names of installed font files matching QUERY
 
@@ -100,17 +101,56 @@ def read_font(data):
     return objs[root["NSName"].data], float(root["NSSize"])
 
 
+def _floats(raw):
+    return [float(x) for x in raw.decode().strip("\x00").split()]
+
+
 def read_color(data):
-    """(r, g, b, a) from an archived NSColor: sRGB components when present, else device RGB."""
-    for o in plistlib.loads(data)["$objects"]:
-        if isinstance(o, dict) and "NSComponents" in o:
-            vals = [float(x) for x in o["NSComponents"].decode().strip("\x00").split()]
-            return tuple(vals) if len(vals) == 4 else (*vals[:3], 1.0)
-    for o in plistlib.loads(data)["$objects"]:
-        if isinstance(o, dict) and "NSRGB" in o:
-            vals = [float(x) for x in o["NSRGB"].decode().strip("\x00").split()]
-            return (*vals[:3], vals[3] if len(vals) > 3 else 1.0)
-    raise ValueError("no colour components in archive")
+    """(r, g, b, a) from an archived NSColor: sRGB components, RGB (NSRGB) or a grey
+    (NSWhite, or components holding white and alpha), as Terminal's own profiles store them."""
+    objs = [o for o in plistlib.loads(data)["$objects"] if isinstance(o, dict)]
+    for o in objs:
+        if "NSComponents" in o:
+            v = _floats(o["NSComponents"])
+            if len(v) >= 3:
+                return (*v[:3], v[3] if len(v) > 3 else 1.0)
+            if v:
+                return (v[0], v[0], v[0], v[1] if len(v) > 1 else 1.0)
+    for o in objs:
+        if "NSRGB" in o:
+            v = _floats(o["NSRGB"])
+            return (*v[:3], v[3] if len(v) > 3 else 1.0)
+        if "NSWhite" in o:
+            v = _floats(o["NSWhite"])
+            return (v[0], v[0], v[0], v[1] if len(v) > 1 else 1.0)
+    raise ValueError("colour is neither RGB nor grey (a named or pattern colour)")
+
+
+def dark_mode():
+    r = subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, text=True)
+    return r.stdout.strip() == "Dark"
+
+
+def default_color(key, dark):
+    """What Terminal shows for a colour a profile doesn't store (the built-in Basic profile
+    stores none and follows the Light or Dark appearance). Approximate; ANSI colours have no
+    fallback here."""
+    fg, bg = ("#FFFFFF", "#000000") if dark else ("#000000", "#FFFFFF")
+    if key == "BackgroundColor":
+        return parse_hex(bg)
+    if key in ("TextColor", "TextBoldColor", "CursorColor"):
+        return parse_hex(fg)
+    return None
+
+
+def profile_color(p, key, dark=None):
+    """(rgba or None, stored) for one of a profile's colours, falling back to Terminal's default."""
+    if key in p:
+        try:
+            return read_color(p[key]), True
+        except ValueError:
+            pass
+    return default_color(key, dark_mode() if dark is None else dark), False
 
 
 def archive_colors(colors):
@@ -143,7 +183,7 @@ def merge_spec(common, variant):
     return out
 
 
-def apply_spec(profile, spec, archive=archive_colors):
+def apply_spec(profile, spec, archive=archive_colors, dark=None):
     """Return a new profile dict with the spec's changes. See references/profile.md."""
     p = dict(profile)
     p.setdefault("type", "Window Settings")
@@ -153,7 +193,7 @@ def apply_spec(profile, spec, archive=archive_colors):
 
     colors = {COLOR_KEYS.get(k, k): parse_hex(v) for k, v in spec.get("colors", {}).items() if k != "note"}
     if "background_alpha" in spec:
-        bg = colors.get("BackgroundColor") or (read_color(p["BackgroundColor"]) if "BackgroundColor" in p else (0, 0, 0, 1))
+        bg = colors.get("BackgroundColor") or profile_color(p, "BackgroundColor", dark)[0]
         colors["BackgroundColor"] = (*bg[:3], float(spec["background_alpha"]))
     if colors:
         p.update(archive({k: list(v) for k, v in colors.items()}))
@@ -258,7 +298,7 @@ GRID_AS = r'''on run argv
         set tb to selected tab of window id newId
         if (name of current settings of tb) is prof and (busy of tb) is false then
           set bounds of window id newId to {bx1, by1, bx2, by2}
-          if samplePath is not "" then do script (quoted form of samplePath & " " & quoted form of theLabel) in tb
+          if samplePath is not "" then do script ("/bin/bash " & quoted form of samplePath & " " & quoted form of theLabel) in tb
           delay 0.3
           set out to out & newId & "|" & prof & "|" & (number of columns of tb) & "x" & (number of rows of tb) & linefeed
         else
@@ -306,33 +346,58 @@ PROMOTE_AS = r'''on run argv
     delay 0.25
   end repeat
   tell application "Terminal"
-    if setNames does not contain pname then return "error|imported profile not found: " & pname
+    if setNames does not contain pname then
+      if hadOld then set name of settings set oldName to pname
+      return "error|imported profile not found, nothing changed: " & pname
+    end if
     if newId is not missing value then
       if (busy of selected tab of window id newId) is false then close window id newId
     end if
     set newSet to settings set pname
     if makeDefault or wasDefault then set default settings to newSet
     if makeDefault or wasStartup then set startup settings to newSet
+    set failures to 0
     set allIds to id of every window
     repeat with k from 1 to count allIds
       set wid to item k of allIds
       if wid is not missing value then
+        set w to missing value
         try
           set w to window id wid
-          repeat with t in (every tab of w)
-            set tn to name of current settings of t
+        end try
+        if w is not missing value then
+          set tabList to {}
+          try
+            set tabList to every tab of w
+          end try
+          repeat with t in tabList
+            set tn to ""
+            try
+              set tn to name of current settings of t
+            end try
             if tn is pname or tn is oldName then
-              -- switching straight to a re-imported profile can leave the old font: go via another
-              set current settings of t to settings set bounceName
-              delay 0.3
-              set current settings of t to newSet
-              set out to out & "applied|" & wid & "|" & (name of w) & linefeed
+              try
+                -- switching straight to a re-imported profile can leave the old font: go via another
+                set current settings of t to settings set bounceName
+                delay 0.3
+                set current settings of t to newSet
+                set out to out & "applied|" & wid & "|" & (name of w) & linefeed
+              on error e
+                set failures to failures + 1
+                set out to out & "failed|" & wid & "|" & e & linefeed
+              end try
             end if
           end repeat
-        end try
+        end if
       end if
     end repeat
-    if hadOld then delete settings set oldName
+    if hadOld then
+      if failures is 0 then
+        delete settings set oldName
+      else
+        set out to out & "kept|" & oldName & "|" & failures & " tab(s) did not switch; switch them, then delete it" & linefeed
+      end if
+    end if
     set out to out & "default|" & (name of default settings) & linefeed
   end tell
   return out
@@ -461,6 +526,7 @@ def cmd_variants(a):
     out_dir = Path(a.dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     prefix = data.get("prefix", "")
+    check_prefix(prefix)
     manifest = []
     for v in data["variants"]:
         v = dict(v)
@@ -476,13 +542,20 @@ def cmd_variants(a):
 
 def cmd_contrast(a):
     p = load_profile(a.file)
-    bg = read_color(p["BackgroundColor"])
-    print(f"background {to_hex(bg)}  alpha {bg[3]:.2f}")
-    for key in sorted(k for k in p if k.endswith("Color") and k not in ("BackgroundColor", "SelectionColor", "ANSIBlackColor")):
-        c = read_color(p[key])
+    dark = dark_mode()
+    bg, stored = profile_color(p, "BackgroundColor", dark)
+    default_note = "  (not stored: Terminal's default, approximate)"
+    print(f"background {to_hex(bg)}  alpha {bg[3]:.2f}{'' if stored else default_note}")
+    for key in COLOR_KEYS.values():
+        if key in ("BackgroundColor", "SelectionColor", "ANSIBlackColor"):
+            continue
+        c, stored = profile_color(p, key, dark)
+        if c is None:
+            print(f"{key:24s} not stored (Terminal's default)")
+            continue
         r = contrast(c, bg)
         flag = "" if r >= 4.5 else ("  dim (fine for hints)" if r >= 3 else "  LOW")
-        print(f"{key:24s} {to_hex(c)}  {r:4.1f}:1{flag}")
+        print(f"{key:24s} {to_hex(c)}  {r:4.1f}:1{flag}{'' if stored else default_note}")
 
 
 def cmd_grid(a):
@@ -509,16 +582,43 @@ def cmd_promote(a):
     name = load_profile(a.file)["name"]
     if safe_name(name) != name:
         sys.exit(f"profile name {name!r} can't contain / or : (Terminal names imports after the file)")
-    if name == a.bounce:
-        sys.exit("--bounce must name a different profile")
+    names = existing_profiles()
+    if name in names and not a.replace:
+        sys.exit(f"a profile named {name!r} already exists, and promote would replace it. Give the new "
+                 f"profile its own name (spec \"name\"), or pass --replace if {name!r} is one this "
+                 "session made. Never replace the user's original profile.")
+    others = [n for n in names if n not in (name, f"{name} (replaced)")]
+    bounce = a.bounce if a.bounce in others else (others[0] if others else None)
+    if bounce is None:
+        sys.exit("promote needs one other profile to switch tabs through, and there is none")
     with tempfile.TemporaryDirectory() as d:
         # Terminal takes the profile's name from the file name, not from the name inside it.
         f = Path(d) / f"{name}.terminal"
         shutil.copyfile(a.file, f)
-        print(osa(PROMOTE_AS, str(f), name, "1" if a.default else "0", a.bounce))
+        print(osa(PROMOTE_AS, str(f), name, "1" if a.default else "0", bounce))
+
+
+BUILT_IN = {"Basic", "Clear Dark", "Clear Light", "Grass", "Homebrew", "Man Page", "Novel", "Ocean",
+            "Pro", "Red Sands", "Silver Aerogel", "Solid Colors"}
+
+
+def check_prefix(prefix):
+    """A round's prefix decides what cleanup deletes, so it must be specific."""
+    if len(prefix.strip()) < 3:
+        sys.exit(f"prefix {prefix!r} is too short: give each round its own, such as 'Font · '")
+
+
+def existing_profiles():
+    script = ('on run argv\nset AppleScript\'s text item delimiters to linefeed\n'
+              'tell application "Terminal" to set L to name of every settings set\nreturn L as text\nend run')
+    return [n for n in osa(script).split("\n") if n]
 
 
 def cmd_cleanup(a):
+    check_prefix(a.prefix)
+    hit = sorted(n for n in existing_profiles() if n.startswith(a.prefix) and n in BUILT_IN)
+    if hit:
+        sys.exit(f"prefix {a.prefix!r} matches Terminal's own profiles ({', '.join(hit)}); use the round's prefix")
     ids = list(a.ids or [])
     if a.windows:
         ids += [r["id"] for r in json.loads(Path(a.windows).read_text()) if r.get("id")]
@@ -546,7 +646,9 @@ def main(argv=None):
     s = sub.add_parser("contrast"); s.add_argument("file"); s.set_defaults(fn=cmd_contrast)
     s = sub.add_parser("grid"); s.add_argument("manifest"); s.add_argument("--sample", default="claude", help="claude, prose, a script path, or '' for none")
     s.add_argument("--screen", type=int, default=0, help="index of the display (0 is the one with the menu bar)"); s.add_argument("--cols", type=int, default=3); s.set_defaults(fn=cmd_grid)
-    s = sub.add_parser("promote"); s.add_argument("file"); s.add_argument("--default", action="store_true"); s.add_argument("--bounce", default="Basic"); s.set_defaults(fn=cmd_promote)
+    s = sub.add_parser("promote"); s.add_argument("file"); s.add_argument("--default", action="store_true")
+    s.add_argument("--replace", action="store_true", help="update an existing profile of the same name (one this session made)")
+    s.add_argument("--bounce", default="Basic", help="profile to switch tabs through (any other is used if it is missing)"); s.set_defaults(fn=cmd_promote)
     s = sub.add_parser("cleanup"); s.add_argument("--prefix", required=True); s.add_argument("--ids", type=int, nargs="*"); s.add_argument("--windows", help="windows.json written by grid"); s.set_defaults(fn=cmd_cleanup)
     s = sub.add_parser("fonts"); s.add_argument("query"); s.set_defaults(fn=cmd_fonts)
     a = ap.parse_args(argv)
