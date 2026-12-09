@@ -3,7 +3,7 @@ name: chief-of-staff
 description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as chief of staff, asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "2.3"
+  version: "2.4"
 ---
 
 # Chief of staff
@@ -80,7 +80,8 @@ Read `references/brief.md` before the first start of a session. In short:
      settled from recorded decisions (below);
    - what the pass moved to Someday and what it proposes to drop, one line each with its reason,
      and each task waiting under `# No topic`, asked as "which topic, or drop it?";
-   - each past-due deadline, asked as "done, moved or still owed?";
+   - each past-due deadline, asked as "done, moved or still owed?", and each project the script
+     lists past its end, asked as "closed, or a new end?";
    - when more than one topic moved since the newest Resume note (a session reported, a PR or
      thread moved, an answer arrived, a date came near), ask **which topic?** with
      AskUserQuestion (`multiSelect: true`): one option per topic that moved, each described in
@@ -317,7 +318,11 @@ It leaves the board; nothing of it is kept there.
 
 - **Its result** goes into the state file the user's CLAUDE.md names for its topic, as a rewrite
   of what is true now and what comes next, not a log line. In a repo, the commits and the PR hold
-  the work. With no state file named, the progress list's line is the record.
+  the work. With no state file named, the progress list's line is the record. Either way, the
+  progress list's line names the result and where its outputs are (the PR, the file, the
+  thread), because the task's record is cleared and a closing record drafted later reads it.
+- **When it is the last task of a project that ends**, the project's closing record comes first
+  (When a project ends, below), before the task's record is cleared.
 - **A decision worth keeping** (one a later task might reopen, or that constrains later work)
   goes into the state file too, with who decided and when. Delete one a later decision overtakes,
   in the same edit. A one-off answer is relayed to the session that asked and is not saved there.
@@ -328,6 +333,43 @@ It leaves the board; nothing of it is kept there.
   line for its merge; never merge it yourself. Anything else in the repo follows the repo's
   usual rules.
 - **A dropped task** leaves with no record, unless the reason is a decision worth keeping.
+
+## When a project ends
+
+A project ends when its outcome is reached, when the user drops it, or when the user answers
+"closed" for one the script lists past its end. An area never ends; a project inside one ends on
+its own `Outcome (<project>):` line. Each project that ends leaves a closing record, so finished
+work can be accounted for later, by goal, after its task records are gone.
+
+1. **Draft five fields**, from the records of its tasks still present (`projects.py record
+   <folder>`, their Why, Done and Check against the why lines), the progress list's lines for its
+   topic (grep), and the board's `Serves:` and `Outcome:` lines:
+   - **Goal**: the project's outcome, and the goal in the user's CLAUDE.md it served.
+   - **Contribution and role**: what the user did, and their role (led, co-led, contributed,
+     reviewed), told apart from what sessions and other people did.
+   - **Result, and for whom**: what changed and who it was for; for a dropped project, that it
+     stopped, when and why.
+   - **Outputs**: each one with its location (a merged PR, a release, a document's link or path).
+   - **Evidence**: the source that shows the result (an acceptance, a reply, a release, a merged
+     PR), checked live before it goes in.
+2. **Ask one question** with AskUserQuestion: the drafted role and result, side by side, with
+   "As drafted (Recommended)" and a second option that names the likeliest correction; free text
+   under Other is their wording. The role and the result are the user's word; the other fields are
+   checked facts. Write nothing until they answer. When the user dismisses the question or leaves
+   it, keep the last task's worktree or record in place and add a line under the topic,
+   `You: confirm the closing record for <project>`, so the next start shows it; tidy up only once
+   the record is written.
+3. **Write it where a closed result goes**: into the topic's state file as a section
+   `## Closed: <project> (<YYYY-MM-DD>)` with the five fields, one line each, committed and pushed
+   as a state file in a repo is (When a task closes); with no state file, into the progress list
+   as five lines, one per field, each `<YYYY-MM-DD> · <topic> · Closed <project> · <field>: …`, so
+   a grep by topic finds them all. They stand in for the last task's own closing line.
+4. **Then clear it from the board**: the project's `Outcome:` line goes. A project topic's whole
+   section leaves the board only when nothing else in it is open (a `Due`, `You`, `Decide`,
+   `Run`, `Waiting on` or other `Session:` line); ask the user about each open line first (keep
+   it under another topic, or drop it on their word). When the user's CLAUDE.md index names that
+   topic, say so in one line: taking it off their index is their edit. Only then is the last
+   task's record cleared (`references/sessions.md`, Wrapping up a session).
 
 ## Dispatching and steering
 

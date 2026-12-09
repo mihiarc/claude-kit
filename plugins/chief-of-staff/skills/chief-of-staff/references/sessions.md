@@ -86,14 +86,16 @@ nothing. A task with no repo follows "A task with no repo" below.
    since worktree branches often have no upstream; a missing `origin/<branch>` fails the check).
    If any check fails, report what's left instead of stopping the session or deleting anything.
 2. **Stop it**: `claude stop <id>`. An interactive session has no id; ask the user to exit it.
-3. **Once its work is merged or dropped, tidy up**: delete its worktree (`claude rm <id>` when
+3. **Once its work is merged or dropped, tidy up.** When the task is the last of a project that
+   ends, write the project's closing record first (SKILL.md, When a project ends), because its
+   record goes with the worktree. Then delete its worktree (`claude rm <id>` when
    the session created it, otherwise `git worktree remove <path>`), then its local branch if it
    remains (`git branch -D <branch>`, safe once step 1 passed), then its remote branch
    (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`; skip it when GitHub already
    deleted the branch after the merge). Work that is handed on, or a session that is only
    pausing, keeps its worktree and branches.
 4. Say in one line what was stopped and deleted, add it to the progress list, set the topic's
-   `Session:` line to `none`, and close the task (SKILL.md, When a task closes): its result to
+   `Session:` line to `none` (unless the topic left the board with its project), and close the task (SKILL.md, When a task closes): its result to
    the topic's state file, its lines off the board.
 
 ### A task with no repo
@@ -105,11 +107,12 @@ the user's own work.
    (the document, the draft in the user's mail, the filed form), or when the user dropped it. If it is
    only handed on or pausing, stop the session and keep its record.
 2. **Stop it**: `claude stop <id>`. An interactive session has no id; ask the user to exit it.
-3. **Once its work is done or dropped, clear its record**: remove the `## Progress` section from
-   the task folder's `CLAUDE.local.md` and leave the rest of that file as it is (if the file has
+3. **Once its work is done or dropped, clear its record.** When the task is the last of a project
+   that ends, write the project's closing record first (SKILL.md, When a project ends). Then
+   remove the `## Progress` section from the task folder's `CLAUDE.local.md` and leave the rest of that file as it is (if the file has
    more than one `## Progress` section, report it and clear nothing), so the next
    session started there doesn't resume a finished task. That one section is the only thing
    tidying up removes. Never delete the task folder or any file in it, `CLAUDE.local.md`
    included, even when the cleared file is left empty.
 4. Say in one line what was stopped and cleared, add it to the progress list, set the topic's
-   `Session:` line to `none`, and close the task (SKILL.md, When a task closes).
+   `Session:` line to `none` (unless the topic left the board with its project), and close the task (SKILL.md, When a task closes).

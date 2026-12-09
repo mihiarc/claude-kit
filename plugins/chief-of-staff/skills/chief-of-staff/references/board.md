@@ -81,8 +81,10 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   `Outcome (<project in a few words>): …`, one line per project. The end is a date only when there
   is a real one (No forced dates, below); otherwise it is the event that ends the project ("ends
   when the client accepts phase 1"), always after ` · ends `; the script lists an Outcome line with
-  no end it can read. An Outcome line is not a deadline: a date the user must meet
-  is a `Due` line as well.
+  no end it can read. An Outcome line is not a deadline: a date the user must meet is a `Due` line
+  as well. The script lists a project whose dated end has passed, to be asked "closed, or a new
+  end?"; a project that ends gets its closing record, and then its Outcome line goes (SKILL.md,
+  When a project ends).
 - **`State:`** the topic's state file, when the user's CLAUDE.md names one: what is true now and
   the decisions in force. A closed task's result is written there (SKILL.md, When a task closes).
 - **`Resume (<YYYY-MM-DD HH:MM>):`** the thread the user left in this topic, with two indented
