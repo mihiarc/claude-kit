@@ -141,6 +141,7 @@ The kit is developed and tested on macOS. The installer's tests also run its bas
 | [word-test](plugins/word-test) | skill | Tests what a word, name, label or rule makes a Claude session assume: fresh sessions in safe mode (none of your files loaded) answer one question per candidate, scored against what you wanted, so a name is chosen on evidence, or the fault is shown to lie in the instructions around it. |
 | [decision-review](plugins/decision-review) | skill | Questions every decision in force in one project or topic in one pass: each one's recorded reason (or none), a Keep, Change, Drop or Ask recommendation against the topic's newest direction, a page where you rule by exception, and parallel sessions that correct every record your rulings touch. Works with start-task, and with chief-of-staff when it keeps your state files. |
 | [design-flow](plugins/design-flow) | skill | Brings you a design choice to decide by eye: 2 or 3 real directions with a lean on a review page (desktop, dark and a real phone view, a timing chart for motion, each limit with its source), your small asks as takes beside the originals, then your pick built and sent for your merge. Words are shown in the places they will live. |
+| [terminal-theme](plugins/terminal-theme) | skill | Tunes macOS Terminal.app for Claude Code by comparison: rounds of up to six live windows, one setting at a time (palette, font, letter height, weight, spacing, cursor, translucency), then applies your pick to your profile and open sessions, and matches Claude Code to it with a custom theme, bell notifications and clean window titles. macOS only. |
 
 The installer links start-task, chief-of-staff, verify-setup and papercuts by default; set `plugins = all`, or name the ones you want, in your profile (kit-setup asks).
 
@@ -162,6 +163,7 @@ Your own `CLAUDE.md` is where skills find your specifics. Each skill works witho
 | design-flow | Where your brand rules live; where review pages go; where approved copy lives; the phone to show | Asks for brand rules; serves the page locally; a 440 × 956 phone at 3× |
 | verify-setup, codebase-audit, residue-sweep | Nothing of yours: they read the repo's own `CLAUDE.md` and README | |
 | speaker-prep | Nothing | |
+| terminal-theme | Where you log papercuts, if anything costs time | Skips the log |
 | kit-setup | Writes your `CLAUDE.md`; on a rerun it starts from the one you have | |
 
 The gotcha hook reads no `CLAUDE.md`: it finds your gotchas file at `~/.claude/gotchas.md`, or wherever the `GOTCHAS_FILE` setting points.
