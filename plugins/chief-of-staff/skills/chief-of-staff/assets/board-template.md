@@ -5,6 +5,8 @@ The chief-of-staff session's working state, not a page for the user: one section
 Parked: weekly none · monthly none
 
 ## <Topic>
+- Serves: <the goal in the user's CLAUDE.md it serves> (<project or area>) · shown by <the evidence its contribution would leave>
+- Outcome: <for a project: what will be true when it ends> · ends <YYYY-MM-DD, or the event that ends it>
 - State: <the state file the user's CLAUDE.md names for this topic, if any>
 - Resume (<YYYY-MM-DD HH:MM>):
   - Thread: <what the user was working out, and where the thinking stood>

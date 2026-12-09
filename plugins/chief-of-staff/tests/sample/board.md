@@ -5,6 +5,8 @@ Made-up topics for the tests and the end-to-end check. Today in the tests is 202
 Parked: weekly 2026-11-30 · monthly 2026-11-02
 
 ## Example paper
+- Serves: publish the science (project) · shown by the paper's acceptance
+- Outcome: the paper accepted by the journal · ends when the journal accepts it
 - State: ~/work/example-paper/STATE.md
 - Resume (2026-12-07 17:30):
   - Thread: the baseline year decides whether the methods section needs a rerun.
@@ -18,6 +20,8 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 - Waiting on Dana (check 2026-12-07): the field plot export
 
 ## Example service
+- Serves: client delivery (area) · shown by the releases the client runs
+- Outcome (release 1.2): the client runs release 1.2 in production · ends 2026-12-14
 - Where: example-org/example-service
 - Session: example-service--health · Record: ~/work/example-service/.claude/worktrees/health
 - Due 2026-12-04: health route live on staging
@@ -26,6 +30,7 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 - Run: `! example-cli login` signs in the deploy tool; it prints "Logged in".
 
 ## Example app
+- Serves: client delivery (project) · shown by the settings page in use
 - Resume (2026-12-01 09:10):
   - Thread: the settings page waits on the banner colours before it leaves beta.
   - Next: nothing until the design team answers.

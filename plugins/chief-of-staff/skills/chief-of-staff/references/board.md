@@ -16,6 +16,8 @@ no side thoughts (those go to the parked list).
 Parked: weekly 2026-11-30 · monthly 2026-11-02
 
 ## Example paper
+- Serves: publish the science (project) · shown by the paper's acceptance
+- Outcome: the paper accepted by the journal · ends when the journal accepts it
 - State: ~/work/example-paper/STATE.md
 - Resume (2026-12-07 17:30):
   - Thread: the baseline year decides whether the methods section needs a rerun.
@@ -60,6 +62,27 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 
 ## Kinds of line
 
+- **`Serves: <goal> (project|area) · shown by <how>`** the topic's kind and the goal it serves,
+  as the topic's first line. The goal is one of the goals in the user's CLAUDE.md, by the name it
+  has there; with none named there, the purpose the user stated, in a few words. The kind is
+  `project` or `area` as the PARA method defines them: a project is one of the "short-term efforts
+  … that you take on with a certain goal in mind", and it ends; an area is one of the "important
+  parts of your work and life that require ongoing attention", and it "continues indefinitely".
+  `shown by` names the evidence the topic's contribution to the goal would leave: a contract, a
+  release, a publication, a delivery accepted. One line per topic. The script lists active topics
+  with no Serves line, or one with no kind, and projects with no Outcome line; they are asked a
+  few at a time (SKILL.md, Holding work against the goals), never invented.
+
+  Source: Forte, T. (2023). *The PARA Method: The Simple System for Organizing Your Digital Life
+  in Seconds*. Forte Labs. https://fortelabs.com/blog/para/
+- **`Outcome: <what will be true when it ends> · ends <YYYY-MM-DD or the event that ends it>`** a
+  project's outcome and its end, written when its first task starts (start-task, or the dispatch
+  step in `references/sessions.md`). A project inside an area topic names itself:
+  `Outcome (<project in a few words>): …`, one line per project. The end is a date only when there
+  is a real one (No forced dates, below); otherwise it is the event that ends the project ("ends
+  when the client accepts phase 1"), always after ` · ends `; the script lists an Outcome line with
+  no end it can read. An Outcome line is not a deadline: a date the user must meet
+  is a `Due` line as well.
 - **`State:`** the topic's state file, when the user's CLAUDE.md names one: what is true now and
   the decisions in force. A closed task's result is written there (SKILL.md, When a task closes).
 - **`Resume (<YYYY-MM-DD HH:MM>):`** the thread the user left in this topic, with two indented

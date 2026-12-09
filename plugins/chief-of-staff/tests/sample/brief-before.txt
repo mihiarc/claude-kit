@@ -1,0 +1,40 @@
+Board: /tmp/board.md, 4 active topics and 1 set aside, 1 waiting for a topic, 52 lines. Today Tue Dec 8 2026; the window ends Mon Dec 14.
+
+## Waiting for a topic (ask the user to place each: one of their topics, a new topic, or a drop; start nothing new for it until then)
+- Example photo sort (L49-52) · session: photo-sort · record: ~/claude-tasks/photo-sort
+  - Due 2026-12-09: first pass of the folders (L52)
+
+## Due in the window, by day (check each is still due before you name it)
+- Thu Dec 10: Example paper: methods section to the co-author (L14)
+- Mon Dec 14: Example service: release 1.2 (L24)
+
+## Past due (ask the user of each: done, moved or still owed? Never name it as due)
+- Fri Dec 4 · Example service: health route live on staging (L23)
+
+## Next deadline of each topic with none in the window
+- Example app: Fri Jan 15, settings page out of beta (L34)
+
+## Waiting on the user, soonest topic deadline first (rank by what each blocks, then this order; check each against its live source)
+- Example service · You: review example-org/example-service#12 (adds the health route) (L25)
+- Example service · Run: `! example-cli login` signs in the deploy tool; it prints "Logged in". (L26)
+- Example paper · You: comment on the co-author's results figures (sent by mail Dec 5) (L16)
+- Example paper · Decide: which baseline year for the canopy layer? (a) 2024 layer, covers the new plots, rerun takes a day · (b) 2020 layer, matches the published numbers, misses 40 plots. Lean (a). (L17) · record: ~/work/example-paper/.claude/worktrees/methods
+- Example garden · You: order the spring seeds (L39)
+
+## Waiting on others, check date come (look for the answer both ways first)
+- Example paper · Dana: the field plot export (L18)
+(1 more waiting on others, not yet due for a check.)
+
+## Resume notes, newest first (the thread the user left in each topic)
+- Example paper, 2026-12-07 17:30 (L9-11)
+  - Thread: the baseline year decides whether the methods section needs a rerun.
+  - Next: answer the canopy baseline question, then send the methods section.
+- Example app, 2026-12-01 09:10 (L29-31)
+  - Thread: the settings page waits on the banner colours before it leaves beta.
+  - Next: nothing until the design team answers.
+
+## Parked list
+- Offer the monthly reflection once this session (last: 2026-11-02; L5).
+
+## Sessions
+- Not read (--no-sessions).
