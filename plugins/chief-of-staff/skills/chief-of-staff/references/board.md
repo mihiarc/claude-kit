@@ -44,11 +44,13 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   has one section per topic it names, in its order; otherwise, one per project the user names.
   Topics under a `# Someday` heading (a top-level `# `, not `## `) are set aside: they keep their
   lines but stay off the start pass, the calendar check and the interview. A task moved to Someday
-  from a topic that stays active goes there under a `## ` heading with its topic's name.
+  from a topic that stays active goes there under its own heading, `## <topic>: <the task in a
+  few words>`, so no two headings share a name.
 - **A task that fits none of the topics** in the user's index waits under a `# No topic` heading,
   added after the rest when the first such task comes, as a `## <the task in a few words>` section
   with its lines, until the user places it (SKILL.md, Holding work against the goals). The script
-  lists each one at every start and keeps its lines off the rest of the pass. Once placed, its
+  lists each one at every start, with its Due, You, Decide and Run lines, and keeps them off the
+  rest of the pass. Once placed, its
   lines move under the topic's section and the empty section goes.
 - **Each fact is one top-level `- ` line** that starts with its kind. Indented lines belong to the
   line above (a Resume note's Thread and Next). Any other top-level line is flagged by the script.
@@ -69,8 +71,8 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 - **`Where:`** where the work lives: repo, folder, document, thread or channel. Paths and ids are
   fine here; this is what a later session uses to check live state.
 - **`Session:`** a session working on it, as its bare name (`example-paper--methods`), then
-  ` · Record: <folder>`, the folder that holds its progress record, so a stopped session can be
-  checked and restarted from it; or `none`. One line per session. start-task writes it, or sends
+  ` · Record: <folder>`, the folder that holds its progress record (a path with no spaces, last
+  on the line), so a stopped session can be checked and restarted from it; or `none`. One line per session. start-task writes it, or sends
   it to the session that keeps the board.
 - **`Due <YYYY-MM-DD>: <what>`**, colon included, one line per deadline, with what is due in a
   few words. The date is ISO so the script can read it; the session says it with its weekday. A

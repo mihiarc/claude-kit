@@ -70,7 +70,7 @@ If the user's CLAUDE.md groups work into topics or projects, name the one this t
 a task with no repo gets its folder under that one's home folder (Step 5), and its board line
 goes under it (Step 6). If it fits none of them, ask the user which one it serves, or whether to
 add one; a task they leave unplaced still starts if it serves a goal, and its board line waits
-under `# No topic` until they place it.
+under `# No topic` until they place it (chief-of-staff starts nothing new for it until then).
 
 Then state the task in one sentence: what it does toward the why, and its boundary. If the user
 named it, use that; otherwise find the canonical next item (a progress record's Next, a roadmap,
@@ -308,7 +308,8 @@ task's topic (Step 1), names the session and ends with its record's folder:
 - **When you keep it, or no session does**, add the line yourself, changing nothing else: under
   the topic's `## <topic>` section (add the section, in the order of the user's index of topics,
   if it's missing), or, for a task the user left unplaced, in a `## <task>` section under a
-  `# No topic` heading at the end of the board. With no topics or projects in the user's
+  `# No topic` heading at the end of the board. The record's folder must be a path with no
+  spaces. With no topics or projects in the user's
   CLAUDE.md, use the board's section the task belongs to, or add one named for its project.
 - **With no board** at that path, skip this: the user doesn't keep one.
 

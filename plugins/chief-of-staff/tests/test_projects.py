@@ -148,6 +148,15 @@ class Format(unittest.TestCase):
         self.assertNotIn("in a fence", out)
         self.assertNotIn("Not a project", out)
 
+    def test_a_task_with_no_topic_shows_what_waits_in_it(self):
+        out = run("# Board\n\n## P\n- Where: x\n\n# No topic\n\n## Orphan\n- Due 2026-12-07: the draft\n"
+                  "- You: read it\n- Decide: keep it? (a) yes · (b) no. Lean (a). Record: ~/t/orphan\n")
+        waiting = part(out, "Waiting for a topic")
+        self.assertIn("  - Due 2026-12-07 (past due): the draft (L9)", waiting)
+        self.assertIn("  - You: read it (L10)", waiting)
+        self.assertIn("  - Decide: keep it? (a) yes · (b) no. Lean (a). (L11)", waiting)
+        self.assertNotIn("Orphan", part(out, "Waiting on the user"))
+
     def test_a_board_without_a_no_topic_heading_says_nothing_of_it(self):
         out = run("# Board\n\n## P\n- Where: x\n")
         self.assertNotIn("waiting for a topic", out)

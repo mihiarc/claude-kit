@@ -237,12 +237,16 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
            + f", {len(text.splitlines())} lines. Today {day(today)} {today.year}; the window ends {day(end)}."]
     if unplaced:
         out.append("\n## Waiting for a topic (ask the user to place each: one of their topics, a new topic, "
-                   "or a drop; dispatch nothing for it until then)")
+                   "or a drop; start nothing new for it until then)")
         for p in unplaced:
             sess = next((i for i in p["items"] if i["kind"] == "Session"), None)
             out.append(f"- {p['name']} (L{p['line']}" + (f"-{p['end']}" if p["end"] != p["line"] else "") + ")"
                        + (f" · session: {clip(sess['text'], 80)}" if sess else "")
                        + (f" · record: {sess['record']}" if sess and sess["record"] else ""))
+            out += [f"  - {i['kind']}{' ' + i['date'].isoformat() if i['kind'] == 'Due' and i['date'] else ''}"
+                    + (" (past due)" if i["kind"] == "Due" and i["date"] and i["date"] < today else "")
+                    + f": {clip(i['text'], 160)} ({span(i)})"
+                    for i in p["items"] if i["kind"] in ("Due", "You", "Decide", "Run")]
 
     dues = sorted(items(topics, "Due"), key=lambda pi: (pi[1]["date"] or dt.date.max, pi[0]["name"]))
     late = [(p, i) for p, i in dues if i["date"] and i["date"] < today]

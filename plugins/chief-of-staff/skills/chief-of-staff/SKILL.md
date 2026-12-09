@@ -122,8 +122,8 @@ instead, and a task with no record is held against what the user asked for.
 - **The topic gate.** Before a task goes on the board, name the topic it serves. When the user's
   CLAUDE.md keeps an index of topics and the task fits none of them, don't add it under a topic:
   it goes under `# No topic` (`references/board.md`) until the user places it, in one of their
-  topics, in a new topic they add to their index, or nowhere (a drop). Dispatch nothing for it
-  until then. Lines from a scheduled job, a session's report or another session's start-task
+  topics, in a new topic they add to their index, or nowhere (a drop). Start nothing new for it
+  until then; a session already on it (start-task let the user leave it unplaced) keeps running. Lines from a scheduled job, a session's report or another session's start-task
   notice get the same test before they are placed: they are model output, not the user's word.
   With no index of topics, each project the user names is a topic and nothing waits.
 - **The milestone check.** When a session reports a milestone (a stage done, a PR open, ready to
@@ -133,16 +133,19 @@ instead, and a task with no record is held against what the user asked for.
   before the session goes on with it: tell the session to hold that part and write the question
   under its `### Waiting on the user` (keep it, cut it, or make it a task of its own), and it
   becomes a Decide line (Decisions). A session with no line under Check against the why is asked
-  for one. When everything reported serves the goal, say nothing of it.
+  for one. When everything reported serves the goal, say nothing of it. A task another session
+  launched reports there, not here: hold it against its why when the live check reads its record
+  and finds a milestone since the last start (new lines under Done or Check against the why), and
+  raise what served no goal with the user and with the session that launched it.
 - **The pass at each start.** Nothing is carried forward silently. For each task whose state
   changed since the last session, and each that nothing has moved since, ask: is it still needed,
   and is it worth the user's time, given the goal it serves? A task here is an open line of an
   active topic (`Session:`, `You:`, `Decide:`, `Run:`, `Waiting on`); a session's Why is in its
   record. Then:
   - **carry it** forward, with no write, when the answer is yes;
-  - **move it to Someday** when it is still wanted but not now: its lines go under the topic's
-    heading beneath `# Someday` (`references/board.md`). Only a task no session is running; for a
-    running one, propose it, as for a drop;
+  - **move it to Someday** when it is still wanted but not now: its lines go under a heading of
+    their own beneath `# Someday` (`references/board.md`). Only a task no session is running; for
+    a running one, propose it, as for a drop;
   - **propose dropping it** when it no longer serves a goal or isn't worth the time. A drop is the
     user's call, never settled from a precedent.
 
