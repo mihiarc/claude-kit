@@ -355,15 +355,21 @@ work can be accounted for later, by goal, after its task records are gone.
 2. **Ask one question** with AskUserQuestion: the drafted role and result, side by side, with
    "As drafted (Recommended)" and a second option that names the likeliest correction; free text
    under Other is their wording. The role and the result are the user's word; the other fields are
-   checked facts. Write nothing until they answer.
+   checked facts. Write nothing until they answer. When the user dismisses the question or leaves
+   it, keep the last task's worktree or record in place and add a line under the topic,
+   `You: confirm the closing record for <project>`, so the next start shows it; tidy up only once
+   the record is written.
 3. **Write it where a closed result goes**: into the topic's state file as a section
-   `## Closed: <project> (<YYYY-MM-DD>)` with the five fields, one line each; with no state file,
-   into the progress list as `<YYYY-MM-DD> · <topic> · Closed: <project>`, with the five fields as
-   indented lines under it.
-4. **Then clear it from the board**: the project's `Outcome:` line goes, and a project topic's
-   whole section leaves the board. When the user's CLAUDE.md index names that topic, say so in
-   one line: taking it off their index is their edit. Only then is the last task's record cleared
-   (`references/sessions.md`, Wrapping up a session).
+   `## Closed: <project> (<YYYY-MM-DD>)` with the five fields, one line each, committed and pushed
+   as a state file in a repo is (When a task closes); with no state file, into the progress list
+   as five lines, one per field, each `<YYYY-MM-DD> · <topic> · Closed <project> · <field>: …`, so
+   a grep by topic finds them all. They stand in for the last task's own closing line.
+4. **Then clear it from the board**: the project's `Outcome:` line goes. A project topic's whole
+   section leaves the board only when nothing else in it is open (a `Due`, `You`, `Decide`,
+   `Run`, `Waiting on` or other `Session:` line); ask the user about each open line first (keep
+   it under another topic, or drop it on their word). When the user's CLAUDE.md index names that
+   topic, say so in one line: taking it off their index is their edit. Only then is the last
+   task's record cleared (`references/sessions.md`, Wrapping up a session).
 
 ## Dispatching and steering
 

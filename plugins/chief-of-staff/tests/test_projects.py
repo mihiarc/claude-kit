@@ -269,12 +269,14 @@ class Serves(unittest.TestCase):
         self.assertNotIn("Projects past their end", run(self.text, today=dt.date(2026, 12, 14)))  # on its end day
 
     def test_an_end_that_is_an_event_is_never_listed_as_past(self):
-        out = run(self.text, today=dt.date(2030, 1, 1))
-        self.assertNotIn("journal", part(out, "Projects past their end"))
+        ended = part(run(self.text, today=dt.date(2030, 1, 1)), "Projects past their end")
+        self.assertIn("release 1.2", ended)  # the part is there, with the dated end
+        self.assertNotIn("journal", ended)
 
     def test_a_set_aside_project_past_its_end_stays_off_the_pass(self):
-        out = run("# Board\n\n# Someday\n\n## P\n- Outcome: the poster shown · ends 2026-11-01\n")
-        self.assertNotIn("Projects past their end", out)
+        board = "## P\n- Serves: x (project)\n- Outcome: the poster shown · ends 2026-11-01\n"
+        self.assertIn("the poster shown", part(run("# Board\n\n" + board), "Projects past their end"))
+        self.assertNotIn("Projects past their end", run("# Board\n\n# Someday\n\n" + board))
 
     def test_a_board_without_them_reads_as_before(self):
         """The old script's output on the sample before these lines existed is the oracle: the new
