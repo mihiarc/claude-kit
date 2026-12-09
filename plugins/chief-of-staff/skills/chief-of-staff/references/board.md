@@ -80,7 +80,8 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   step in `references/sessions.md`). A project inside an area topic names itself:
   `Outcome (<project in a few words>): …`, one line per project. The end is a date only when there
   is a real one (No forced dates, below); otherwise it is the event that ends the project ("ends
-  when the client accepts phase 1"). An Outcome line is not a deadline: a date the user must meet
+  when the client accepts phase 1"), always after ` · ends `; the script lists an Outcome line with
+  no end it can read. An Outcome line is not a deadline: a date the user must meet
   is a `Due` line as well.
 - **`State:`** the topic's state file, when the user's CLAUDE.md names one: what is true now and
   the decisions in force. A closed task's result is written there (SKILL.md, When a task closes).

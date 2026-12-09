@@ -237,6 +237,20 @@ class Serves(unittest.TestCase):
         rows = part(run("# Board\n\n## P\n- Serves: open tools\n"), "Topics that don't yet say what they serve")
         self.assertIn("- A Serves line with no (project) or (area): P (L4)", rows)
 
+    def test_shown_by_without_a_kind_keeps_the_goal_clean(self):
+        s = projects.parse("# Board\n\n## P\n- Serves: open tools · shown by downloads\n")["topics"][0]["serves"]
+        self.assertEqual((s["goal"], s["type"], s["shown"]), ("open tools", "", "downloads"))
+
+    def test_a_plural_kind_and_a_bare_evidence_read(self):
+        s = projects.parse("# Board\n\n## P\n- Serves: open tools (Areas) · downloads\n")["topics"][0]["serves"]
+        self.assertEqual((s["goal"], s["type"], s["shown"]), ("open tools", "area", "downloads"))
+
+    def test_an_outcome_with_no_readable_end_is_listed(self):
+        out = run("# Board\n\n## P\n- Serves: x (project)\n- Outcome: the poster shown, ends soon\n")
+        self.assertIn("- Outcome lines with no `· ends <date or event>`: P (L5)",
+                      part(out, "Topics that don't yet say what they serve"))
+        self.assertNotIn("Projects with no Outcome line", out)
+
     def test_every_topic_stating_it_adds_nothing(self):
         out = run("# Board\n\n## P\n- Serves: open tools (area) · shown by downloads\n- You: x\n")
         self.assertNotIn("Topics that don't", out)

@@ -73,7 +73,8 @@ goes under it (Step 6). **When the task is a project's first**, state the projec
 invented date), and get the user's word on both. It is a project's first when the user keeps a
 board and the topic's `Serves:` line says `(project)` with no `Outcome:` line under it, or when
 the task starts a new project inside an area topic (`Serves: … (area)`); read the board for
-this, never edit it here. The outcome goes on the board with the task's line (Step 6), not in the
+this, never edit it here. When the topic has no `Serves:` line yet, ask the user whether this
+task starts a project. The outcome goes on the board with the task's line (Step 6), not in the
 record: the record's Why and Done when are the task's. If it fits none of them, ask the user which one it serves, or whether to
 add one; a task they leave unplaced still starts if it serves a goal, and its board line waits
 under `# No topic` until they place it (chief-of-staff starts nothing new for it until then).
