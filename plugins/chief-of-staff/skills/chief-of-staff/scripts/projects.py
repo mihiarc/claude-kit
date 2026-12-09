@@ -136,6 +136,8 @@ def parse(text: str) -> dict:
             o = OVERHEAD.search(extra)
             if o:
                 extra = (extra[: o.start()] + extra[o.end():]).strip()
+                if o.group(1) and date(o.group(1)) is None:
+                    unread.append((n, line))  # a date that doesn't exist
             on_cal = bool(ON_CAL.search(rest))
             rest = ON_CAL.sub("", rest)
             item = {"kind": kind, "line": n, "end": n, "text": rest, "who": "", "date": None, "cal": on_cal,
@@ -257,6 +259,13 @@ def reflection(parked, today: dt.date) -> list:
 def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> str:
     """What the board and the sessions say, for the session to check against the live sources."""
     data = parse(text)
+    lines = text.split("\n")
+    for p in data["topics"]:
+        for i in p["items"]:
+            if i["since"] and i["since"] > today:  # waiting since a day still to come: counted as undated
+                data["unread"].append((i["line"], lines[i["line"] - 1]))
+                i["since"] = None
+    data["unread"].sort()
     topics = data["topics"]
     active = [p for p in topics if not p["aside"]]
     unplaced = [p for p in topics if p["unplaced"]]

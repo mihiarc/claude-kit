@@ -45,7 +45,7 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 
 ## Example admin
 - Serves: overhead (area)
-- You (overhead since 2026-11-24): answer the calendar invitations
+- You (overhead since 2026-11-24): sort the downloads folder
 - You: mark the finished items done
 
 # Someday

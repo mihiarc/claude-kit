@@ -144,8 +144,9 @@ instead, and a task with no record is held against what the user asked for.
   toward the goal, and what didn't serve it. Work that serves no goal is raised with the user
   before the session goes on with it: tell the session to hold that part and write the question
   under its `### Waiting on the user` (keep it, cut it, or make it a task of its own), and it
-  becomes a Decide line (Decisions). A session with no line under Check against the why is asked
-  for one. When everything reported serves the goal, say nothing of it. A task another session
+  becomes a Decide line (Decisions). A task whose Why starts `Overhead:` was started as overhead
+  on the user's word (start-task, Step 1): hold it against that stated need, not against a goal.
+  A session with no line under Check against the why is asked for one. When everything reported serves the goal, say nothing of it. A task another session
   launched reports there, not here: hold it against its why when the live check reads its record
   and finds a milestone since the last start (new lines under Done or Check against the why), and
   raise what served no goal with the user and with the session that launched it.
@@ -174,20 +175,23 @@ serves no goal and needn't be done is not overhead: propose dropping it (The pas
 
 - **Mark it.** A topic that serves no goal says `Serves: overhead (area)`. An overhead line under
   any other topic carries `(overhead since <YYYY-MM-DD>)` after its kind, dated the day it began
-  waiting: `- You (overhead since 2026-12-01): answer the calendar invitations`
+  waiting: `- You (overhead since 2026-12-01): sort the downloads folder`
   (`references/board.md`). Mark a line when it goes on the board or when the pass finds it serves
   no goal; give the date when it is known.
 - **Count it at each start.** The script counts the overhead actions waiting on the user (`You`,
   `Decide` and `Run` lines that are marked or sit in an overhead topic) and how long the oldest
-  has waited. The opening gives that count in one line. It is a measure to drive down, not a list
-  to go through.
+  has waited. Other marked lines (an overhead task's `Session:` line, a `Due` or `Waiting on`
+  line) stay marked but are not counted, because they don't wait on the user. The opening gives
+  that count in one line. It is a measure to drive down, not a list to go through.
 - **Propose automating a recurring kind, one at a time.** When the same kind of overhead action
   comes back (the progress list shows it done before, or it waits under several topics), propose
   one way to take it off the user: a skill, a scheduled task or a script. One proposal per
   session, after the next action and only when nothing is past due. A declined one goes to the
   progress list as a `Decided:` line and is not proposed again unless its facts change. A
-  proposal never takes over an action this skill keeps for the user's word (merges, sends,
-  deploys, applies, deletions, spending); that rule, and any change to it, is the user's own.
+  proposal says what the automation would send or change beyond the user's own machine, and it
+  never takes over an action this skill keeps for the user's word (merges, sends, deploys,
+  applies, deletions, spending). Answering an invitation sends a reply, so it is a send. That
+  rule, and any change to it, is the user's own.
 
 ## Keeping the thread: Resume notes, no stop ritual
 

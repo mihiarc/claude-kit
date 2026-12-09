@@ -300,6 +300,15 @@ class Serves(unittest.TestCase):
                   "- Due 2026-12-20 (overhead): renew the sign-in\n")
         self.assertNotIn("Overhead waiting", out)
 
+    def test_a_future_or_impossible_since_date_is_flagged_and_counted_as_undated(self):
+        out = run("# Board\n\n## P\n- Serves: x (area)\n- You (overhead since 2026-12-20): a\n"
+                  "- You (overhead since 2026-13-45): b\n")
+        self.assertEqual(part(out, "Overhead waiting on the user"), "- 2 actions at L5, L6; 2 with no date.\n\n")
+        flagged = part(out, "Lines this script can't read")
+        self.assertIn("- L5:", flagged)
+        self.assertIn("- L6:", flagged)
+        self.assertNotIn("-12 days", out)
+
     def test_one_undated_action(self):
         out = run("# Board\n\n## P\n- Serves: open tools (area)\n- Run (overhead): `! example-cli login`\n")
         self.assertEqual(part(out, "Overhead waiting on the user"), "- 1 action at L5; 1 with no date.\n\n")
