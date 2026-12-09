@@ -3,7 +3,7 @@ name: word-test
 description: Test what a word, name, label or category makes a Claude session assume, by asking fresh sessions that have none of the user's files loaded and scoring their answers against what was wanted. Use it before naming or renaming anything Claude sessions will read or act on (a context file such as PLAN.md or STATUS.md, a section heading, a term in CLAUDE.md, a skill, a folder, a category in an index, the label of a rule), whenever the user asks "is X the right name", "what should we call this", "what would a session make of this word", "test this term", or wonders why sessions keep misusing a file or a rule, and when choosing between candidate terms for a taxonomy or typology. Also use it to test how a whole rule or instruction reads. Run the test instead of arguing for a name from intuition.
 metadata:
   author: mihiarc
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # Word test

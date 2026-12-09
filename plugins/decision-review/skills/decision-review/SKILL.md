@@ -3,7 +3,7 @@ name: decision-review
 description: Question every decision in force in one of the user's projects or topics, in one pass, and carry it through to the user's rulings. A cheap subagent lists each decision with the reason actually written down for it (or "none recorded"); this session judges each one Keep, Change, Drop or Ask against the topic's goal and its newest direction decision; a page lets the user rule by exception; then, as they rule, peer sessions launched in parallel correct every record each batch of rulings touches, while the session that keeps the state file takes its changes. Use when the user says "review the decisions in <topic>", "question everything in <project>", "audit <topic>'s decisions", "which of these decisions still hold", after a direction change (a new market, a new goal, a dropped rule) leaves older decisions resting on the old premise, or when a state file says to sort facts from assumptions. Not for questioning one decision as it comes up: for that, the four questions in this skill's first paragraph are enough on their own.
 metadata:
   author: mihiarc
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # decision-review

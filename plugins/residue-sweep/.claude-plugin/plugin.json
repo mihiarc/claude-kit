@@ -1,6 +1,6 @@
 {
   "name": "residue-sweep",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Removes development residue (history-narrating comments, stale names, dead code, doc drift) without changing behavior.",
   "author": {
     "name": "Chris Mihiar",

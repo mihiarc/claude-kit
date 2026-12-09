@@ -3,7 +3,7 @@ name: human-handoff
 description: Hand finished work to a human collaborator who likely has no AI assistant: read the whole exchange so the note adds only what is new, size the handoff to the need (a note alone, one self-explaining file, a few files, a zip, a link), check it the way they will open it, and put the covering note, in the user's voice, straight into a Gmail or Slack draft. Claude sends only that draft, on the user's explicit word after they have read it. Use whenever the user wants to send, share, deliver, export or hand off results, files, data, a review or a decision request to a named person, e.g. "send Jeff the displacement series", "package this for Shannon", "get the export ready for my co-author", "draft the email with the results attached", "zip this up for the client", even when they ask only for the email or only for the files. Not for starting a task in a new Claude session (`start-task`), a published web page (Artifact), or reviewing a drop someone sent the user.
 metadata:
   author: mihiarc
-  version: "2.9.1"
+  version: "1.0.0"
 ---
 
 # human-handoff

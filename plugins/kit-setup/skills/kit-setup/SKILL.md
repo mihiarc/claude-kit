@@ -3,7 +3,7 @@ name: kit-setup
 description: Set up claude-kit for a person from inside Claude Code, with no terminal needed. Interviews them in plain words (who they are, whether they work in git, where their files go, what stays private, how they write), shows the CLAUDE.md and settings it would write, writes them only on a yes through the kit's own installer, backs up every file it replaces, and offers the extras one at a time (status line, session names). Rerun it to change answers later. Also gives a short tour of the kit at any time, without rerunning the setup or writing anything: what each installed plugin does, with an example request. Use for "set up the kit", "set me up", "install claude-kit", "run kit-setup", "I just installed kit-setup, what now", "change my kit settings", "redo my setup", and for any question about the kit or how to use one of its plugins, even one whose own skill is loaded: "what can the kit do?", "what's in claude-kit?", "how do I use start-task?", "what is chief-of-staff for?". Not for starting a task (start-task), for running another plugin's own job, or for changing one setting by hand when the person names the file.
 metadata:
   author: mihiarc
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # kit-setup

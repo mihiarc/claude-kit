@@ -1,6 +1,6 @@
 {
   "name": "terminal-theme",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Tunes macOS Terminal.app for Claude Code by comparison: rounds of up to six live windows, one setting at a time (palette, font, letter height, weight, spacing, cursor, translucency), then applies the pick to your profile and open sessions and matches Claude Code to it (a custom theme, bell notifications, clean window titles).",
   "author": {
     "name": "Chris Mihiar",

@@ -1,6 +1,8 @@
 ---
 name: setup-check
 description: Check whether this machine's Claude Code setup has fallen behind or drifted. It compares the installed Claude Code CLI, plugins and claude-kit with their latest versions, reports failed auto-updates, and lists what ~/.claude holds that neither the kit nor the user's personal layer does (stray skill links, hand-edited settings, unknown marketplaces). Use when the session-start "Setup check:" line appears, or when the user asks "is my setup up to date", "what version am I on", "has my setup drifted", "why didn't Claude Code update", "check my plugins for updates". It only reports, and never updates anything itself. Not for installing or changing the kit (kit-setup, or the kit's install.sh).
+metadata:
+  version: "1.0.0"
 ---
 
 # Setup check
@@ -28,7 +30,7 @@ description: Check whether this machine's Claude Code setup has fallen behind or
 ## What the rows mean
 - **Claude Code**: the running version against the latest on the auto-update channel `autoUpdatesChannel` names (`latest` unless it says `stable`). A separate `FAILED` row reports a failed last auto-update that left this version in place.
 - **plugin `name@marketplace`**: the installed version against the version in the local copy of its marketplace, which is as fresh as that marketplace's last update. `?` means one side has no version.
-- **claude-kit**: the kit commit `install.sh` last built the settings from, against the kit checkout. `BEHIND` means rerun `install.sh`. A second row appears when the kit's origin has commits the checkout lacks. An install from before the kit recorded its commit shows `?` until `install.sh` runs once more.
+- **claude-kit**: the kit commit `install.sh` last built the settings from, against the kit checkout, with the kit's own version (from the checkout's `.claude-plugin/marketplace.json`) in the detail. `BEHIND` means rerun `install.sh`. A second row appears when the kit's origin has commits the checkout lacks. An install from before the kit recorded its commit shows `?` until `install.sh` runs once more.
 - **Drift**: files and links in the folders where setup lives (`skills`, `agents`, `hooks`, `commands`, `output-styles`, `rules`) that aren't links into the kit or the personal layer's repo; `settings.json` keys and entries that differ from what the kit renders for the profile; `settings.local.json`, `keybindings.json`, user plugins and marketplaces neither names. Values are never printed: only key paths, with anything that looks like a secret replaced by `…`.
 
 ## The session-start line

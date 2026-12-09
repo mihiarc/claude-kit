@@ -1,6 +1,6 @@
 {
   "name": "human-handoff",
-  "version": "0.1.2",
+  "version": "1.0.0",
   "description": "Packages finished work for a human collaborator and drafts the covering note; sends only on your word.",
   "author": {
     "name": "Chris Mihiar",
