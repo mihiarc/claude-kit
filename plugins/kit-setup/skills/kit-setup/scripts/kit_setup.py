@@ -551,17 +551,24 @@ def skill_description(skill_md: Path) -> str:
     return ""
 
 
+ABBREVIATIONS = ("e.g", "i.e", "etc", "vs", "cf")
+
+
 def lead(description: str) -> str:
-    """A description's lead clause: the text before its first colon, semicolon or sentence end."""
-    m = re.search(r":\s|;\s|\.(\s|$)", description)
-    return (description[:m.start()] if m else description).strip().rstrip(".")
+    """A description's lead clause: the text before its first colon, semicolon or sentence end
+    (a full stop that doesn't close an abbreviation such as "e.g.")."""
+    for m in re.finditer(r":\s|;\s|\.(\s|$)", description):
+        if m.group().startswith(".") and description[:m.start()].lower().endswith(ABBREVIATIONS):
+            continue
+        return description[:m.start()].strip()
+    return description.strip().rstrip(".")
 
 
 def use_when(description: str, limit: int = 320) -> str:
     """A description's trigger clause, from its first "Use" up to its "Not for", cut to `limit`
     characters at a word. The skill writes each example request from this."""
     text = description.split("Not for", 1)[0]
-    m = re.search(r"\bUse\b", text)
+    m = re.search(r"\bUse (it |this )?(for|when|whenever|after|before|on)\b", text) or re.search(r"\bUse\b", text)
     text = " ".join(text[m.start():].split()).rstrip(" .") if m else ""
     if len(text) > limit:
         text = text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + " …"
@@ -569,8 +576,18 @@ def use_when(description: str, limit: int = 320) -> str:
 
 
 def installed_plugins(ki) -> tuple:
-    """(names or None, where from): the plugins line of the person's profile; None before a setup."""
+    """(names or None, where from): the plugins line of the profile the last install used (the
+    installer's stamp names it, ~/.claude/me/profile by default); the kit's defaults for an install
+    run with no profile; None before any install."""
     prof = home() / ".claude" / "me" / "profile"
+    try:
+        stamp = json.loads((home() / ".claude" / ki.STAMP).read_text())
+    except (OSError, ValueError):
+        stamp = None
+    if isinstance(stamp, dict) and stamp.get("profile"):
+        prof = Path(stamp["profile"])
+    elif isinstance(stamp, dict) and not prof.is_file():
+        return list(ki.DEFAULT_PLUGINS), "the kit's defaults (installed with no profile)"
     if not prof.is_file():
         return None, f"no profile at {tilde(prof)}"
     try:
@@ -602,7 +619,8 @@ def tour(kit: Path, only: str | None = None) -> dict:
     links = []
     for p in plugins:
         for s in p["skills"] if p["installed"] else []:
-            text = s["description"].split("Not for", 1)[0]
+            # Quoted trigger phrases ("how do I use start-task?") are requests, not a tie between skills.
+            text = re.sub(r'"[^"]*"', "", s["description"].split("Not for", 1)[0])
             links += [[s["skill"], o] for o in sorted(on - {s["skill"]})
                       if re.search(r"(?<![\w-])" + re.escape(o) + r"(?![\w-])", text)]
     if only:

@@ -23,7 +23,8 @@ before Step 2.
 **A question about the kit is not a setup.** When the person asks what the kit can do, what a
 plugin is for, or how to use one ("how do I use start-task?"), give the tour (below) and stop.
 Don't start the interview, don't stage, and write nothing. If the tour says the kit isn't set up
-yet, end it by offering the setup; start it only on a yes.
+yet but the kit's skills are loaded in this session (set up some other way), treat the loaded
+ones as installed. Otherwise end the tour by offering the setup; start it only on a yes.
 
 ## The tour
 

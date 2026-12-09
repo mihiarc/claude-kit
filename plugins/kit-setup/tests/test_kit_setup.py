@@ -522,6 +522,7 @@ class TestTour(Scratch):
         self.assertEqual({p["plugin"] for p in t["plugins"] if p["installed"]},
                          {"kit-setup", *NO_GIT_ANSWERS["plugins"]})
         self.assertIn(["chief-of-staff", "start-task"], t["links"])
+        self.assertFalse([l for l in t["links"] if l[0] == "kit-setup"], t["links"])
         text = self.run_script("tour", "--kit", str(self.kit)).stdout
         installed, _, rest = text.partition("In the kit, not installed")
         self.assertIn("- start-task: ", installed)
@@ -539,6 +540,21 @@ class TestTour(Scratch):
         r = self.tour("--plugin", "no-such-thing", ok=False)
         self.assertEqual(r.returncode, 1)
         self.assertIn("no plugin or skill named", r.stderr)
+
+    def test_install_without_profile_or_elsewhere(self):
+        """install.sh with --profile outside ~/.claude/me, or with none: the stamp says which."""
+        claude = self.home / ".claude"
+        claude.mkdir()
+        elsewhere = self.work / "my-profile"
+        elsewhere.write_text("plugins = start-task speaker-prep\n")
+        (claude / "kit-install.json").write_text(json.dumps({"kit": str(self.kit), "profile": str(elsewhere)}))
+        t = self.tour()
+        self.assertEqual({p["plugin"] for p in t["plugins"] if p["installed"]}, {"kit-setup", "start-task", "speaker-prep"})
+        (claude / "kit-install.json").write_text(json.dumps({"kit": str(self.kit), "profile": None}))
+        t = self.tour()
+        self.assertTrue(t["set_up"])
+        self.assertEqual({p["plugin"] for p in t["plugins"] if p["installed"]} - {"kit-setup"},
+                         {p["plugin"] for p in t["plugins"] if p["default"]})
 
     def test_broken_profile_still_tours(self):
         me = self.home / ".claude" / "me"
@@ -564,8 +580,11 @@ class TestTourText(unittest.TestCase):
         self.assertEqual(ks.lead("Guided setup: interviews you."), "Guided setup")
         self.assertEqual(ks.lead("Packages work; sends on your word."), "Packages work")
         self.assertEqual(ks.lead("Removes residue (e.g., dead code) without changes."), "Removes residue (e.g., dead code) without changes")
+        self.assertEqual(ks.lead("Drafts replies (e.g. email, i.e. mail) in your voice. More."), "Drafts replies (e.g. email, i.e. mail) in your voice")
         self.assertEqual(ks.use_when('Does X. Use for "a b". Not for "c d".'), 'Use for "a b"')
         self.assertEqual(ks.use_when("Does X with no trigger clause."), "")
+        self.assertEqual(ks.use_when("Use of tokens is metered. Use when asked."), "Use when asked")
+        self.assertEqual(ks.use_when("Use of tokens is metered."), "Use of tokens is metered")
         long = ks.use_when("Use " + "word " * 200, limit=40)
         self.assertTrue(long.endswith(" …") and len(long) <= 42, long)
 
