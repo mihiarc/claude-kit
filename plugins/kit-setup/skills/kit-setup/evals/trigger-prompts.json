@@ -12,6 +12,18 @@
     "should_trigger": true
   },
   {
+    "query": "what can the kit do?",
+    "should_trigger": true
+  },
+  {
+    "query": "how do I use start-task? I installed claude-kit last week and never tried it",
+    "should_trigger": true
+  },
+  {
+    "query": "what's in claude-kit besides the setup? which of the plugins would help me with grant writing",
+    "should_trigger": true
+  },
+  {
     "query": "start a session on the land trust grant renewal letter, there's no repo, it's just writing",
     "should_trigger": false
   },
@@ -21,6 +33,14 @@
   },
   {
     "query": "add Bash(npm test) to the allow list in .claude/settings.json in this repo",
+    "should_trigger": false
+  },
+  {
+    "query": "start a task on the newsletter redesign",
+    "should_trigger": false
+  },
+  {
+    "query": "sweep my papercuts, just the ones from the parser repo",
     "should_trigger": false
   }
 ]

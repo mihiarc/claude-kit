@@ -30,7 +30,7 @@ There are two ways in. Both write the same files, so you can start on one and sw
    If a window appears asking to install Apple's command line developer tools, click Install and wait for it to finish. The setup needs `python3`, which comes with those tools, and it tells you when to carry on.
 4. **Answer the questions.** It asks, one at a time, what you use Claude for, whether you keep your work in git (if you don't, each task gets a plain folder), where documents for you should go, what must stay private, and how you like drafts written. Each question has a suggested answer, and any of them can be skipped and answered later. Last, it offers the extras one at a time, each optional: a status line (a line under the message box showing the session's name, how full its memory is, and how much of your usage limits is left) and session names.
 5. **Read the preview, then say yes.** It shows your new `CLAUDE.md` (the file of your own rules and details that Claude reads every session), the settings in plain words, and every file it would create or replace. Nothing is written until you say yes; if you say stop, nothing has changed.
-6. **Start a new session** so Claude reads your new files, and try "start a task on my grant application" (or whatever you're working on).
+6. **Start a new session** so Claude reads your new files. The setup ends with a short tour: what each plugin you now have does, with a request to try. Ask "what can the kit do?" or "how do I use start-task?" any time later for the tour again; it changes nothing.
 
 Run the setup again any time to change an answer, or edit your own `CLAUDE.md` (`~/.claude/me/CLAUDE.md`) directly. That's the whole guided route; the rest of this page is reference.
 
