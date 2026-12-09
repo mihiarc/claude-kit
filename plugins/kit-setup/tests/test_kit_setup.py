@@ -486,6 +486,109 @@ class TestFindKit(Scratch):
         self.assertEqual(info["duplicates"], ["start-task@claude-kit"])
 
 
+class TestTour(Scratch):
+    def tour(self, *args, ok=True):
+        r = self.run_script("tour", "--kit", str(self.kit), "--json", *args, ok=ok)
+        return json.loads(r.stdout) if r.returncode == 0 else r
+
+    def test_before_setup_lists_the_kit_and_writes_nothing(self):
+        before = tree(self.home)
+        t = self.tour()
+        text = self.run_script("tour", "--kit", str(self.kit)).stdout
+        self.assertEqual(tree(self.home), before)
+        self.assertFalse(t["set_up"])
+        market = json.loads((self.kit / ".claude-plugin" / "marketplace.json").read_text())
+        self.assertEqual([p["plugin"] for p in t["plugins"]], [p["name"] for p in market["plugins"]])
+        self.assertEqual([p["plugin"] for p in t["plugins"] if p["installed"]], ["kit-setup"])
+        self.assertIn("- *start-task: Starts a task in a fresh Claude session.", text)
+        self.assertIn("- codebase-audit: ", text)
+
+    def test_every_plugin_has_a_line_and_every_skill_a_cue(self):
+        """A plugin added to the kit shows up in the tour with no change to kit-setup."""
+        for p in self.tour()["plugins"]:
+            self.assertTrue(p["skills"], p["plugin"])
+            self.assertTrue(3 <= len(p["line"].split()) <= 30, (p["plugin"], p["line"]))
+            for s in p["skills"]:
+                self.assertTrue(s["use_when"].startswith("Use"), (s["skill"], s["use_when"]))
+                self.assertLessEqual(len(s["use_when"]), 322, s["skill"])
+
+    def test_after_setup_follows_the_profile(self):
+        _, stage = self.stage(NO_GIT_ANSWERS, NO_GIT_PERSONAL)
+        self.apply(stage)
+        before = tree(self.home)
+        t = self.tour()
+        self.assertEqual(tree(self.home), before)
+        self.assertTrue(t["set_up"])
+        self.assertEqual({p["plugin"] for p in t["plugins"] if p["installed"]},
+                         {"kit-setup", *NO_GIT_ANSWERS["plugins"]})
+        self.assertIn(["chief-of-staff", "start-task"], t["links"])
+        self.assertFalse([l for l in t["links"] if l[0] == "kit-setup"], t["links"])
+        text = self.run_script("tour", "--kit", str(self.kit)).stdout
+        installed, _, rest = text.partition("In the kit, not installed")
+        self.assertIn("- start-task: ", installed)
+        self.assertNotIn("verify-setup", installed)
+        self.assertIn("- verify-setup: ", rest)
+
+    def test_one_plugin(self):
+        t = self.tour("--plugin", "papercut-sweep")
+        self.assertEqual([p["plugin"] for p in t["plugins"]], ["papercuts"])
+        self.assertEqual([s["skill"] for s in t["plugins"][0]["skills"]], ["papercut-sweep"])
+        self.assertEqual([p["plugin"] for p in self.tour("--plugin", "/start-task")["plugins"]], ["start-task"])
+        # No --kit and no copy find-kit can see: the kit the script sits in.
+        out = self.run_script("tour", "--plugin", "start-task").stdout
+        self.assertIn("- *start-task: ", out)
+        r = self.tour("--plugin", "no-such-thing", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no plugin or skill named", r.stderr)
+
+    def test_install_without_profile_or_elsewhere(self):
+        """install.sh with --profile outside ~/.claude/me, or with none: the stamp says which."""
+        claude = self.home / ".claude"
+        claude.mkdir()
+        elsewhere = self.work / "my-profile"
+        elsewhere.write_text("plugins = start-task speaker-prep\n")
+        (claude / "kit-install.json").write_text(json.dumps({"kit": str(self.kit), "profile": str(elsewhere)}))
+        t = self.tour()
+        self.assertEqual({p["plugin"] for p in t["plugins"] if p["installed"]}, {"kit-setup", "start-task", "speaker-prep"})
+        (claude / "kit-install.json").write_text(json.dumps({"kit": str(self.kit), "profile": None}))
+        t = self.tour()
+        self.assertTrue(t["set_up"])
+        self.assertEqual({p["plugin"] for p in t["plugins"] if p["installed"]} - {"kit-setup"},
+                         {p["plugin"] for p in t["plugins"] if p["default"]})
+
+    def test_broken_profile_still_tours(self):
+        me = self.home / ".claude" / "me"
+        me.mkdir(parents=True)
+        (me / "profile").write_text("not a profile line\n")
+        t = self.tour()
+        self.assertFalse(t["set_up"])
+        self.assertIn("could not be read", t["profile"])
+
+
+class TestTourText(unittest.TestCase):
+    def test_description_forms(self):
+        with tempfile.TemporaryDirectory() as d:
+            md = Path(d) / "SKILL.md"
+            md.write_text("---\nname: x\ndescription: >-\n  Do a thing. Use when\n  asked \"do it\".\nmetadata:\n  a: 1\n---\nbody\n")
+            self.assertEqual(ks.skill_description(md), 'Do a thing. Use when asked "do it".')
+            md.write_text('---\nname: x\ndescription: "Quoted: yes. Use for \\"x y\\"."\n---\n')
+            self.assertTrue(ks.skill_description(md).startswith("Quoted: yes."))
+            md.write_text("no frontmatter\n")
+            self.assertEqual(ks.skill_description(md), "")
+
+    def test_lead_and_use_when(self):
+        self.assertEqual(ks.lead("Guided setup: interviews you."), "Guided setup")
+        self.assertEqual(ks.lead("Packages work; sends on your word."), "Packages work")
+        self.assertEqual(ks.lead("Removes residue (e.g., dead code) without changes."), "Removes residue (e.g., dead code) without changes")
+        self.assertEqual(ks.lead("Drafts replies (e.g. email, i.e. mail) in your voice. More."), "Drafts replies (e.g. email, i.e. mail) in your voice")
+        self.assertEqual(ks.use_when('Does X. Use for "a b". Not for "c d".'), 'Use for "a b"')
+        self.assertEqual(ks.use_when("Does X with no trigger clause."), "")
+        self.assertEqual(ks.use_when("Use of tokens is metered. Use when asked."), "Use when asked")
+        self.assertEqual(ks.use_when("Use of tokens is metered."), "Use of tokens is metered")
+        long = ks.use_when("Use " + "word " * 200, limit=40)
+        self.assertTrue(long.endswith(" …") and len(long) <= 42, long)
+
+
 class TestProfileText(unittest.TestCase):
     def test_set_key(self):
         text = "# a profile\n# shell = zsh\nplugins = a\n"

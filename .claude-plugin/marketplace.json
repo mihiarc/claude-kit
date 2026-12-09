@@ -51,7 +51,7 @@
     {
       "name": "papercuts",
       "source": "./plugins/papercuts",
-      "description": "A papercut log that pays off: a sweep skill that triages it into gotchas, repo PRs you pick and open decisions, and a hook that hands a session the one gotcha line its command or error needs."
+      "description": "Turns your papercut log (what slowed your sessions down) into fixes: a sweep skill that triages it into gotchas, repo PRs you pick and open decisions, and a hook that hands a session the one gotcha line its command or error needs."
     },
     {
       "name": "visual-inventory",

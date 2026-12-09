@@ -1,6 +1,6 @@
 ---
 name: kit-setup
-description: Set up claude-kit for a person from inside Claude Code, with no terminal needed. Interviews them in plain words (who they are, whether they work in git, where their files go, what stays private, how they write), shows the CLAUDE.md and settings it would write, writes them only on a yes through the kit's own installer, backs up every file it replaces, and offers the extras one at a time (status line, session names). Rerun it to change answers later. Use for "set up the kit", "set me up", "install claude-kit", "run kit-setup", "I just installed kit-setup, what now", "change my kit settings", or "redo my setup". Not for starting a task (start-task) or for changing one setting by hand when the person names the file.
+description: Set up claude-kit for a person from inside Claude Code, with no terminal needed. Interviews them in plain words (who they are, whether they work in git, where their files go, what stays private, how they write), shows the CLAUDE.md and settings it would write, writes them only on a yes through the kit's own installer, backs up every file it replaces, and offers the extras one at a time (status line, session names). Rerun it to change answers later. Also gives a short tour of the kit at any time, without rerunning the setup or writing anything: what each installed plugin does, with an example request. Use for "set up the kit", "set me up", "install claude-kit", "run kit-setup", "I just installed kit-setup, what now", "change my kit settings", "redo my setup", and for any question about the kit or how to use one of its plugins, even one whose own skill is loaded: "what can the kit do?", "what's in claude-kit?", "how do I use start-task?", "what is chief-of-staff for?". Not for starting a task (start-task), for running another plugin's own job, or for changing one setting by hand when the person names the file.
 metadata:
   author: mihiarc
   version: "1.0"
@@ -16,8 +16,36 @@ the one installer, a person can start here and switch to `install.sh` later, or 
 
 `scripts/kit_setup.py` (run it with `python3 -I "${CLAUDE_SKILL_DIR}/scripts/kit_setup.py"`)
 does the mechanics: `find-kit`, `stage` (builds the preview in a scratch folder and writes
-nothing else) and `apply` (writes, backs up, installs, checks). `references/interview.md` holds
-the questions and how each answer is written down. Read it before Step 2.
+nothing else), `apply` (writes, backs up, installs, checks) and `tour` (reads only).
+`references/interview.md` holds the questions and how each answer is written down. Read it
+before Step 2.
+
+**A question about the kit is not a setup.** When the person asks what the kit can do, what a
+plugin is for, or how to use one ("how do I use start-task?"), give the tour (below) and stop.
+Don't start the interview, don't stage, and write nothing. If the tour says the kit isn't set up
+yet but the kit's skills are loaded in this session (set up some other way), treat the loaded
+ones as installed. Otherwise end the tour by offering the setup; start it only on a yes.
+
+## The tour
+
+Run `kit_setup.py tour` (or `tour --plugin <name>` when they asked about one plugin or skill).
+It finds the kit itself (or takes `--kit <kit>`), reads the kit's `.claude-plugin/marketplace.json`,
+each plugin's skills and the person's profile, and prints each plugin with a short line and a
+`cue`: the "Use…" clause of each of its skills. It writes nothing. From it, tell the person:
+
+- **Each installed plugin, one line**: its name, its line from the tour in plain words, and one
+  example request in quotes, something they could type tomorrow. Write the example from the
+  cue, about their own work where you know it (from the interview, or this conversation), and
+  never with a `<placeholder>` left in it. A plugin with several skills gets one example each.
+- **How they fit together**, in a sentence or two, only for plugins they have. The tour lists the
+  installed skills whose descriptions name each other (chief-of-staff names start-task: tasks
+  started with start-task land on chief-of-staff's board), and the cues show the rest (the
+  papercut log that sessions write to is what papercut-sweep sweeps).
+- **What else the kit has**: the plugins not installed, one short line each with no example,
+  and that a rerun of this skill adds any of them. Skip this part when they asked about one plugin.
+
+Keep it short: a screenful at most. When the tour fails (no kit found), say what `find-kit`
+reports, as in Step 1.2.
 
 ## Rules that hold throughout
 
@@ -174,7 +202,9 @@ Tell the person, briefly:
 - **Duplicates:** if `duplicates` listed plugins that are also installed with `/plugin`, the kit
   now provides those skills and hooks itself, so each would appear twice. Give the commands to
   remove the plugin copies (`/plugin uninstall <id>`), and leave running them to the person.
-- **What to try first:** "start a task on <something they mentioned>", which runs start-task.
+- **What they have now:** the tour (above), from `kit_setup.py tour --kit <kit>`, which now
+  reads their new profile. Write each example request about something they mentioned in the
+  interview. Then **what to try first**: one of those requests, usually start-task's.
 - They can rerun this skill any time to change an answer, and their own `CLAUDE.md`
   (`~/.claude/me/CLAUDE.md`) is theirs to edit directly.
 
@@ -184,6 +214,7 @@ Delete the scratch folder `$S`.
 
 - `references/interview.md`: the questions, the defaults, and how each answer is written into
   the person's `CLAUDE.md` and profile.
-- `scripts/kit_setup.py`: `find-kit`, `stage`, `apply`. Its docstring gives the answers format.
+- `scripts/kit_setup.py`: `find-kit`, `stage`, `show`, `apply`, `tour`. Its docstring gives the
+  answers format.
 - The kit's `installer/README.md`: the profile keys, the settings override rules and what an
   install does, step by step.

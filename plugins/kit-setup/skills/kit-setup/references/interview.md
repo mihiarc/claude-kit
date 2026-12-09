@@ -38,13 +38,13 @@ for later. On a rerun, say what their files say now and ask only whether they wa
    be fixed later? I'd keep it at `~/.claude/me/papercuts.md`." Yes → `papercuts` in the answers
    and a "Papercut log" line under "Where things live". No → `papercuts: null` and drop that line.
 
-8. **Skills.** Say which skills the setup links, one line each, and ask if that's right:
-   - `start-task`: starts each task in a fresh session with its own folder and notes.
-   - `chief-of-staff`: one session that briefs you each morning on what is due and what waits on you, and steers the others.
-   - `papercuts`: the papercut sweep, and the hook that shows a known fix when a command fails.
-   - `verify-setup` (git users only): writes how to check a change in a repo.
-   The kit's `.claude-plugin/marketplace.json` lists the others with a line each; mention that
-   more exist and add any they ask for. Never `kit-setup` itself: it's already installed.
+8. **Skills.** Run `kit_setup.py tour --kit <kit>`. Before a setup it lists every plugin in the
+   kit with a short line, and marks with `*` the ones the setup links by default; on a rerun it
+   lists what they have now. Say which
+   ones it would link, one plain line each from the tour, and ask if that's right. Leave
+   `verify-setup` out for someone who doesn't work in git: it checks changes in a repo. Mention
+   that more exist, name a few that fit what they told you, and add any they ask for. Never list
+   `kit-setup` itself: it's already installed.
 
 9. **Status line.** "Claude Code can show a line under the prompt with the session's name and how
    much of its memory and usage limits are used. Want it?" It needs `jq`: check `command -v jq`.

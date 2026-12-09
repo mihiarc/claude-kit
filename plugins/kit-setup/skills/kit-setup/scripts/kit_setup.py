@@ -4,13 +4,16 @@
     kit_setup.py find-kit
     kit_setup.py stage --kit K --answers A.json --personal P.md --out DIR
     kit_setup.py apply --stage DIR
+    kit_setup.py tour [--kit K] [--plugin NAME] [--json]
 
 `stage` writes nothing outside DIR. It builds the person's profile, settings overrides and own
 CLAUDE.md in DIR, then has the kit's own installer render ~/.claude/CLAUDE.md and settings.json
 from them (`kit_install.py render`) and list what an install would change (`--dry-run`).
 `apply` writes the three personal-layer files, backing up any it replaces, runs the kit's
 installer, then checks that the installed CLAUDE.md and settings.json equal a fresh render and
-the previewed one, and that a second run would change nothing.
+the previewed one, and that a second run would change nothing. `tour` reads the kit's
+marketplace.json, each plugin's skills and the person's profile, and prints what each plugin does
+with the trigger clause of each of its skills, installed ones first; it writes nothing.
 
 This script never writes ~/.claude/CLAUDE.md or settings.json itself: only the kit's installer
 does, so the guided route and install.sh give the same files.
@@ -522,6 +525,143 @@ def apply(out: Path) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- tour
+
+def skill_description(skill_md: Path) -> str:
+    """The `description` of a SKILL.md's frontmatter, a plain, quoted or folded (>-) value."""
+    lines = skill_md.read_text().splitlines()
+    if not lines or lines[0].strip() != "---":
+        return ""
+    for i, line in enumerate(lines[1:], 1):
+        if line.strip() == "---":
+            break
+        if not line.startswith("description:"):
+            continue
+        v = line[len("description:"):].strip()
+        if v[:1] in (">", "|"):
+            folded = []
+            for more in lines[i + 1:]:
+                if more.strip() and not more.startswith((" ", "\t")):
+                    break
+                folded.append(more.strip())
+            return " ".join(x for x in folded if x)
+        if len(v) > 1 and v[0] == v[-1] and v[0] in "'\"":
+            v = v[1:-1]
+        return v
+    return ""
+
+
+ABBREVIATIONS = ("e.g", "i.e", "etc", "vs", "cf")
+
+
+def lead(description: str) -> str:
+    """A description's lead clause: the text before its first colon, semicolon or sentence end
+    (a full stop that doesn't close an abbreviation such as "e.g.")."""
+    for m in re.finditer(r":\s|;\s|\.(\s|$)", description):
+        if m.group().startswith(".") and description[:m.start()].lower().endswith(ABBREVIATIONS):
+            continue
+        return description[:m.start()].strip()
+    return description.strip().rstrip(".")
+
+
+def use_when(description: str, limit: int = 320) -> str:
+    """A description's trigger clause, from its first "Use" up to its "Not for", cut to `limit`
+    characters at a word. The skill writes each example request from this."""
+    text = description.split("Not for", 1)[0]
+    m = re.search(r"\bUse (it |this )?(for|when|whenever|after|before|on)\b", text) or re.search(r"\bUse\b", text)
+    text = " ".join(text[m.start():].split()).rstrip(" .") if m else ""
+    if len(text) > limit:
+        text = text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + " …"
+    return text
+
+
+def installed_plugins(ki) -> tuple:
+    """(names or None, where from): the plugins line of the profile the last install used (the
+    installer's stamp names it, ~/.claude/me/profile by default); the kit's defaults for an install
+    run with no profile; None before any install."""
+    prof = home() / ".claude" / "me" / "profile"
+    try:
+        stamp = json.loads((home() / ".claude" / ki.STAMP).read_text())
+    except (OSError, ValueError):
+        stamp = None
+    if isinstance(stamp, dict) and stamp.get("profile"):
+        prof = Path(stamp["profile"])
+    elif isinstance(stamp, dict) and not prof.is_file():
+        return list(ki.DEFAULT_PLUGINS), "the kit's defaults (installed with no profile)"
+    if not prof.is_file():
+        return None, f"no profile at {tilde(prof)}"
+    try:
+        raw = ki.parse_profile(prof.read_text())
+    except Exception as e:  # the installer's ProfileError: a broken profile still gets a tour
+        return None, f"{tilde(prof)} could not be read: {e}"
+    names = raw.get("plugins", " ".join(ki.DEFAULT_PLUGINS)).replace(",", " ").split()
+    return (ki.all_plugins() if names == ["all"] else names), tilde(prof)
+
+
+def tour(kit: Path, only: str | None = None) -> dict:
+    """Each plugin in the kit's marketplace.json with the lead clause of its description and, for
+    each of its skills, when to use it; whether it is installed; and which installed skills name
+    another installed skill. `only` keeps one plugin, by its name or one of its skills'. Reads only."""
+    ki = load_installer(kit)
+    market = json.loads((kit / ".claude-plugin" / "marketplace.json").read_text())
+    names, source = installed_plugins(ki)
+    plugins = []
+    for entry in market.get("plugins", []):
+        name = entry.get("name", "")
+        skills = []
+        for md in sorted((kit / "plugins" / name).glob("skills/*/SKILL.md")):
+            d = skill_description(md)
+            skills.append({"skill": md.parent.name, "use_when": use_when(d), "description": d})
+        plugins.append({"plugin": name, "line": lead(entry.get("description", "")),
+                        "installed": name == PLUGIN or (names is not None and name in names),
+                        "default": name in ki.DEFAULT_PLUGINS, "skills": skills})
+    on = {s["skill"] for p in plugins if p["installed"] for s in p["skills"]}
+    links = []
+    for p in plugins:
+        for s in p["skills"] if p["installed"] else []:
+            # Quoted trigger phrases ("how do I use start-task?") are requests, not a tie between skills.
+            text = re.sub(r'"[^"]*"', "", s["description"].split("Not for", 1)[0])
+            links += [[s["skill"], o] for o in sorted(on - {s["skill"]})
+                      if re.search(r"(?<![\w-])" + re.escape(o) + r"(?![\w-])", text)]
+    if only:
+        key = only.strip().lstrip("/").lower()
+        plugins = [p for p in plugins if p["plugin"] == key or any(s["skill"] == key for s in p["skills"])]
+        if not plugins:
+            raise SetupError(f"no plugin or skill named {only!r} in the kit")
+        mine = {s["skill"] for s in plugins[0]["skills"]}
+        links = [l for l in links if mine & set(l)]
+    return {"set_up": names is not None, "profile": source, "plugins": plugins, "links": links}
+
+
+def tour_text(t: dict) -> str:
+    """The tour as plain lines for the skill to work from: each plugin, its line, and a cue per skill."""
+    def rows(p, mark=""):
+        out = [f"- {mark}{p['plugin']}: {p['line']}."]
+        for s in p["skills"]:
+            named = "" if s["skill"] == p["plugin"] else f" (skill {s['skill']})"
+            out.append(f"  cue{named}: {s['use_when'] or s['description'][:200]}")
+        return out
+    on = [p for p in t["plugins"] if p["installed"]]
+    off = [p for p in t["plugins"] if not p["installed"]]
+    lines = []
+    if t["set_up"]:
+        lines.append(f"Installed (from {t['profile']}):")
+        for p in on:
+            lines += rows(p)
+    else:
+        lines.append(f"Not set up yet ({t['profile']}). In the kit, * = linked by the setup unless the person says otherwise:")
+        for p in t["plugins"]:
+            lines += rows(p, "*" if p["default"] else "")
+        off = []
+    if t["links"]:
+        lines.append("Installed skills that name each other:")
+        lines += [f"- {a} names {b}" for a, b in t["links"]]
+    if off:
+        lines.append("In the kit, not installed (a rerun of the setup adds any the person asks for):")
+        for p in off:
+            lines += rows(p)
+    return "\n".join(lines) + "\n"
+
 # ---------------------------------------------------------------- main
 
 def main(argv=None) -> int:
@@ -537,6 +677,10 @@ def main(argv=None) -> int:
     w.add_argument("--stage", type=Path, required=True)
     a = sub.add_parser("apply", help="write what `stage` previewed")
     a.add_argument("--stage", type=Path, required=True)
+    t = sub.add_parser("tour", help="what each plugin does and when to use it; writes nothing")
+    t.add_argument("--kit", type=Path, help="the kit (default: the one find-kit finds)")
+    t.add_argument("--plugin", help="only this plugin or skill")
+    t.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     try:
         if args.cmd == "find-kit":
@@ -549,6 +693,17 @@ def main(argv=None) -> int:
             answers = json.loads(args.answers.read_text())
             info = stage(args.kit.resolve(), answers, args.personal.read_text(), out)
             print(json.dumps(info, indent=2))
+            return 0
+        if args.cmd == "tour":
+            # The kit given, else the one find-kit finds, else the kit this script sits in (a
+            # checkout loaded with --plugin-dir or a linked skill folder): the tour only reads.
+            own = Path(__file__).resolve().parents[5]
+            found = None if args.kit else find_kit()["kit"]
+            kit = args.kit or (Path(found) if found else None) or (own if kit_state(own) == "ok" else None)
+            if kit is None:
+                raise SetupError("no copy of the kit found; run find-kit to see why")
+            t = tour(kit.resolve(), args.plugin)
+            print(json.dumps(t, indent=2) if args.json else tour_text(t), end="\n" if args.json else "")
             return 0
         if args.cmd == "show":
             settings = json.loads((args.stage / "rendered" / "settings.json").read_text())
