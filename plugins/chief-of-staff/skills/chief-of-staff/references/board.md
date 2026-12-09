@@ -21,7 +21,7 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   - Thread: the baseline year decides whether the methods section needs a rerun.
   - Next: answer the canopy baseline question, then send the methods section.
 - Where: ~/work/example-paper · the shared draft in the team drive
-- Session: example-paper--methods
+- Session: example-paper--methods · Record: ~/work/example-paper/.claude/worktrees/methods
 - Due 2026-12-10: methods section to the co-author
 - You: comment on the co-author's results figures (sent by mail Dec 5)
 - Decide: which baseline year for the canopy layer? (a) 2024 layer, covers the new plots, rerun takes a day · (b) 2020 layer, matches the published numbers, misses 40 plots. Lean (a). Record: ~/work/example-paper/.claude/worktrees/methods
@@ -31,13 +31,25 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 
 ## Example archive move
 - Where: ~/work/archive
+
+# No topic
+
+## Example photo sort
+- Where: ~/claude-tasks/photo-sort
+- Session: photo-sort · Record: ~/claude-tasks/photo-sort
 ```
 
 - **A topic is a `## ` heading** under `# Board`: one area of the user's work, such as a project,
   a client or a part of their life. When the user's CLAUDE.md keeps an index of topics, the board
   has one section per topic it names, in its order; otherwise, one per project the user names.
   Topics under a `# Someday` heading (a top-level `# `, not `## `) are set aside: they keep their
-  lines but stay off the start pass, the calendar check and the interview.
+  lines but stay off the start pass, the calendar check and the interview. A task moved to Someday
+  from a topic that stays active goes there under a `## ` heading with its topic's name.
+- **A task that fits none of the topics** in the user's index waits under a `# No topic` heading,
+  added after the rest when the first such task comes, as a `## <the task in a few words>` section
+  with its lines, until the user places it (SKILL.md, Holding work against the goals). The script
+  lists each one at every start and keeps its lines off the rest of the pass. Once placed, its
+  lines move under the topic's section and the empty section goes.
 - **Each fact is one top-level `- ` line** that starts with its kind. Indented lines belong to the
   line above (a Resume note's Thread and Next). Any other top-level line is flagged by the script.
 - **The `Parked:` line** sits above the first topic and gives the date of the last weekly and
@@ -56,8 +68,10 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   lists one carried twice (SKILL.md, One thing, then ask).
 - **`Where:`** where the work lives: repo, folder, document, thread or channel. Paths and ids are
   fine here; this is what a later session uses to check live state.
-- **`Session:`** the session working on it, as its bare name (`example-paper--methods`), or
-  `none`.
+- **`Session:`** a session working on it, as its bare name (`example-paper--methods`), then
+  ` · Record: <folder>`, the folder that holds its progress record, so a stopped session can be
+  checked and restarted from it; or `none`. One line per session. start-task writes it, or sends
+  it to the session that keeps the board.
 - **`Due <YYYY-MM-DD>: <what>`**, colon included, one line per deadline, with what is due in a
   few words. The date is ISO so the script can read it; the session says it with its weekday. A
   topic with nothing dated is fine. `[cal]` at the end is used only when the user names a

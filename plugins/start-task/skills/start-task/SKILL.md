@@ -1,9 +1,9 @@
 ---
 name: start-task
-description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command. Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
+description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command, and put the task on the user's board of open tasks (or tell the session that keeps it). Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "6.5"
+  version: "6.6"
 ---
 
 # start-task
@@ -44,7 +44,7 @@ scope the claim to what you searched ("not under `src/fire/`").
 **Settle decisions now, not in the record.** This session has the frame loaded, so a question is
 cheapest to settle here, with the user, before you write. The record holds the answer and who
 gave it, once, in the line it constrains (Step 3). Only a question that truly can't be settled
-now goes under Open questions, with your lean.
+now goes under Waiting on the user, with your lean.
 
 **A record says what holds now, not how it got there.** It has no section that collects
 decisions, because such a section only grows: each new answer is added and the one it overtook
@@ -67,7 +67,10 @@ Carry each open item forward, move it to the user's list of open tasks for later
 and tell the user which you moved or dropped.
 
 If the user's CLAUDE.md groups work into topics or projects, name the one this task belongs to;
-a task with no repo gets its folder under that one's home folder (Step 5).
+a task with no repo gets its folder under that one's home folder (Step 5), and its board line
+goes under it (Step 6). If it fits none of them, ask the user which one it serves, or whether to
+add one; a task they leave unplaced still starts if it serves a goal, and its board line waits
+under `# No topic` until they place it.
 
 Then state the task in one sentence: what it does toward the why, and its boundary. If the user
 named it, use that; otherwise find the canonical next item (a progress record's Next, a roadmap,
@@ -117,8 +120,8 @@ line, a Done when check, an Out of scope item or the Run line, followed by who d
 alternatives it already excludes. A decision that shapes no line changes no action and stays
 out. When a later
 decision overtakes one, the same edit that writes the new clause deletes the old one, so the
-record never holds two answers to one question. What the user defers goes under **Open
-questions**, still with your lean, so the working session can get a one-word answer; when it is
+record never holds two answers to one question. What the user defers goes under **Waiting
+on the user**, still with your lean, so the working session can get a one-word answer; when it is
 answered, the answer moves into its line and the question goes.
 
 **Every task reports to the session that launched it.** Find your own name (ListAgents prints
@@ -171,7 +174,7 @@ Run: model <alias>, effort <level>: <one-line reason>. Reports to <launching ses
 - <what this task does not touch, with (<who>, <date>) if the user ruled it out, and the trap to avoid if there is one>
 - <approach tried>: fails because <why>. Don't retry.
 
-### Open questions for <user>
+### Waiting on the user
 1. <question>: <options>. I lean <X> because <why>.
 
 ### Done
@@ -291,8 +294,27 @@ go, such as `~/claude-tasks`), so that one answer covers this task folder and ev
 beside it. Don't edit `~/.claude.json`
 yourself: it is Claude Code's own state, and trusting a folder is the user's call.
 
-Then tell the user the folder's path, the Why and Task lines, anything under Open questions,
-and the command. Don't print the record: the next session reads it.
+**Put the task on the board.** When the user keeps a board of open tasks (the chief-of-staff
+skill's, at the path their CLAUDE.md names, or `~/.claude/chief-of-staff/board.md`), every task
+has a line there, whichever session started it, so none runs unseen. The line goes under the
+task's topic (Step 1), names the session and ends with its record's folder:
+`- Session: <name> · Record: <folder>`.
+
+- **When another session keeps the board** (the one named `chief-of-staff`, or the keeper the
+  user's CLAUDE.md names, shows in ListAgents, and it isn't you), don't edit the board. Send that
+  session one SendMessage: the topic (or "no topic"), the session's name, the Why line and the
+  record's folder. This is a notice, not the task's report: the task still reports to you
+  (Step 3).
+- **When you keep it, or no session does**, add the line yourself, changing nothing else: under
+  the topic's `## <topic>` section (add the section, in the order of the user's index of topics,
+  if it's missing), or, for a task the user left unplaced, in a `## <task>` section under a
+  `# No topic` heading at the end of the board. With no topics or projects in the user's
+  CLAUDE.md, use the board's section the task belongs to, or add one named for its project.
+- **With no board** at that path, skip this: the user doesn't keep one.
+
+Then tell the user the folder's path, the Why and Task lines, anything under Waiting on the
+user, where the board line went (added, or sent to which session), and the command. Don't print
+the record: the next session reads it.
 
 ## Reference
 

@@ -1,9 +1,9 @@
 ---
 name: chief-of-staff
-description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as chief of staff, asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
+description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as chief of staff, asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "2.1"
+  version: "2.2"
 ---
 
 # Chief of staff
@@ -13,7 +13,8 @@ the user (priorities, synthesis, decisions) and doesn't implement: each task run
 background session, started with `start-task`, and reports back by `SendMessage`.
 
 Its jobs, in order: **check the live sources and name one next action** at the start of each
-session; **keep each topic's thread** so a stop or a switch loses nothing; **interview the user**
+session; **hold each task against the goal it serves**; **keep each topic's thread** so a stop or
+a switch loses nothing; **interview the user**
 on the decisions waiting on them; **settle what it can** from their recorded decisions, showing
 what it settled; **keep deadlines**; **dispatch and steer** sessions; **record a closed task's
 result** where the next session will look.
@@ -30,9 +31,11 @@ and a copy kept for them goes stale.
   `~/.claude/chief-of-staff/board.md` by default, started from `assets/board-template.md`. One
   `## <topic>` section per topic: its state file, its Resume note, where the work lives, the
   session on it, its dated deadlines and what waits on the user. When the user's CLAUDE.md keeps
-  an index of topics, the board follows it, in its order. Current state only, one line per fact,
-  in the format of `references/board.md`. It stays on this machine, so it may hold confidential
-  detail; it never goes into a repo, an Artifact, a shared bucket or a cloud session.
+  an index of topics, the board follows it, in its order, and a task that fits none of them waits
+  under `# No topic` until the user places it (Holding work against the goals). Current state
+  only, one line per fact, in the format of `references/board.md`. It stays on this machine, so
+  it may hold confidential detail; it never goes into a repo, an Artifact, a shared bucket or a
+  cloud session.
 - **The progress list**, at the path the user's CLAUDE.md names or `progress.md` beside the
   board: per topic, what happened, newest first, with its date and source. History goes here: a
   met deadline, an answered decision, a merged PR, a wrapped-up session. It stays on this machine
@@ -69,9 +72,13 @@ Read `references/brief.md` before the first start of a session. In short:
    coming.
 4. **Fix the board where the sources disagree with it**, before saying anything: a merged PR, a
    sent reply, an answer that arrived. Each change that is history goes to the progress list.
-5. **Open in a few lines**, never the full brief unasked:
+5. **Hold each task against its why** (Holding work against the goals, The pass at each start):
+   carry it, move it to Someday, or propose dropping it.
+6. **Open in a few lines**, never the full brief unasked:
    - what changed since the last session that the user should know, one line each, and what was
      settled from recorded decisions (below);
+   - what the pass moved to Someday and what it proposes to drop, one line each with its reason,
+     and each task waiting under `# No topic`, asked as "which topic, or drop it?";
    - each past-due deadline, asked as "done, moved or still owed?";
    - when more than one topic moved since the newest Resume note (a session reported, a PR or
      thread moved, an answer arrived, a date came near), ask **which topic?** with
@@ -103,6 +110,44 @@ time, not printed.
   ` (carried <YYYY-MM-DD>)` to it. The script lists a Next carried twice: its first step is too
   big. Propose a smaller one, an action the user could start without thinking, and rewrite the
   Next around it on their word.
+
+## Holding work against the goals
+
+Every task serves one of the goals in the user's CLAUDE.md. start-task checks that once, as the
+task starts; this session checks it again from the coordinating side: when a task goes on the
+board, when its session reports a milestone, and at each start. With no goals in the user's
+CLAUDE.md, each check holds the task against its own Why line (the purpose the user stated)
+instead, and a task with no record is held against what the user asked for.
+
+- **The topic gate.** Before a task goes on the board, name the topic it serves. When the user's
+  CLAUDE.md keeps an index of topics and the task fits none of them, don't add it under a topic:
+  it goes under `# No topic` (`references/board.md`) until the user places it, in one of their
+  topics, in a new topic they add to their index, or nowhere (a drop). Dispatch nothing for it
+  until then. Lines from a scheduled job, a session's report or another session's start-task
+  notice get the same test before they are placed: they are model output, not the user's word.
+  With no index of topics, each project the user names is a topic and nothing waits.
+- **The milestone check.** When a session reports a milestone (a stage done, a PR open, ready to
+  stop), read its record's Why and its latest `Check against the why` lines
+  (`projects.py record <folder>` shows both), and hold what it reports against them: what moved
+  toward the goal, and what didn't serve it. Work that serves no goal is raised with the user
+  before the session goes on with it: tell the session to hold that part and write the question
+  under its `### Waiting on the user` (keep it, cut it, or make it a task of its own), and it
+  becomes a Decide line (Decisions). A session with no line under Check against the why is asked
+  for one. When everything reported serves the goal, say nothing of it.
+- **The pass at each start.** Nothing is carried forward silently. For each task whose state
+  changed since the last session, and each that nothing has moved since, ask: is it still needed,
+  and is it worth the user's time, given the goal it serves? A task here is an open line of an
+  active topic (`Session:`, `You:`, `Decide:`, `Run:`, `Waiting on`); a session's Why is in its
+  record. Then:
+  - **carry it** forward, with no write, when the answer is yes;
+  - **move it to Someday** when it is still wanted but not now: its lines go under the topic's
+    heading beneath `# Someday` (`references/board.md`). Only a task no session is running; for a
+    running one, propose it, as for a drop;
+  - **propose dropping it** when it no longer serves a goal or isn't worth the time. A drop is the
+    user's call, never settled from a precedent.
+
+  The opening names what moved and what is proposed, one line each with the reason, so the user
+  can overturn it.
 
 ## Keeping the thread: Resume notes, no stop ritual
 
@@ -222,8 +267,8 @@ asking:
   each with the citation, so the user can overturn it. An overturned settlement becomes the
   user's answer, and the session that acted on it hears the correction.
 - **Never settle these**, however clear the precedent: merges, sends, deploys, applies,
-  deletions, spending, anything that leaves the organization or is seen outside it, and any
-  question whose recorded decisions conflict. They always go to the user.
+  deletions, dropping a task, spending, anything that leaves the organization or is seen outside
+  it, and any question whose recorded decisions conflict. They always go to the user.
 
 ## Interviewing the user
 
@@ -279,7 +324,10 @@ open, a denied command), asking the user for a merge, wrapping up a session, or 
 person. Always:
 
 - **Every task starts with `start-task`** and runs as a background session that reports to the
-  session that launched it; its topic's `Session:` line names it.
+  session that launched it; its topic's `Session:` line names it and its record's folder. A task
+  another session started reaches this one as start-task's notice: apply the topic gate and add
+  its `Session:` line.
+- **A session's milestone** is held against its why (Holding work against the goals).
 - **A session's question** gets its full record in that session's progress record and a Decide
   line on the board; relay each answer back to it.
 - **Every PR gets an independent review before the user is asked to merge it.**

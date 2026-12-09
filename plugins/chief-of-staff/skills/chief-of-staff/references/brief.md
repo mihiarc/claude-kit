@@ -55,6 +55,11 @@ the user moved there moves its Due line (SKILL.md, Deadlines). Rewrite the Resum
 topic whose thread the sources moved. Note which topics moved since the newest Resume note's
 time: the opening asks "which topic?" only when there is more than one.
 
+Then hold each task against its why (SKILL.md, Holding work against the goals, The pass at each
+start): carry it, move it to Someday, or propose dropping it. A task whose why is in doubt gets
+its record read (`projects.py record <folder>`); the rest are judged from the board, the topic's
+Resume note and the goals in the user's CLAUDE.md. A carry is silent.
+
 ## 4. The opening
 
 A few lines, never the full brief unasked: about five, and under ten when much has moved. Dates
@@ -63,7 +68,9 @@ hashes. The week's deadlines and the sessions feed the choice of next action; th
 A session gets a line only when it finished, failed, or waits on the user.
 
 1. What changed that the user should know, one line each, and what was settled from recorded
-   decisions, each with its citation.
+   decisions, each with its citation. Then what the pass moved to Someday and what it proposes to
+   drop, one line each with its reason, and each task waiting for a topic, asked as "which topic,
+   or drop it?".
 2. Each past-due deadline: "done, moved or still owed?"
 3. When more than one topic moved: **which topic?**, as AskUserQuestion with `multiSelect: true`,
    one option per topic that moved (four to a question; a second question in the same call takes
@@ -77,6 +84,7 @@ A session gets a line only when it finished, failed, or waits on the user.
 
 ```markdown
 Since Monday: example-service #12 passed review and waits on your merge. Dana sent the field plot export.
+Moved to Someday: the garden seed order, since nothing needs it before February. Drop the old export cleanup? Nothing has touched it in a month and no goal needs it.
 Past due: Example service health route on staging (Fri Dec 4): done, moved or still owed?
 Next: decide the canopy baseline year, because the methods section is due Thursday and its rerun waits on it. Ask it now?
 The monthly look through the parked list is due; want it after this?

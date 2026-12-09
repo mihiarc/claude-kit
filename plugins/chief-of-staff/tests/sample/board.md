@@ -19,7 +19,7 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 
 ## Example service
 - Where: example-org/example-service
-- Session: example-service--health
+- Session: example-service--health · Record: ~/work/example-service/.claude/worktrees/health
 - Due 2026-12-04: health route live on staging
 - Due 2026-12-14: release 1.2
 - You: review example-org/example-service#12 (adds the health route)
@@ -43,3 +43,10 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 ## Example archive move
 - Where: ~/work/archive
 - Due 2027-03-01: move the old exports
+
+# No topic
+
+## Example photo sort
+- Where: ~/claude-tasks/photo-sort
+- Session: photo-sort · Record: ~/claude-tasks/photo-sort
+- Due 2026-12-09: first pass of the folders

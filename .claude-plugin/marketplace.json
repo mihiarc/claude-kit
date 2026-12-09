@@ -26,12 +26,12 @@
     {
       "name": "chief-of-staff",
       "source": "./plugins/chief-of-staff",
-      "description": "Runs one chief-of-staff session across all your topics: at each start it checks a private board by topic against live sources and names one next action, asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message."
+      "description": "Runs one chief-of-staff session across all your topics: at each start it checks a private board by topic against live sources and names one next action, asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message. It holds each task against the goal it serves: a task that fits none of your topics waits until you place it, work that serves no goal is raised at its milestone, and each start asks of every task whether it is still worth your time."
     },
     {
       "name": "start-task",
       "source": "./plugins/start-task",
-      "description": "Starts a task in a fresh Claude session: pins the goal it serves, sizes it, settles open decisions with you, and writes its opening progress record (why, what it does with each decision written into the line it constrains, the model and effort, the checks that define done, what is out of scope) where the new session loads it."
+      "description": "Starts a task in a fresh Claude session: pins the goal it serves, sizes it, settles open decisions with you, and writes its opening progress record (why, what it does with each decision written into the line it constrains, the model and effort, the checks that define done, what is out of scope) where the new session loads it. Every task it starts gets a line on your board of open tasks, or a notice to the session that keeps it."
     },
     {
       "name": "human-handoff",

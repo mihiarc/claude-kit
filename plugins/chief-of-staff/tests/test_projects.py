@@ -1,6 +1,7 @@
 """projects.py: the board's deadlines, waiting lines, Resume notes, parked-list reflections and
-sessions reach the start pass with the right line numbers, set-aside topics stay off it, the
-calendar view matches the Due lines, and a progress record is cut to what a check needs."""
+sessions reach the start pass with the right line numbers, set-aside topics stay off it, a task
+with no topic is listed to be placed and kept off the rest, the calendar view matches the Due
+lines, and a progress record is cut to what a check needs, its why and checks against it included."""
 import contextlib
 import datetime as dt
 import io
@@ -97,6 +98,17 @@ class Sample(unittest.TestCase):
         self.assertNotIn("2027-03-01", json.dumps(projects.calendar(self.text)))
         self.assertIn("4 active topics and 1 set aside", self.out)
 
+    def test_a_task_with_no_topic_is_listed_to_be_placed(self):
+        self.assertIn("1 waiting for a topic", self.out)
+        self.assertIn("- Example photo sort (L49-52) · session: photo-sort · record: ~/claude-tasks/photo-sort",
+                      part(self.out, "Waiting for a topic"))
+
+    def test_a_task_with_no_topic_stays_off_the_rest_of_the_pass(self):
+        rest = self.out.split("## Due in the window", 1)[1]
+        self.assertNotIn("photo", rest.split("## Sessions", 1)[0])
+        self.assertNotIn("Dec 9", part(self.out, "Due in the window"))
+        self.assertNotIn("2026-12-09", json.dumps(projects.calendar(self.text)))
+
     def test_a_clean_list_has_no_flags(self):
         self.assertNotIn("over 400", self.out)
         self.assertNotIn("can't read", self.out)
@@ -135,6 +147,11 @@ class Format(unittest.TestCase):
         self.assertIn("- Wed Dec 9: P: the slides (L4)", out)
         self.assertNotIn("in a fence", out)
         self.assertNotIn("Not a project", out)
+
+    def test_a_board_without_a_no_topic_heading_says_nothing_of_it(self):
+        out = run("# Board\n\n## P\n- Where: x\n")
+        self.assertNotIn("waiting for a topic", out)
+        self.assertNotIn("Waiting for a topic", out)
 
     def test_only_a_top_level_someday_sets_topics_aside(self):
         out = run("# Projects\n\n## Someday project\n- Where: x\n\n## Beta\n- Due 2026-12-09: the thing\n")
@@ -211,7 +228,9 @@ class Sessions(unittest.TestCase):
         self.assertIn("- example-paper--methods (aa11, working) · Example paper", out)
         self.assertNotIn("old-task", out)
         self.assertNotIn("someone-chatting", out)  # an interactive session no topic names
-        self.assertIn("Named on the board but not running: example-service--health (Example service)", out)
+        self.assertIn("Named on the board but not running: example-service--health (Example service)"
+                      " · record ~/work/example-service/.claude/worktrees/health", out)
+        self.assertIn("photo-sort (Example photo sort) · record ~/claude-tasks/photo-sort", out)
         self.assertNotIn("none", out)
 
     def test_a_record_next_line_is_shown(self):
@@ -253,6 +272,20 @@ class Record(unittest.TestCase):
         out = projects.record(d)
         self.assertIn("### Waiting on the user", out)
         self.assertIn("1. Which baseline year? Lean (a).", out)
+
+    def test_record_shows_the_why_and_the_latest_checks_against_it(self):
+        checks = "".join(f"- 2026-12-0{i}: check {i}\n" for i in range(1, 6))
+        d = self.write("## Progress\n\nWhy: finish the thesis by May.\nTask: fix the figures.\n\n"
+                       f"### Check against the why\n{checks}\n### Next\n- go\n")
+        out = projects.record(d)
+        self.assertIn("Why: finish the thesis by May.", out)
+        self.assertIn("### Check against the why (last 3 of 5 lines)", out)
+        self.assertIn("check 5", out)
+        self.assertNotIn("check 2", out)
+
+    def test_an_empty_check_against_the_why_says_so(self):
+        out = projects.record(self.write("## Progress\n\nWhy: w.\n\n### Check against the why\n\n### Next\n- go\n"))
+        self.assertIn("(empty: no check against the why yet)", out)
 
     def test_a_huge_record_stays_under_its_budget(self):
         d = self.write("## Progress\n\n### Next\n" + "".join(f"- {'x' * 290}\n" for i in range(40)))

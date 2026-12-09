@@ -85,7 +85,7 @@ denied. (<launching session>, <date>)
   is to measure how far the regional-average method overstates, so a gap is the result, not a
   bug.
 
-### Open questions for <user>
+### Waiting on the user
 1. Age thresholds: pre-1950 and pre-1980 cohorts, as in the manuscript? I lean yes, so the
    result stays comparable to it.
 
