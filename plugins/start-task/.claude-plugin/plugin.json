@@ -1,7 +1,7 @@
 {
   "name": "start-task",
-  "version": "0.6.0",
-  "description": "Starts a task in a fresh Claude session: pins the goal it serves, sizes it, settles open decisions with you, and writes its opening progress record (why, what it does with each decision written into the line it constrains, the model and effort, the checks that define done, what is out of scope) where the new session loads it.",
+  "version": "0.7.0",
+  "description": "Starts a task in a fresh Claude session: pins the goal it serves, sizes it, settles open decisions with you, and writes its opening progress record (why, what it does with each decision written into the line it constrains, the model and effort, the checks that define done, what is out of scope) where the new session loads it. Every task it starts gets a line on your board of open tasks, or a notice to the session that keeps it.",
   "author": {
     "name": "Chris Mihiar",
     "url": "https://github.com/mihiarc"

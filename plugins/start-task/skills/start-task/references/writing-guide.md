@@ -139,7 +139,7 @@ when. Two clauses answering the same question mean the older one was overtaken; 
   symbol names. A fabricated path is worse than an omitted one — and a wrongly-asserted *absence*
   is worse still, since it tells the next session to stop looking.
 - **Decisions are settled** where the user could settle them, each written once in the line it
-  constrains with who and when; what's left under Open questions carries a lean, not just a
+  constrains with who and when; what's left under Waiting on the user carries a lean, not just a
   menu.
 - **Starts from the why**: the Why line names the goal the task serves, and Done when shows it
   served.

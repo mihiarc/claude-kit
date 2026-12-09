@@ -15,13 +15,21 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
    The user's CLAUDE.md may require a wrapper or an interactive launch for some kinds of work
    (cloud credentials, say); follow it.
 3. **Confirm the name registered** with `claude agents --json --all`.
-4. **Name the session on its topic's `Session:` line**, and add a `Due` line for the task if
-   the user gave a date (with its event only when the user names a deadline calendar: SKILL.md,
-   Deadlines). Work that recurs on a schedule is not dispatched as a task: it becomes a skill or
-   a scheduled task.
+4. **Name the session on its topic's `Session:` line**, ending ` · Record: <folder>`, under the
+   topic the gate gives it (SKILL.md, Holding work against the goals), and add a `Due` line for
+   the task if the user gave a date (with its event only when the user names a deadline
+   calendar: SKILL.md, Deadlines). Work that recurs on a schedule is not dispatched as a task:
+   it becomes a skill or a scheduled task.
 
 ## Steering
 
+- **A task another session started** arrives as start-task's notice: its topic, the session's
+  name, its Why and its record's folder. Apply the topic gate, check the folder holds the record
+  (`projects.py record <folder>`), and add its `Session:` line. It still reports to the session
+  that launched it, not to this one.
+- **A milestone** (a stage done, a PR open, ready to stop) is held against the task's why before
+  anything else in the report is acted on (SKILL.md, Holding work against the goals). Work that
+  served no goal is raised with the user before the session goes on with it.
 - **A session's question** is written in full in its own progress record under
   `### Waiting on the user` (start-task's records have that section). Check that it reads on its
   own and that its facts hold, then put a one-line `Decide:` with its lean and `Record:` on the

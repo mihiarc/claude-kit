@@ -10,7 +10,7 @@ Parked: weekly none · monthly none
   - Thread: <what the user was working out, and where the thinking stood>
   - Next: <one action a person could see being done>
 - Where: <repo, folder or document where the work lives> · <thread or channel, if any>
-- Session: <the session working on it, or none>
+- Session: <the session working on it> · Record: <the folder that holds its progress record>, or none
 - Due <YYYY-MM-DD>: <what is due, in a few words>
 - You: <something waiting on the user that isn't a decision: a review, a reply, a call to make>
 - Decide: <the decision, as a question>? (a) <option> · (b) <option>. Lean (a). Record: <the asking task's folder>
