@@ -2,8 +2,8 @@
 """Read the chief-of-staff board for the session's start pass. Nothing here writes a file.
 
 The board is the session's working state, not a page for the user: one `## ` section per topic,
-each with its state file, its Resume note, where the work lives, the session on it, its dated
-deadlines and what waits on the user. A task that fits none of the user's topics waits under a
+each with its kind and the goal it serves, a project's outcome and end, its state file, its Resume
+note, where the work lives, the session on it, its dated deadlines and what waits on the user. A task that fits none of the user's topics waits under a
 `# No topic` heading until the user places it. Its format is in `references/board.md`. This
 script prints what the board and the running sessions say, with line numbers, so the session
 reads only the lines it needs; the rest of the start pass comes from live sources (GitHub, mail, Slack).
@@ -36,7 +36,7 @@ EVENT = "Due: {project} – {what}"  # the title of a deadline's all-day event
 
 H1, H2, H3 = re.compile(r"^# (.+)"), re.compile(r"^## (.+)"), re.compile(r"^### (.+)")
 FENCE = re.compile(r"^\s*(```|~~~)")
-ITEM = re.compile(r"^- (?:\*\*)?(State|Resume|Where|Session|Due|You|Decide|Run|Waiting on)\b((?:[^:]|(?<=\d):(?=\d))*?)(?:\*\*)?:(?!\d)\s*(.*)$")
+ITEM = re.compile(r"^- (?:\*\*)?(Serves|Outcome|State|Resume|Where|Session|Due|You|Decide|Run|Waiting on)\b((?:[^:]|(?<=\d):(?=\d))*?)(?:\*\*)?:(?!\d)\s*(.*)$")
 ISO = re.compile(r"(\d{4}-\d{2}-\d{2})")
 CHECK = re.compile(r"\bcheck(?:\s+back)?(?:\s+on)?\s+(\d{4}-\d{2}-\d{2})")
 SET_ASIDE = ("someday", "set aside", "parked")  # a `# ` heading holding topics off the brief
@@ -46,6 +46,9 @@ PARKED = re.compile(r"^Parked:\s*(.*)$")  # `Parked: weekly <date|none> · month
 RECORD = re.compile(r"\s*\bRecord:\s*(\S+)\s*$")  # a Decide line's pointer to the full record
 WEEK = 7  # days between weekly reflections on the parked list
 ON_CAL = re.compile(r"\s*\[cal\]\s*$")  # a Due line whose event is on the deadline calendar ends `[cal]`
+# `Serves: <goal> (project|area) · shown by <how>`: the topic's kind (PARA) and the goal it serves
+SERVES = re.compile(r"^(.*?)\s*\((project|area)\)\s*(?:·\s*(?:shown by:?\s*)?(.*))?$", re.I)
+ENDS = re.compile(r"\s*·\s*ends?:?\s+(.+)$", re.I)  # an Outcome line's end: a date or the event that ends it
 
 
 def home(path) -> str:
@@ -87,8 +90,9 @@ def parse(text: str) -> dict:
     """The board as {topics: [...], parked: (line, text) or None, over_cap: [(n, len)], unread: [(n, line)]}.
 
     A topic is a `## ` heading. Its items are top-level `- ` lines that start with a known kind
-    (State, Resume, Where, Session, Due, You, Decide, Run, Waiting on); an indented line belongs to
-    the item above it. A topic under a `# ` heading named Someday (or set aside, parked) stays off
+    (Serves, Outcome, State, Resume, Where, Session, Due, You, Decide, Run, Waiting on); an indented
+    line belongs to the item above it. A topic's first Serves line gives its kind (project or area)
+    and the goal it serves; a board without Serves lines reads as it did before they existed. A topic under a `# ` heading named Someday (or set aside, parked) stays off
     the start pass; a section under `# No topic` is a task waiting for the user to place it, listed
     on its own and kept off the rest. The `Parked:` line sits above the first topic."""
     lines = text.split("\n")
@@ -108,7 +112,8 @@ def parse(text: str) -> dict:
         m = H2.match(line)
         if m:
             name = m.group(1).strip()
-            cur = {"name": name, "line": n, "end": n, "aside": aside, "unplaced": unplaced, "items": []}
+            cur = {"name": name, "line": n, "end": n, "aside": aside, "unplaced": unplaced, "items": [],
+                   "serves": None}
             topics.append(cur)
             item = None
             continue
@@ -147,6 +152,21 @@ def parse(text: str) -> dict:
                 item["when"] = s.group(0) if s else ""
                 if item["date"] is None:
                     unread.append((n, line))
+            elif kind == "Serves":
+                s = SERVES.match(rest)
+                item["goal"] = (s.group(1) if s else rest).strip(" ·")
+                item["type"] = s.group(2).lower() if s else ""
+                item["shown"] = (s.group(3) or "").strip() if s else ""
+                if cur["serves"] is None:
+                    cur["serves"] = item
+            elif kind == "Outcome":
+                e = ENDS.search(rest)
+                item["project"] = extra.strip("() ")
+                item["ends"] = e.group(1).strip() if e else ""
+                d = ISO.match(item["ends"])
+                item["date"] = date(d.group(1)) if d else None
+                if e:
+                    item["text"] = rest[: e.start()].strip()
             elif kind in ("Decide", "Session"):
                 r = RECORD.search(rest)
                 if r:
@@ -335,6 +355,8 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
             out.append("- Named on the board but not running: " + ", ".join(
                 f"{n} ({named[n]})" + (f" · record {records[n]}" if records[n] else "") for n in gone))
 
+    out += unstated(active)
+
     if data["over_cap"]:
         out.append(f"\n## Lines over {CAP} characters (rewrite each to current state; history goes to the progress list)")
         out.append("- " + ", ".join(f"L{n} ({k})" for n, k in data["over_cap"]))
@@ -342,6 +364,27 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
         out.append("\n## Lines this script can't read (fix the format: references/board.md)")
         out += [f"- L{n}: {clip(l, 100)}" for n, l in data["unread"]]
     return "\n".join(out) + "\n"
+
+
+def unstated(active: list) -> list:
+    """The active topics that don't yet say what they serve, and the projects with no outcome: one
+    line each kind, for the session to ask the user a few at a time. Nothing when every topic does."""
+    rows = []
+    none = [p for p in active if p["serves"] is None]
+    untyped = [p for p in active if p["serves"] is not None and not p["serves"]["type"]]
+    bare = [p for p in active if p["serves"] is not None and p["serves"]["type"] == "project"
+            and not any(i["kind"] == "Outcome" for i in p["items"])]
+    if none:
+        rows.append(f"- No Serves line ({len(none)}): " + ", ".join(f"{p['name']} (L{p['line']})" for p in none))
+    if untyped:
+        rows.append("- A Serves line with no (project) or (area): "
+                    + ", ".join(f"{p['name']} ({span(p['serves'])})" for p in untyped))
+    if bare:
+        rows.append("- Projects with no Outcome line: " + ", ".join(f"{p['name']} (L{p['line']})" for p in bare))
+    if not rows:
+        return []
+    return ["\n## Topics that don't yet say what they serve (ask the user a few at a time, never as the "
+            "opening's next action: references/board.md, Serves and Outcome)"] + rows
 
 
 def calendar(text: str) -> list:

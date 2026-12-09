@@ -3,7 +3,7 @@ name: chief-of-staff
 description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as chief of staff, asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "2.2"
+  version: "2.3"
 ---
 
 # Chief of staff
@@ -29,8 +29,9 @@ and a copy kept for them goes stale.
 
 - **The board.** One short file, at the path the user's CLAUDE.md names, or
   `~/.claude/chief-of-staff/board.md` by default, started from `assets/board-template.md`. One
-  `## <topic>` section per topic: its state file, its Resume note, where the work lives, the
-  session on it, its dated deadlines and what waits on the user. When the user's CLAUDE.md keeps
+  `## <topic>` section per topic: its kind and the goal it serves, a project's outcome and end,
+  its state file, its Resume note, where the work lives, the session on it, its dated deadlines
+  and what waits on the user. When the user's CLAUDE.md keeps
   an index of topics, the board follows it, in its order, and a task that fits none of them waits
   under `# No topic` until the user places it (Holding work against the goals). Current state
   only, one line per fact, in the format of `references/board.md`. It stays on this machine, so
@@ -65,8 +66,8 @@ Read `references/brief.md` before the first start of a session. In short:
    It prints, with line numbers, what is due in the next 7 days and what is past due, each quiet
    topic's next deadline, what waits on the user (soonest topic deadline first), waiting-on-others
    lines whose check date has come, the Resume notes newest first, any Next carried twice, whether
-   a parked-list reflection is due, and the running sessions with their records' Next. Read the
-   reports waiting for this session.
+   a parked-list reflection is due, the running sessions with their records' Next, and the topics
+   that don't yet say what they serve. Read the reports waiting for this session.
 3. **Check the live sources, all at once**: GitHub, mail and Slack, the week's meetings, and each
    running session. Don't wait on a slow source: go on without it and say which part is still
    coming.
@@ -126,6 +127,14 @@ instead, and a task with no record is held against what the user asked for.
   until then; a session already on it (start-task let the user leave it unplaced) keeps running. Lines from a scheduled job, a session's report or another session's start-task
   notice get the same test before they are placed: they are model output, not the user's word.
   With no index of topics, each project the user names is a topic and nothing waits.
+- **Each topic says what it serves.** Its `Serves:` line gives its kind, a project (it ends) or an
+  area (it goes on), and the goal it serves, by its name in the user's CLAUDE.md, with the
+  evidence its contribution would leave (`references/board.md`). Ask for it when a topic is added
+  or a task is placed in a new one. The script lists the topics that lack it; ask about them a few
+  at a time, with AskUserQuestion, when the user goes through what's waiting or works in that
+  topic, never as the opening's next action, and write only what the user says. A project's
+  `Outcome:` line, its outcome and its end, is written when its first task starts
+  (`references/sessions.md`, Dispatching a task).
 - **The milestone check.** When a session reports a milestone (a stage done, a PR open, ready to
   stop), read its record's Why and its latest `Check against the why` lines
   (`projects.py record <folder>` shows both), and hold what it reports against them: what moved

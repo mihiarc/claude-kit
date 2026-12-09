@@ -52,17 +52,17 @@ class Sample(unittest.TestCase):
 
     def test_due_in_the_window_by_day(self):
         due = part(self.out, "Due in the window")
-        self.assertIn("- Thu Dec 10: Example paper: methods section to the co-author (L14)", due)
-        self.assertIn("- Mon Dec 14: Example service: release 1.2 (L24)", due)
+        self.assertIn("- Thu Dec 10: Example paper: methods section to the co-author (L16)", due)
+        self.assertIn("- Mon Dec 14: Example service: release 1.2 (L28)", due)
         self.assertNotIn("Dec 21", due)  # after the window
         self.assertNotIn("[cal]", self.out)
 
     def test_past_due_is_never_shown_as_due(self):
-        self.assertIn("Fri Dec 4 · Example service: health route live on staging (L23)", part(self.out, "Past due"))
+        self.assertIn("Fri Dec 4 · Example service: health route live on staging (L27)", part(self.out, "Past due"))
         self.assertNotIn("Dec 4", part(self.out, "Due in the window"))
 
     def test_a_quiet_topic_shows_its_next_deadline(self):
-        self.assertIn("- Example app: Fri Jan 15, settings page out of beta (L34)", part(self.out, "Next deadline"))
+        self.assertIn("- Example app: Fri Jan 15, settings page out of beta (L39)", part(self.out, "Next deadline"))
 
     def test_a_topic_with_no_date_is_fine(self):
         self.assertNotIn("Example garden", part(self.out, "Next deadline"))
@@ -78,7 +78,7 @@ class Sample(unittest.TestCase):
 
     def test_a_decision_is_one_line_pointing_at_its_record(self):
         waits = part(self.out, "Waiting on the user")
-        self.assertIn("(b) 2020 layer, matches the published numbers, misses 40 plots. Lean (a). (L17)"
+        self.assertIn("(b) 2020 layer, matches the published numbers, misses 40 plots. Lean (a). (L19)"
                       " · record: ~/work/example-paper/.claude/worktrees/methods", waits)
 
     def test_waiting_on_others_only_once_the_check_date_comes(self):
@@ -88,7 +88,7 @@ class Sample(unittest.TestCase):
 
     def test_resume_notes_newest_first_with_thread_and_next(self):
         notes = part(self.out, "Resume notes")
-        self.assertIn("- Example paper, 2026-12-07 17:30 (L9-11)\n  - Thread: the baseline year", notes)
+        self.assertIn("- Example paper, 2026-12-07 17:30 (L11-13)\n  - Thread: the baseline year", notes)
         self.assertLess(notes.index("Example paper"), notes.index("Example app, 2026-12-01 09:10"))
         self.assertIn("  - Next: nothing until the design team answers.", notes)
         self.assertNotIn("carried twice", self.out)
@@ -100,7 +100,7 @@ class Sample(unittest.TestCase):
 
     def test_a_task_with_no_topic_is_listed_to_be_placed(self):
         self.assertIn("1 waiting for a topic", self.out)
-        self.assertIn("- Example photo sort (L49-52) · session: photo-sort · record: ~/claude-tasks/photo-sort",
+        self.assertIn("- Example photo sort (L54-57) · session: photo-sort · record: ~/claude-tasks/photo-sort",
                       part(self.out, "Waiting for a topic"))
 
     def test_a_task_with_no_topic_stays_off_the_rest_of_the_pass(self):
@@ -183,7 +183,7 @@ class Format(unittest.TestCase):
 
     def test_a_topic_without_a_deadline_is_not_asked_for_one(self):
         out = run("# Board\n## Q\n- Where: here\n")
-        self.assertNotIn("Q", out.split("\n", 1)[1])
+        self.assertNotIn("Q", out.split("\n", 1)[1].split("## Topics that don't")[0])
         self.assertNotIn("can't read", out)
 
     def test_a_next_carried_twice_is_a_step_too_big(self):
@@ -201,6 +201,65 @@ class Format(unittest.TestCase):
         self.assertIn("1 active topics and 1 set aside", out)
         self.assertIn("· Decide:", out)
         self.assertIn("monthly reflection", out)
+
+
+class Serves(unittest.TestCase):
+    """A topic's kind and the goal it serves (`Serves:`), and a project's outcome and end (`Outcome:`)."""
+
+    def setUp(self):
+        self.text = SAMPLE.read_text()
+        self.topics = {p["name"]: p for p in projects.parse(self.text)["topics"]}
+        self.out = run(self.text)
+
+    def test_the_serves_line_is_read(self):
+        s = self.topics["Example paper"]["serves"]
+        self.assertEqual((s["goal"], s["type"], s["shown"], s["line"]),
+                         ("publish the science", "project", "the paper's acceptance", 8))
+        self.assertEqual(self.topics["Example service"]["serves"]["type"], "area")
+        self.assertIsNone(self.topics["Example garden"]["serves"])
+
+    def test_the_outcome_line_is_read_with_its_end(self):
+        paper = [i for i in self.topics["Example paper"]["items"] if i["kind"] == "Outcome"][0]
+        self.assertEqual((paper["text"], paper["ends"], paper["date"], paper["project"]),
+                         ("the paper accepted by the journal", "when the journal accepts it", None, ""))
+        release = [i for i in self.topics["Example service"]["items"] if i["kind"] == "Outcome"][0]
+        self.assertEqual((release["project"], release["date"]), ("release 1.2", dt.date(2026, 12, 14)))
+
+    def test_topics_that_dont_say_what_they_serve_are_listed(self):
+        rows = part(self.out, "Topics that don't yet say what they serve")
+        self.assertIn("- No Serves line (1): Example garden (L42)", rows)
+        self.assertIn("- Projects with no Outcome line: Example app (L32)", rows)
+        self.assertNotIn("Example paper", rows)
+        self.assertNotIn("archive", rows)  # Someday
+        self.assertNotIn("photo", rows)  # no topic yet
+
+    def test_a_serves_line_without_a_kind_is_listed(self):
+        rows = part(run("# Board\n\n## P\n- Serves: open tools\n"), "Topics that don't yet say what they serve")
+        self.assertIn("- A Serves line with no (project) or (area): P (L4)", rows)
+
+    def test_every_topic_stating_it_adds_nothing(self):
+        out = run("# Board\n\n## P\n- Serves: open tools (area) · shown by downloads\n- You: x\n")
+        self.assertNotIn("Topics that don't", out)
+        self.assertNotIn("can't read", out)
+
+    def test_the_new_lines_are_not_tasks_or_flags(self):
+        self.assertNotIn("Serves", part(self.out, "Waiting on the user"))
+        self.assertNotIn("Outcome", self.out.split("## Topics that don't")[0])
+        self.assertNotIn("can't read", self.out)
+
+    def test_a_board_without_them_reads_as_before(self):
+        """The old script's output on the sample before these lines existed is the oracle: the new
+        script prints the same, plus only the part listing the topics that don't say what they serve."""
+        before = SAMPLE.with_name("board-before.md").read_text()
+        out = run(before)
+        old, added = out.split("\n## Topics that don't yet say what they serve")
+        self.assertEqual(old, SAMPLE.with_name("brief-before.txt").read_text())
+        self.assertEqual(added.split("\n")[1:],
+                         ["- No Serves line (4): Example paper (L7), Example service (L20), Example app (L28), "
+                          "Example garden (L37)", ""])
+        # the new lines add no deadline: the calendar view differs only in line numbers
+        strip = lambda evs: [(e["date"], e["title"], e["on_calendar"]) for e in evs]
+        self.assertEqual(strip(projects.calendar(before)), strip(projects.calendar(self.text)))
 
 
 class Parked(unittest.TestCase):

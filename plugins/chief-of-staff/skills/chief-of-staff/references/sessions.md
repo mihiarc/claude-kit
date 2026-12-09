@@ -16,7 +16,9 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
    (cloud credentials, say); follow it.
 3. **Confirm the name registered** with `claude agents --json --all`.
 4. **Name the session on its topic's `Session:` line**, ending ` · Record: <folder>`, under the
-   topic the gate gives it (SKILL.md, Holding work against the goals), and add a `Due` line for
+   topic the gate gives it (SKILL.md, Holding work against the goals). When the task is a
+   project's first (start-task, Step 1), add the project's `Outcome:` line beside it, with the
+   outcome and end the user gave (`references/board.md`). Add a `Due` line for
    the task if the user gave a date (with its event only when the user names a deadline
    calendar: SKILL.md, Deadlines). Work that recurs on a schedule is not dispatched as a task:
    it becomes a skill or a scheduled task.
@@ -24,8 +26,9 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
 ## Steering
 
 - **A task another session started** arrives as start-task's notice: its topic, the session's
-  name, its Why and its record's folder. Apply the topic gate, check the folder holds the record
-  (`projects.py record <folder>`), and add its `Session:` line. It still reports to the session
+  name, its Why, its record's folder and, for a project's first task, the project's outcome and
+  end. Apply the topic gate, check the folder holds the record (`projects.py record <folder>`),
+  and add its `Session:` line and any `Outcome:` line. It still reports to the session
   that launched it, not to this one.
 - **A milestone** (a stage done, a PR open, ready to stop) is held against the task's why before
   anything else in the report is acted on (SKILL.md, Holding work against the goals). Work that
