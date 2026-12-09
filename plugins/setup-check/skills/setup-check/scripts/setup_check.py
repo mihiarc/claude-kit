@@ -321,11 +321,11 @@ def kit_rows(rec: dict, latest: dict) -> list:
     reinstall = f"{tilde(kit)}/install.sh" + (f" --profile {tilde(rec['profile'])}" if rec.get("profile") else "")
     if rec.get("unstamped"):
         out.append(row("kit", "claude-kit", "unknown", None, head,
-                       "installed before install.sh recorded its commit, so the settings' kit version isn't known",
+                       f"installed before install.sh recorded its commit, so the settings' kit version isn't known{ver}",
                        reinstall))
     elif head is None:
         out.append(row("kit", "claude-kit", "unknown", rec.get("commit"), None,
-                       f"{tilde(kit)} isn't a git checkout, so its version can't be compared"))
+                       f"{tilde(kit)} isn't a git checkout, so its commit can't be compared{ver}"))
     elif rec.get("commit") and rec["commit"] != head:
         n = git(kit, "rev-list", "--count", f"{rec['commit']}..{head}")
         if n and n != "0":
