@@ -49,6 +49,9 @@ ON_CAL = re.compile(r"\s*\[cal\]\s*$")  # a Due line whose event is on the deadl
 # `Serves: <goal> (project|area) · shown by <how>`: the topic's kind (PARA) and the goal it serves
 SHOWN = re.compile(r"\s*·\s*shown by:?\s*(.*)$", re.I)  # read first, so a line with no kind keeps its goal clean
 SERVES = re.compile(r"^(.*?)\s*\((projects?|areas?)\)\s*(?:·\s*(.*))?$", re.I)
+# `- You (overhead since 2026-12-01): …`: a line that serves no goal but still has to be done
+OVERHEAD = re.compile(r"\s*\(overhead(?:\s+since\s+(\d{4}-\d{2}-\d{2}))?\)", re.I)
+WAITS = ("You", "Decide", "Run")  # the kinds of line that wait on the user
 ENDS = re.compile(r"\s*·\s*ends?:?\s+(.+)$", re.I)  # an Outcome line's end: a date or the event that ends it
 
 
@@ -130,10 +133,15 @@ def parse(text: str) -> dict:
         m = ITEM.match(line)
         if m:
             kind, extra, rest = m.group(1), m.group(2).strip(), m.group(3).lstrip("* ").strip()
+            o = OVERHEAD.search(extra)
+            if o:
+                extra = (extra[: o.start()] + extra[o.end():]).strip()
+                if o.group(1) and date(o.group(1)) is None:
+                    unread.append((n, line))  # a date that doesn't exist
             on_cal = bool(ON_CAL.search(rest))
             rest = ON_CAL.sub("", rest)
             item = {"kind": kind, "line": n, "end": n, "text": rest, "who": "", "date": None, "cal": on_cal,
-                    "sub": [], "record": ""}
+                    "sub": [], "record": "", "overhead": bool(o), "since": date(o.group(1)) if o and o.group(1) else None}
             if kind == "Due":
                 d = ISO.search(extra) or ISO.match(rest)
                 item["date"] = date(d.group(1)) if d else None
@@ -251,6 +259,13 @@ def reflection(parked, today: dt.date) -> list:
 def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> str:
     """What the board and the sessions say, for the session to check against the live sources."""
     data = parse(text)
+    lines = text.split("\n")
+    for p in data["topics"]:
+        for i in p["items"]:
+            if i["since"] and i["since"] > today:  # waiting since a day still to come: counted as undated
+                data["unread"].append((i["line"], lines[i["line"] - 1]))
+                i["since"] = None
+    data["unread"].sort()
     topics = data["topics"]
     active = [p for p in topics if not p["aside"]]
     unplaced = [p for p in topics if p["unplaced"]]
@@ -304,12 +319,14 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
     soonest = {p["name"]: min((i["date"] for i in p["items"] if i["kind"] == "Due" and i["date"]), default=dt.date.max)
                for p in active}
     order = {p["name"]: k for k, p in enumerate(active)}
-    waits = sorted(((p, i) for p in active for i in p["items"] if i["kind"] in ("You", "Decide", "Run")),
+    waits = sorted(((p, i) for p in active for i in p["items"] if i["kind"] in WAITS),
                    key=lambda pi: (soonest[pi[0]["name"]], order[pi[0]["name"]]))
     out.append("\n## Waiting on the user, soonest topic deadline first (rank by what each blocks, "
                "then this order; check each against its live source)")
     out += [f"- {p['name']} · {i['kind']}: {clip(i['text'], CAP if i['kind'] == 'Decide' else 120)} ({span(i)})"
-            + (f" · record: {i['record']}" if i["record"] else "") for p, i in waits] or ["- Nothing."]
+            + (f" · record: {i['record']}" if i["record"] else "")
+            + (" · overhead" if i["overhead"] or overhead_topic(p) else "") for p, i in waits] or ["- Nothing."]
+    out += overhead(waits, today)
     others = items(topics, "Waiting on")
     due_back = [(p, i) for p, i in others if i["date"] and i["date"] <= today]
     undated = [(p, i) for p, i in others if not i["date"]]
@@ -373,6 +390,27 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
         out.append("\n## Lines this script can't read (fix the format: references/board.md)")
         out += [f"- L{n}: {clip(l, 100)}" for n, l in data["unread"]]
     return "\n".join(out) + "\n"
+
+
+def overhead_topic(p: dict) -> bool:
+    """A topic whose Serves line says it serves no goal: `Serves: overhead (area)`."""
+    return p["serves"] is not None and p["serves"]["goal"].lower() == "overhead"
+
+
+def overhead(waits: list, today: dt.date) -> list:
+    """How many of the actions waiting on the user are overhead (marked, or in an overhead topic),
+    and how long the oldest has waited, in one line for the opening. Nothing when there are none."""
+    marked = [(p, i) for p, i in waits if i["overhead"] or overhead_topic(p)]
+    if not marked:
+        return []
+    dated = [i["since"] for _, i in marked if i["since"]]
+    oldest = min(dated) if dated else None
+    undated = len(marked) - len(dated)
+    return ["\n## Overhead waiting on the user (give this in the opening, in one line: SKILL.md, Overhead)",
+            f"- {len(marked)} action{'s' if len(marked) != 1 else ''} at "
+            + ", ".join(span(i) for _, i in sorted(marked, key=lambda pi: pi[1]["line"]))
+            + (f"; the oldest waiting since {day(oldest)}, {(today - oldest).days} days" if oldest else "")
+            + (f"; {undated} with no date" if undated else "") + "."]
 
 
 def unstated(active: list) -> list:

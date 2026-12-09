@@ -3,7 +3,7 @@ name: start-task
 description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command, and put the task on the user's board of open tasks (or tell the session that keeps it). Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "6.7"
+  version: "6.8"
 ---
 
 # start-task
@@ -57,7 +57,10 @@ is wrapped up.
 serves, and how. The why is what the task is for, not what it does: "finish the thesis by May:
 the committee can't sign off on chapter 3 until its survey figures reproduce", not "fix the
 plotting script". If the user gave only the what, propose a why and get their word on it. A task
-that serves none of their goals doesn't start: tell the user instead. When the user's CLAUDE.md
+that serves none of their goals doesn't start: tell the user instead. If it must be done anyway
+(upkeep such as renewing a sign-in or tidying files), the user may call it overhead: then its Why
+line starts `Overhead:` and says why it must be done, and its board line carries the mark,
+`- Session (overhead since <YYYY-MM-DD>): <name> · Record: <folder>` (Step 6). When the user's CLAUDE.md
 names no goals, skip this check, and the Why line gives the purpose the user stated.
 
 **When the task continues earlier work** (a progress record exists, or a session just finished),

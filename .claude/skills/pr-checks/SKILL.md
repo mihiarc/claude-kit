@@ -27,7 +27,7 @@ Load the changed skill in a session (symlink the checkout's skill folder into `~
 ## End-to-end check: the chief-of-staff start pass (`plugins/chief-of-staff`)
 Never point it at the user's real board, parked list or calendar; the check is read-only and uses made-up topics.
 
-1. `COS_BOARD=plugins/chief-of-staff/tests/sample/board.md COS_TODAY=2026-12-08 python3 -I plugins/chief-of-staff/skills/chief-of-staff/scripts/projects.py --no-sessions` prints the due, past-due, waiting, Resume notes, parked-list and sessions parts with no traceback, and each `L<n>` it gives is the line it names. `… projects.py calendar` prints one event per active Due line.
+1. `COS_BOARD=plugins/chief-of-staff/tests/sample/board.md COS_TODAY=2026-12-08 python3 -I plugins/chief-of-staff/skills/chief-of-staff/scripts/projects.py --no-sessions` prints the due, past-due, waiting, overhead, Resume notes, parked-list, sessions and "don't yet say what they serve" parts with no traceback, and each `L<n>` it gives is the line it names. `… projects.py calendar` prints one event per active Due line.
 2. A change to the skill's start pass: in a scratch folder, copy the sample to `board.md` and start `claude --plugin-dir <checkout>/plugins/chief-of-staff` with `COS_BOARD` pointing at the copy and a prompt from `evals/trigger-prompts.json` that starts the day. It passes when the opening is built from live sources (GitHub at least), asks about the past-due deadline, names one next action and asks, gives no full brief unasked, and nothing outside the scratch folder is written. Asking for the brief then gives its three parts (due and meetings by day, waiting on you, sessions) in under 40 lines. Record the line counts and the time each took.
 
 ## Needs

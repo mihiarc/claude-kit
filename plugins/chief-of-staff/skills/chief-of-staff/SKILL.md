@@ -3,7 +3,7 @@ name: chief-of-staff
 description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as chief of staff, asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "2.4"
+  version: "2.5"
 ---
 
 # Chief of staff
@@ -82,6 +82,8 @@ Read `references/brief.md` before the first start of a session. In short:
      and each task waiting under `# No topic`, asked as "which topic, or drop it?";
    - each past-due deadline, asked as "done, moved or still owed?", and each project the script
      lists past its end, asked as "closed, or a new end?";
+   - the script's overhead count, when it gives one, in one line: how many overhead actions wait
+     on the user and how long the oldest has waited (Overhead);
    - when more than one topic moved since the newest Resume note (a session reported, a PR or
      thread moved, an answer arrived, a date came near), ask **which topic?** with
      AskUserQuestion (`multiSelect: true`): one option per topic that moved, each described in
@@ -142,8 +144,9 @@ instead, and a task with no record is held against what the user asked for.
   toward the goal, and what didn't serve it. Work that serves no goal is raised with the user
   before the session goes on with it: tell the session to hold that part and write the question
   under its `### Waiting on the user` (keep it, cut it, or make it a task of its own), and it
-  becomes a Decide line (Decisions). A session with no line under Check against the why is asked
-  for one. When everything reported serves the goal, say nothing of it. A task another session
+  becomes a Decide line (Decisions). A task whose Why starts `Overhead:` was started as overhead
+  on the user's word (start-task, Step 1): hold it against that stated need, not against a goal.
+  A session with no line under Check against the why is asked for one. When everything reported serves the goal, say nothing of it. A task another session
   launched reports there, not here: hold it against its why when the live check reads its record
   and finds a milestone since the last start (new lines under Done or Check against the why), and
   raise what served no goal with the user and with the session that launched it.
@@ -157,10 +160,38 @@ instead, and a task with no record is held against what the user asked for.
     their own beneath `# Someday` (`references/board.md`). Only a task no session is running; for
     a running one, propose it, as for a drop;
   - **propose dropping it** when it no longer serves a goal or isn't worth the time. A drop is the
-    user's call, never settled from a precedent.
+    user's call, never settled from a precedent. Work that serves no goal but still has to be done
+    is overhead instead: mark it (Overhead).
 
   The opening names what moved and what is proposed, one line each with the reason, so the user
   can overturn it.
+
+## Overhead
+
+Some work serves none of the goals and still has to be done: housekeeping, a sign-in to renew,
+invitations to answer, the merge or send a rule keeps for the user's word. It is overhead, a cost
+to reduce, not a goal to advance, so it is marked and counted rather than dropped. Work that
+serves no goal and needn't be done is not overhead: propose dropping it (The pass at each start).
+
+- **Mark it.** A topic that serves no goal says `Serves: overhead (area)`. An overhead line under
+  any other topic carries `(overhead since <YYYY-MM-DD>)` after its kind, dated the day it began
+  waiting: `- You (overhead since 2026-12-01): sort the downloads folder`
+  (`references/board.md`). Mark a line when it goes on the board or when the pass finds it serves
+  no goal; give the date when it is known.
+- **Count it at each start.** The script counts the overhead actions waiting on the user (`You`,
+  `Decide` and `Run` lines that are marked or sit in an overhead topic) and how long the oldest
+  has waited. Other marked lines (an overhead task's `Session:` line, a `Due` or `Waiting on`
+  line) stay marked but are not counted, because they don't wait on the user. The opening gives
+  that count in one line. It is a measure to drive down, not a list to go through.
+- **Propose automating a recurring kind, one at a time.** When the same kind of overhead action
+  comes back (the progress list shows it done before, or it waits under several topics), propose
+  one way to take it off the user: a skill, a scheduled task or a script. One proposal per
+  session, after the next action and only when nothing is past due. A declined one goes to the
+  progress list as a `Decided:` line and is not proposed again unless its facts change. A
+  proposal says what the automation would send or change beyond the user's own machine, and it
+  never takes over an action this skill keeps for the user's word (merges, sends, deploys,
+  applies, deletions, spending). Answering an invitation sends a reply, so it is a send. That
+  rule, and any change to it, is the user's own.
 
 ## Keeping the thread: Resume notes, no stop ritual
 
