@@ -1,0 +1,11 @@
+{
+  "name": "github-docs",
+  "version": "1.0.0",
+  "description": "Teaches a session to read GitHub's own docs exactly before it configures GitHub or answers a feature, permission or plan question: quote the sentence with its URL and date, name where pages disagree, and let the API's answer settle plan gates.",
+  "author": {
+    "name": "Chris Mihiar",
+    "url": "https://github.com/mihiarc"
+  },
+  "repository": "https://github.com/mihiarc/claude-kit",
+  "license": "MIT"
+}
