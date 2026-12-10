@@ -1,6 +1,6 @@
 {
   "name": "claude-kit",
-  "version": "1.4.1",
+  "version": "1.5.1",
   "owner": {
     "name": "Chris Mihiar",
     "url": "https://github.com/mihiarc"
@@ -78,6 +78,11 @@
       "name": "design-flow",
       "source": "./plugins/design-flow",
       "description": "Brings you a design choice the way you decide by eye: 2 or 3 real directions with a lean on a review page (side by side, desktop, dark and a real phone view, a timing chart for motion, each limit with its source), takes your comments and small asks as new takes beside the originals, then builds your pick and opens the PR for your merge. Words are shown in the places they will live."
+    },
+    {
+      "name": "github-docs",
+      "source": "./plugins/github-docs",
+      "description": "Teaches a session to read GitHub's own docs exactly before it configures GitHub or answers a feature, permission or plan question: quote the sentence with its URL and date, name where pages disagree, and let the API's answer settle plan gates."
     },
     {
       "name": "terminal-theme",
