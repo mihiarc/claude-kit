@@ -4,8 +4,10 @@
 The rule it enforces: every PR body ends with a `Verified by:` line naming what ran and what it
 showed, or `none` with the reason. The hook reads the body from `--body`/`-b` or from
 `--body-file`/`-F`. A body it cannot read (`--fill`, `--web`, the editor, a file on stdin or a
-file that is missing) is refused too, with the form to use. Any other command passes untouched,
-and a command the hook cannot parse passes, since the hook is a check and not a sandbox.
+file that is missing) is refused too, with the form to use. A body the shell builds at run time
+(`"$(cat body.md)"`, `"$BODY"`) passes, since the hook cannot see it; a heredoc is read. Any
+other command passes untouched, and a command the hook cannot parse passes, since the hook is a
+check and not a sandbox.
 """
 import json
 import os
@@ -13,18 +15,21 @@ import re
 import shlex
 import sys
 
-LINE = re.compile(r"^\s*Verified by:\s*\S", re.MULTILINE)
-SEPARATORS = {";", "&&", "||", "|", "&"}
+LINE = re.compile(r"^\s*(?:[-*]\s+)?\**Verified by:\**\s*\S", re.MULTILINE)
+RUNTIME = re.compile(r"\$\(|`|\$\{?[A-Za-z_]")
+GOOD = "Verified by: a body built at run time, which the hook cannot read"
+LEADERS = {"then", "do", "else", "if", "!", "{", "time", "command", "exec", "xargs", "nohup"}
 
 
 def segments(command):
     """The command's simple commands, as token lists. shlex keeps a quoted or heredoc-built
     body as one token, so the text of a body is never split on the separators inside it."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|\n")
+    lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     current, out = [], []
     for token in lexer:
-        if token in SEPARATORS:
+        if token and not token.strip(";&|\n"):
             out.append(current)
             current = []
         else:
@@ -35,8 +40,10 @@ def segments(command):
 
 def pr_create_args(tokens):
     """The arguments after `gh pr create`, or None when the tokens are another command."""
+    tokens = [t.lstrip("(") for t in tokens]
     i = 0
-    while i < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[i]):
+    while i < len(tokens) and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[i])
+                               or tokens[i] in LEADERS or not tokens[i]):
         i += 1
     if i >= len(tokens) or os.path.basename(tokens[i]) != "gh":
         return None
@@ -71,6 +78,8 @@ def body_of(args, cwd):
             path = a.split("=", 1)[1]
         i += 1
     if body is not None:
+        if not LINE.search(body) and "<<" not in body and RUNTIME.search(body):
+            return GOOD, None
         return body, None
     if path is None:
         return None, "it gives no --body or --body-file, so the body cannot be checked"
@@ -95,6 +104,10 @@ def check(command, cwd):
     except ValueError:
         return None
     for tokens in parts:
+        words = [t for t in tokens if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t)]
+        if words[:1] == ["cd"] and len(words) > 1 and not RUNTIME.search(words[1]) and words[1] != "-":
+            cwd = os.path.join(cwd or os.getcwd(), os.path.expanduser(words[1]))
+            continue
         args = pr_create_args(tokens)
         if args is None:
             continue
@@ -115,10 +128,14 @@ def main():
         event = json.loads(sys.stdin.read() or "{}")
     except ValueError:
         return 0
-    if event.get("tool_name") != "Bash":
+    if not isinstance(event, dict) or event.get("tool_name") != "Bash":
         return 0
-    command = (event.get("tool_input") or {}).get("command") or ""
-    reason = check(command, event.get("cwd"))
+    tool_input = event.get("tool_input")
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    cwd = event.get("cwd")
+    if not isinstance(command, str):
+        return 0
+    reason = check(command, cwd if isinstance(cwd, str) else None)
     if reason:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -129,4 +146,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:  # a broken check must never block a shell call
+        sys.exit(0)

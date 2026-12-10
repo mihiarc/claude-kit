@@ -54,6 +54,28 @@ class TestCheck(unittest.TestCase):
             self.assertIsNone(hook.check(f"gh pr create -t t -F {d}/good.md", "/tmp"))
             self.assertIn("no `Verified by:`", hook.check("gh pr create -t t -F bad.md", d))
 
+    def test_runtime_body_passes(self):
+        for c in ('gh pr create --title t --body "$(cat body.md)"', 'gh pr create -t t -b "$BODY"',
+                  'gh pr create -t t --body "`cat b.md`"'):
+            self.assertIsNone(hook.check(c, "/tmp"), c)
+
+    def test_bold_or_bulleted_line_passes(self):
+        for body in ("x\n\n**Verified by:** tests", "x\n- Verified by: tests", "x\n* **Verified by**: no"):
+            r = hook.check(f"gh pr create -t t --body {shlex.quote(body)}", "/tmp")
+            (self.assertIsNotNone if body.endswith(": no") else self.assertIsNone)(r, body)
+
+    def test_newline_and_wrappers_are_seen(self):
+        for c in ("git push\ngh pr create --title t --body x", "(gh pr create --title t --body x)",
+                  "if true; then gh pr create -t t -b x; fi", "time gh pr create -t t -b x",
+                  "git push &&\n  gh pr create -t t -b x"):
+            self.assertIsNotNone(hook.check(c, "/tmp"), c)
+
+    def test_body_file_after_cd(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "good.md"), "w") as f:
+                f.write(GOOD)
+            self.assertIsNone(hook.check(f"cd {d} && gh pr create -t t --body-file good.md", "/tmp"))
+
     def test_unparsable_command_passes(self):
         self.assertIsNone(hook.check("gh pr create --body 'unclosed", "/tmp"))
 
@@ -78,9 +100,13 @@ class TestHook(unittest.TestCase):
             self.assertEqual((r.returncode, r.stdout), (0, ""))
 
     def test_bad_input(self):
-        r = subprocess.run([sys.executable, "-I", HOOK], input="not json",
-                           capture_output=True, text=True, timeout=10)
-        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        for raw in ("not json", "null", "[]", '"s"', '{"tool_name":"Bash","tool_input":"x"}',
+                    '{"tool_name":"Bash","tool_input":{"command":5}}',
+                    '{"tool_name":"Bash","tool_input":{"command":["gh","pr","create"]}}',
+                    '{"tool_name":"Bash","cwd":5,"tool_input":{"command":"gh pr create -F b.md"}}'):
+            r = subprocess.run([sys.executable, "-I", HOOK], input=raw,
+                               capture_output=True, text=True, timeout=10)
+            self.assertEqual((r.returncode, r.stderr), (0, ""), raw)
 
 
 if __name__ == "__main__":
