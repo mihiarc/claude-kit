@@ -72,6 +72,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"__KIT__/plugins/verify-setup/hooks/pr_verified_by.py\"; [ -f \"$f\" ] || exit 0; python3 -I \"$f\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [
