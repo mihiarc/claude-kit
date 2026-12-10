@@ -13,7 +13,6 @@ Keep a papercut log, shared by all my Claude sessions, of anything that slowed d
 - Every session has a stable name, which is also its messaging address where sessions can message each other. A new task starts with the start-task skill, which writes its opening progress record in the task's folder, names the session (`<repo>--<task>` for a task in a repo) and gives the command that launches it from that folder. Any other session is named after its repo or folder, by the launcher my CLAUDE.md names or with `--name`.
 - One session works in each checkout. A second session on the same repo gets its own worktree (`claude --worktree <task>`) and a `<repo>--<task>` name. A worktree holds committed files only: commit what the second session needs first, run the repo's setup step in the worktree (such as `uv sync` or `npm install`), and list gitignored files it needs, such as `.env`, in the repo's `.worktreeinclude`.
 - Tidy up without asking once a task's work is merged, or once I've dropped it, with the `wrap-up-task` skill: it checks that nothing is uncommitted or unpushed before it deletes the task's worktree and branches.
-- At start, when the ListAgents tool is available, check it. If another live session has your name, tell me before doing anything else: messages to that name can reach the other session instead of you.
 
 ## Verification (everything I build)
 - Define done before building: name the checks that will show the change works, and put them in the task's progress record.

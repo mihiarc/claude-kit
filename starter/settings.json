@@ -120,6 +120,16 @@
         ]
       },
       {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"__KIT__/plugins/start-task/hooks/session_check.py\"; [ -f \"$f\" ] || exit 0; python3 -I \"$f\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "compact",
         "hooks": [
           {
