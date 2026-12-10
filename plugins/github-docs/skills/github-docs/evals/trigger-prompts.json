@@ -1,0 +1,22 @@
+[
+  {
+    "query": "Can an organization on GitHub Team use organization rulesets?",
+    "should_trigger": true
+  },
+  {
+    "query": "use gh api to update the ruleset on my repo so it requires one approving review before merge",
+    "should_trigger": true
+  },
+  {
+    "query": "is evaluate mode available on the Team plan?",
+    "should_trigger": true
+  },
+  {
+    "query": "undo my last commit but keep the changes staged",
+    "should_trigger": false
+  },
+  {
+    "query": "list my open pull requests with gh",
+    "should_trigger": false
+  }
+]
