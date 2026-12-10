@@ -43,7 +43,7 @@ Read this before dispatching a task, asking the user for a merge, or wrapping up
   fresh session can pick it up.
 - **Every PR gets an independent review before the user is asked to merge it.** The reviewer
   didn't write it: a fresh subagent given the diff, the repo's CLAUDE.md rules and what to look
-  for, told to confirm each finding in the code, and never given the author's conclusions; or
+  for (with the three questions the task record's review line asks), told to confirm each finding in the code, and never given the author's conclusions; or
   the `code-review` skill at `high` in a fresh context (`max` and `ultra` only when the user
   asks). When a session reports a PR open without a review, run one and relay the confirmed
   findings. The author session fixes them, lets CI rerun at the new head, and adds a
