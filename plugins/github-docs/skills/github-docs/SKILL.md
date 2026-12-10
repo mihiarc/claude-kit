@@ -50,14 +50,17 @@ and read its answer.
 
 When a docs page and a live call differ on whether a plan allows something, the call wins. On a
 free personal plan, a private repo answers 403 "Upgrade to GitHub Pro or make this repository
-public" on rulesets and branch protection. Report the call, its status and its message.
+public" on rulesets and branch protection (observed 2026-12-10; the REST docs don't list this
+response). Report the call, its status and its message.
 
 ## Step 5 — Reading protection without admin
 
 `gh api repos/<owner>/<repo>/branches/<branch>/protection` answers 404 to a caller who isn't an
-admin, even when the branch is protected, so a 404 doesn't mean "unprotected". The call
+admin, even when the branch is protected (observed 2026-12-10; the REST docs list 404 only as
+not found), so a 404 doesn't mean "unprotected". The call
 `gh api repos/<owner>/<repo>/rules/branches/<branch>` lists every active rule from repository and
-organization rulesets to anyone with read access.
+organization rulesets to a caller with read access (the REST docs list Metadata read). Rules in
+rulesets set to `evaluate` or `disabled` are not returned.
 
 ## Step 6 — Check the local `gh`
 
@@ -68,5 +71,5 @@ itself. When a `gh` subcommand is missing or too old, use `gh api` with the REST
 
 Answer in this order: the answer, the quoted sentence with its URL and the date read, any
 disagreement between pages with the test that settles it, and what you did not check. When the
-pages disagree and no test has been run, the answer is that they disagree; don't open with a
-yes or no.
+pages disagree and no test has been run, the first line says "The pages disagree" and names
+them; don't open with a yes or no.
