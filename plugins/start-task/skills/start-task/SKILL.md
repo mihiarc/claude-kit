@@ -286,7 +286,7 @@ task's slug: the new folder's name, or, for an existing folder whose name has sp
 or is generic (`Notes`, `New Folder`), a slug made as in Step 5. Add `--bg` to run it as a background session. Launch it yourself only when the user
 asks, or when you are the session that dispatches tasks.
 
-**The name must be free.** Before any launch, look for a session that already holds the name
+**The name must be free.** Before you launch a session yourself, look for a session that already holds the name
 (`claude agents --json --all`) and stop that one first, because messages to a shared name can
 reach either session. After a background launch, run the same command again and confirm that the
 name registered.
