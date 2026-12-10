@@ -54,8 +54,45 @@ class TestRemovable(unittest.TestCase):
                 s("old3", "c", cwd="/w/z"), s("old4", "c2", age=40, cwd="/w/z")]
         self.assertEqual([x["id"] for x in hook.removable(rows, "me", NOW, 14)], ["old4", "old3"])
 
+    def test_starting_folder_and_nested_folders_are_left(self):
+        rows = [s("own", "a", cwd="/w/mine"), s("inside", "b", cwd="/w/mine/sub"), s("above", "c", cwd="/w"),
+                s("near", "d", cwd="/w/mine2"),
+                s("p", "e", cwd="/r/.claude/worktrees/t"), s("live", "f", kind="interactive", state=None, cwd="/r")]
+        # removed: a worktree under a live session's repo, and a folder inside the starting one;
+        # kept: the starting folder itself and the folder above it
+        self.assertEqual(sorted(x["id"] for x in hook.removable(rows, "me", NOW, 14, own_cwd="/w/mine")),
+                         ["inside", "near", "p"])
+
+    def test_folder_with_a_progress_record_is_left(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (("open", "notes\n## Progress\nWhy: x\n"), ("closed", "notes only\n")):
+                os.mkdir(os.path.join(d, name))
+                with open(os.path.join(d, name, "CLAUDE.local.md"), "w") as f:
+                    f.write(text)
+            rows = [s("a", "a", cwd=os.path.join(d, "open")), s("b", "b", cwd=os.path.join(d, "closed"))]
+            self.assertEqual([x["id"] for x in hook.removable(rows, "me", NOW, 14)], ["b"])
+
+    def test_idle_time_comes_from_the_transcript(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "projects", "p"))
+            f = os.path.join(d, "projects", "p", "sid-busy.jsonl")
+            open(f, "w").close()
+            os.utime(f, ((NOW - 2 * D) / 1000,) * 2)
+            old = os.environ.get("CLAUDE_CONFIG_DIR")
+            os.environ["CLAUDE_CONFIG_DIR"] = d
+            try:
+                rows = [s("busy", "a", age=40), s("quiet", "b", age=40)]
+                self.assertEqual([x["id"] for x in hook.removable(rows, "me", NOW, 14)], ["quiet"])
+            finally:
+                os.environ.pop("CLAUDE_CONFIG_DIR") if old is None else os.environ.__setitem__("CLAUDE_CONFIG_DIR", old)
+
+    def test_recently_refused_ids_are_skipped(self):
+        rows = [s("a", "a"), s("b", "b")]
+        self.assertEqual([x["id"] for x in hook.removable(rows, "me", NOW, 14, skip_ids={"a": NOW})], ["b"])
+
     def test_rows_missing_fields_are_skipped(self):
-        rows = [{"kind": "background", "state": "done"}, {"id": "x", "kind": "background", "state": "done"}]
+        rows = [{"kind": "background", "state": "done"}, {"id": "x", "kind": "background", "state": "done"},
+                {"id": "y", "kind": "background", "state": "done", "startedAt": 0}]
         self.assertEqual(hook.removable(rows, "me", NOW, 14), [])
 
 
@@ -76,8 +113,9 @@ class TestTidy(unittest.TestCase):
 class TestEndToEnd(unittest.TestCase):
     """Runs the hook as a process against a fake `claude` that logs every call."""
 
-    def run_hook(self, rows, env=None, title="mine"):
+    def run_hook(self, rows, env=None, title="mine", runs=1):
         with tempfile.TemporaryDirectory() as d:
+            env = dict({"CLAUDE_CONFIG_DIR": os.path.join(d, "config")}, **(env or {}))
             fake, log = os.path.join(d, "claude"), os.path.join(d, "log")
             with open(os.path.join(d, "rows.json"), "w") as f:
                 json.dump(rows, f)
@@ -87,9 +125,10 @@ class TestEndToEnd(unittest.TestCase):
                         "if [ \"$1\" = rm ] && [ \"$2\" = refuse ]; then exit 1; fi\nexit 0\n" % (log, d))
             os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
             e = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"], **(env or {}))
-            p = subprocess.run([sys.executable, "-I", HOOK], input=json.dumps(
-                {"session_id": "me", "session_title": title, "hook_event_name": "SessionStart"}),
-                capture_output=True, text=True, env=e, timeout=30)
+            for _ in range(runs):
+                p = subprocess.run([sys.executable, "-I", HOOK], input=json.dumps(
+                    {"session_id": "me", "session_title": title, "hook_event_name": "SessionStart", "cwd": d}),
+                    capture_output=True, text=True, env=e, timeout=30)
             calls = []
             if os.path.exists(log):
                 with open(log) as f:
@@ -110,10 +149,24 @@ class TestEndToEnd(unittest.TestCase):
         msg = out["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(out["systemMessage"], msg)
         self.assertIn('1 other session(s) hold the name "mine"', msg)
-        self.assertIn("removed 1 background session(s)", msg)
-        self.assertIn("refused 1 (b)", msg)
+        self.assertIn("removed 1 finished background session(s)", msg)
+        self.assertIn("did not remove 1 (b)", msg)
         self.assertIn("2 stopped or blocked", msg)
         self.assertEqual([c for c in calls if c.startswith("rm")], ["rm gone", "rm refuse"])
+
+    def test_a_refusal_is_not_retried_and_a_removed_twin_is_not_reported(self):
+        rows = self.rows()
+        rows[1]["state"] = "done"   # the twin is old and finished, so it is removed
+        p, calls = self.run_hook(rows, runs=2)
+        self.assertEqual([c for c in calls if c.startswith("rm")], ["rm gone", "rm refuse", "rm twin", "rm gone", "rm twin"])
+        self.assertNotIn("hold the name", p.stdout)
+        self.assertNotIn("did not remove", p.stdout)
+
+    def test_malformed_list_and_missing_claude_are_quiet(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = subprocess.run([sys.executable, "-I", HOOK], input="{not json", capture_output=True, text=True,
+                               env={"PATH": d, "HOME": d}, timeout=30)
+        self.assertEqual((p.returncode, p.stdout), (0, ""))
 
     def test_off_switch_keeps_the_name_check(self):
         p, calls = self.run_hook(self.rows(), env={"KIT_SESSION_TIDY": "off"})
