@@ -3,7 +3,7 @@ name: start-task
 description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command, and put the task on the user's board of open tasks (or tell the session that keeps it). Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # start-task
@@ -173,7 +173,7 @@ Run: model <alias>, effort <level>: <one-line reason>. Reports to <launching ses
 ### Done when
 - <end-to-end check>: <what drives the real thing (the repo's `pr-checks` skill, or the app, API, live session or pipeline run if it has none) and what it must show>
 - <check>: <the command, test, number or figure, and what it must show, with (<who>, <date>) if the user set it>
-- Verification: run the repo's checks and its `pr-checks` skill before opening a PR, never open one on a failing check, end the PR body with a `Verified by:` line, and after three failed rounds on the same check stop and report. (user's CLAUDE.md "Verification")
+- Verification: run the repo's checks and its `pr-checks` skill before opening a PR, never open one on a failing check, and end the PR body with a `Verified by:` line. (user's CLAUDE.md "Verification")
 - Independent review: before anyone is asked to merge, <who reviews: a fresh subagent given the diff and the repo's rules but not your conclusions, the `code-review` skill at `high` in a fresh context, or the session this task reports to> reviews the PR. Fix the confirmed findings, let CI rerun at the new head, and add a `Reviewed by:` line beside `Verified by:`: who reviewed, what they found and what was fixed.
 - <how the work lands: the project's branch, commit and PR norms, and the PR's `Verified by:` line>
 - How it closes: <where the result is kept: the merged PR, or the file the user's CLAUDE.md names for the project's current state>. This record is working memory, cleared when the task is wrapped up.
@@ -285,6 +285,11 @@ chose them. The name is `<repo>--<task>` for a task in a repo. For a task with n
 task's slug: the new folder's name, or, for an existing folder whose name has spaces or capitals
 or is generic (`Notes`, `New Folder`), a slug made as in Step 5. Add `--bg` to run it as a background session. Launch it yourself only when the user
 asks, or when you are the session that dispatches tasks.
+
+**The name must be free.** Before you launch a session yourself, look for a session that already holds the name
+(`claude agents --json --all`) and stop that one first, because messages to a shared name can
+reach either session. After a background launch, run the same command again and confirm that the
+name registered.
 
 **Before a background launch, check that the folder is trusted.** `--bg` checks workspace trust
 before it starts, the docs name no flag or setting that skips it, and with no one there to
