@@ -328,7 +328,7 @@ class EndToEnd:
         self.assertTrue((c / "me" / "profile").is_file())
         self.assertEqual((c / "gotchas.md").read_text(), (self.kit / "starter" / "gotchas.md").read_text())
         links = sorted(p.name for p in (c / "skills").iterdir())
-        self.assertEqual(links, sorted(["start-task", "chief-of-staff", "verify-setup", "papercut-sweep", "setup-check"]))
+        self.assertEqual(links, sorted(["start-task", "wrap-up-task", "chief-of-staff", "verify-setup", "papercut-sweep", "setup-check"]))
         stamp = json.loads((c / "kit-install.json").read_text())
         self.assertEqual((stamp["kit"], stamp["me"], stamp["profile"]),
                          (str(self.kit), str(c / "me"), str(c / "me" / "profile")))

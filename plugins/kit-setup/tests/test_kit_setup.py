@@ -188,7 +188,7 @@ class TestNewcomers(Scratch):
         c = self.home / ".claude"
         self.assertEqual((c / "me" / "CLAUDE.md").read_text(), GIT_PERSONAL)
         self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()),
-                         ["chief-of-staff", "papercut-sweep", "start-task", "verify-setup"])
+                         ["chief-of-staff", "papercut-sweep", "start-task", "verify-setup", "wrap-up-task"])
         self.assertIn("statusLine", self.settings())
         self.assertIn('source "$HOME/src/claude-kit/extras/zsh/claude-kit.zsh"', (self.home / ".zshrc").read_text())
         self.assertTrue((c / "me" / "papercuts.md").is_file())
@@ -213,7 +213,7 @@ class TestNewcomers(Scratch):
         self.assertFalse((self.home / ".zshrc").exists())
         self.assertFalse((c / "me" / "papercuts.md").exists())
         self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()),
-                         ["chief-of-staff", "papercut-sweep", "start-task"])
+                         ["chief-of-staff", "papercut-sweep", "start-task", "wrap-up-task"])
         self.assert_equals_render()
         self.assert_safe_defaults()
         self.assert_hooks_idle()
