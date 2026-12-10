@@ -1,6 +1,6 @@
 {
   "name": "chief-of-staff",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Runs one chief-of-staff session across all your topics: at each start it checks a private board by topic against live sources and names one next action, asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message. It holds each task against the goal it serves: a task that fits none of your topics waits until you place it, work that serves no goal is raised at its milestone, and each start asks of every task whether it is still worth your time.",
   "author": {
     "name": "Chris Mihiar",
