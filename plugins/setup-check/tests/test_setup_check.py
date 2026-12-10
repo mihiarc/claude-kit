@@ -139,9 +139,9 @@ class EndToEnd(unittest.TestCase):
 
     def hook_command(self):
         s = json.loads((self.claude / "settings.json").read_text())
-        cmds = [h["command"] for g in s["hooks"]["SessionStart"] if g.get("matcher") == "startup" for h in g["hooks"]]
+        cmds = [h["command"] for g in s["hooks"]["SessionStart"] if g.get("matcher") == "startup" for h in g["hooks"]
+                if "setup_check.py" in h["command"]]
         self.assertEqual(len(cmds), 1)
-        self.assertIn("setup_check.py", cmds[0])
         return cmds[0]
 
     def rows(self, snap):
