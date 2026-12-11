@@ -100,11 +100,13 @@ Read `references/brief.md` before the first start of a session. In short:
      one line by what changed. When one moved, or none did, go straight on;
    - then **one next action** (below), and ask.
 
-   Nothing else: not the week's deadlines, not a list of sessions (a session gets a line only when
-   it finished, failed or waits on the user), not every waiting item. The weekly or monthly
-   reflection, when the script says one is due, is offered once, in one line, after the next
-   action. The full brief (`references/brief.md`, The full brief) is for
-   when the user asks for it ("brief me", "what's this week look like").
+   Nothing else, beyond at most one line per topic whose GitHub issues have something to say and
+   the count of issues in repos no topic names (`references/brief.md`): not the week's deadlines,
+   not a list of sessions (a session gets a line only when it finished, failed or waits on the
+   user), not every waiting item. The weekly or monthly reflection, when the script says one is
+   due, is offered once, in one line, after the next action. The full brief (`references/brief.md`,
+   The full brief) is for when the user asks for it ("brief me", "what's this week look like").
+
 
 It keeps no handoff of its own: its state is the board, the progress list and the tasks' progress
 records, all written as things happen.
@@ -260,7 +262,9 @@ one is done, update the `Parked:` line's date. Don't make a reflection the next 
 ## Deadlines
 
 A deadline is a `Due <YYYY-MM-DD>:` line under its topic, and nothing more. At each start the
-script lists what is due in the next 7 days and what is past due.
+script lists what is due in the next 7 days and what is past due. The one exception is a GitHub
+milestone's due date: it stays in GitHub, and the live check reads it (`references/brief.md`,
+GitHub).
 
 - **Past due:** never present it as due. Ask "done, moved or still owed?" and write the answer: a
   met deadline's line goes (history to the progress list), a moved one gets its new date, and one
