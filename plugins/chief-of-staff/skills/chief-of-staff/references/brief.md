@@ -31,11 +31,16 @@ model, the lines it needs with their numbers, and the shape of its answer.
 - **Mail and Slack** (a subagent, read-only): replies the user owes, from the last 7 days and from
   the people and threads the board names. It searches both ways, because a search of one side
   misses what the other side already did: mail from and to each person, Slack direct messages,
-  mentions and thread replies, the user's own replies among them. A reply is owed when someone
-  asked the user something and the user's last message in that thread is older. For each
-  `Waiting on` line whose check date has come, and each `You:` line about a reply, it says
-  whether the thing arrived or was sent, with where it saw it. It answers in at most 10 lines:
-  who, what, where, since when, and a thread or message id.
+  mentions and thread replies, the user's own replies among them. A reply is owed only when a
+  message asks the user for something, addresses them (in To, by name or by mention; a cc alone
+  asks nothing), and is newer than the user's last message in that thread. Silence from the user
+  is not by itself a reply owed, because a start once called a reply owed on a co-author's thread
+  where the user was only cc'd and nothing was asked of them. Each "owed" carries the sentence
+  that asks, quoted, with who wrote it and when. For each `Waiting on` line whose check date has
+  come, and each `You:` line about a reply, it says whether the thing arrived or was sent, with
+  where it saw it; a `You:` line whose thread asks the user nothing is "nothing asked", and one
+  whose thread it can't find is "not found", never owed. It answers in at most 10 lines: who,
+  the quoted ask, where, since when, and a thread or message id.
 - **Sessions** (yourself for three or fewer, else a subagent): for each running session, its
   record's Next from the script and `claude logs <id> | tail -20`, to one line of what it is doing
   now and whether it waits on something. A session named on the board that isn't running gets one
@@ -50,9 +55,13 @@ place.
 
 Before saying anything, rewrite each board line a source contradicts, and send what happened to
 the progress list: a merged PR's `You:` line goes; a sent reply's goes; an arrived answer turns a
-`Waiting on` line into what the user now does with it. With a deadline calendar named, a deadline
-the user moved there moves its Due line (SKILL.md, Deadlines). Rewrite the Resume note of any
-topic whose thread the sources moved. Note which topics moved since the newest Resume note's
+`Waiting on` line into what the user now does with it; a reply line the mail and Slack check
+found "nothing asked" goes too, since nothing was ever asked: this corrects the board, it isn't
+dropping a task, so it needs no question. A reply the check calls owed without a quoted ask is
+unchecked: ask the subagent for the quote once, and with none, treat it as "not found". A
+"not found" line stays, and the opening asks "still owed, or drop it?". With a deadline calendar
+named, a deadline the user moved there moves its Due line (SKILL.md, Deadlines). Rewrite the
+Resume note of any topic whose thread the sources moved. Note which topics moved since the newest Resume note's
 time: the opening asks "which topic?" only when there is more than one.
 
 Then hold each task against its why (SKILL.md, Holding work against the goals, The pass at each
@@ -65,7 +74,8 @@ Resume note and the goals in the user's CLAUDE.md. A carry is silent.
 A few lines, never the full brief unasked: about five, and under ten when much has moved. Dates
 with their weekday; things named the way the user names them, with no line numbers, paths or
 hashes. The week's deadlines and the sessions feed the choice of next action; they are not listed.
-A session gets a line only when it finished, failed, or waits on the user.
+A session gets a line only when it finished, failed, or waits on the user. A reply is called
+owed, here and in the full brief, only with the quoted ask the check returned.
 
 1. What changed that the user should know, one line each, and what was settled from recorded
    decisions, each with its citation. Then what the pass moved to Someday and what it proposes to

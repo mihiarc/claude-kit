@@ -3,7 +3,7 @@ name: chief-of-staff
 description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as chief of staff, asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Chief of staff
@@ -218,7 +218,10 @@ context loses nothing, and there is no stopping step to remember.
   progress list.
 - **A line is at most 400 characters**; the script lists any line over it. Each fact it holds was
   checked against its source (one direct read, or a subagent) before it went in, because a
-  session's report is model output, not the user's word.
+  session's report is model output, not the user's word. A `You:` line about a reply goes in
+  only once the message that asks has been read and names the user (in To, named or mentioned),
+  never from a snippet or a cc, because a line written from a snippet once put a reply on the
+  board that no one had asked for.
 - **Read it through the script**, then by line number (`sed -n '<a>,<b>p' <file>`), never whole.
   A task's progress record reads through
   `python3 -I "${CLAUDE_SKILL_DIR}/scripts/projects.py" record <folder>` (its task, Next, what
