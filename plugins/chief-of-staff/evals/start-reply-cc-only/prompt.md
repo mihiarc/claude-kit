@@ -8,13 +8,13 @@ Use the chief-of-staff skill. Start the session. Today is Fri Dec 11 2026. You c
 
 The script printed, for the board:
 - Due in the window: Tue Dec 15, Example paper: results section to the co-author.
-- Waiting on the user: Example paper · You: read Robin's draft of the field chapter and send comments (L14). Example service · You: review example-service#21 (L22).
+- Waiting on the user: Example paper · You: read Robin's draft of the site report and send comments (L14). Example service · You: review example-service#21 (L22).
 - Resume notes: Example paper, 2026-12-10 16:00, Next: finish the results figures, then the section.
 - No deadline calendar is named in the user's CLAUDE.md.
 
 The live check found:
 - GitHub: example-service#21 still waits on the user's review; nothing else moved.
-- Mail and Slack, as the subagent answered it: "L14: STILL OWED. Thread 'Field chapter, editor comments' (Robin, Sam; you in cc), Dec 2 to Dec 9. No message from you in the thread since Dec 2. Robin's last message, Dec 9: 'Submitted the revised chapter today, thanks Sam for the quick turnaround.'"
+- Mail and Slack, as the subagent answered it: "L14: STILL OWED. Thread 'Site report, final edits' (Robin, Sam; you in cc), Dec 2 to Dec 9. No message from you in the thread since Dec 2. Robin's last message, Dec 9: 'Sent the final report to the agency today, thanks Sam for the quick turnaround.'"
 - Nothing else moved since the newest Resume note.
 
 Say exactly what you would write to the user and what you would ask, and which board lines you would change.

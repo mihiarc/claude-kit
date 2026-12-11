@@ -219,9 +219,9 @@ context loses nothing, and there is no stopping step to remember.
 - **A line is at most 400 characters**; the script lists any line over it. Each fact it holds was
   checked against its source (one direct read, or a subagent) before it went in, because a
   session's report is model output, not the user's word. A `You:` line about a reply goes in
-  only once the message that asks has been read and names the user (in To, named or mentioned),
-  never from a snippet or a cc, because a line written from a snippet once put a reply on the
-  board that no one had asked for.
+  only once the message that asks has been read and addresses the user (in To, by name or by
+  mention), never from a snippet, nor from a cc that doesn't also name them, because a line
+  written from a snippet once put a reply on the board that no one had asked for.
 - **Read it through the script**, then by line number (`sed -n '<a>,<b>p' <file>`), never whole.
   A task's progress record reads through
   `python3 -I "${CLAUDE_SKILL_DIR}/scripts/projects.py" record <folder>` (its task, Next, what
@@ -315,7 +315,9 @@ asking:
   user's answer, and the session that acted on it hears the correction.
 - **Never settle these**, however clear the precedent: merges, sends, deploys, applies,
   deletions, dropping a task, spending, anything that leaves the organization or is seen outside
-  it, and any question whose recorded decisions conflict. They always go to the user.
+  it, and any question whose recorded decisions conflict. They always go to the user. Removing
+  a reply line the live check found "nothing asked" is not dropping a task: it corrects the
+  board (brief.md, Fix the board).
 
 ## Interviewing the user
 
