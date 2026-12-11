@@ -100,7 +100,8 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
   `Next` that a return finds untouched gets ` (carried <YYYY-MM-DD>)` at its end; the script
   lists one carried twice (SKILL.md, One thing, then ask).
 - **`Where:`** where the work lives: repo, folder, document, thread or channel. Paths and ids are
-  fine here; this is what a later session uses to check live state.
+  fine here; this is what a later session uses to check live state. A repo here (`owner/repo`, or
+  a checkout whose `origin` is one) puts its issues under this topic.
 - **`Session:`** a session working on it, as its bare name (`example-paper--methods`), then
   ` · Record: <folder>`, the folder that holds its progress record (a path with no spaces, last
   on the line), so a stopped session can be checked and restarted from it; or `none`. One line per session. start-task writes it, or sends

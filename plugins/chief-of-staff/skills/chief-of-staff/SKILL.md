@@ -3,7 +3,7 @@ name: chief-of-staff
 description: Run the chief-of-staff session, the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as chief of staff, asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "1.1.1"
+  version: "1.2.0"
 ---
 
 # Chief of staff
@@ -49,6 +49,16 @@ and a copy kept for them goes stale.
 - **The deadline calendar** is a setting, and its default is none: deadlines live on the board.
   Only when the user's CLAUDE.md names one (`deadline calendar: <name>`) does each deadline get an
   event (Deadlines).
+- **Issues live in GitHub.** The board never copies one: a topic's `Where:` line names its repo,
+  and the live check reads the issues there (`references/brief.md`, GitHub). The board keeps only
+  what GitHub can't hold: replies owed, deadlines from contracts and mail, anything confidential.
+  A board line may cite an issue. The cost of having no second copy: an issue with no label or
+  milestone can only be counted, never ranked.
+- **Excluded GitHub owners** are a setting, and its default is none. When the user's CLAUDE.md
+  names some (`GitHub owners excluded: <owner>, ...`, an org or an account such as
+  `example-sideline`), their PRs and issues are never searched, counted or mentioned, because a
+  start once pulled a side business's PRs and issues into a work opening and asked which topic
+  they belonged to.
 - **The session.** Named `chief-of-staff`, the name the tasks it launches report to (start-task
   records it), launched from the board's folder, with any launcher the user's CLAUDE.md names.
 - **Shared projects.** When the user's CLAUDE.md puts a topic's decisions in a shared tool (a
@@ -90,11 +100,13 @@ Read `references/brief.md` before the first start of a session. In short:
      one line by what changed. When one moved, or none did, go straight on;
    - then **one next action** (below), and ask.
 
-   Nothing else: not the week's deadlines, not a list of sessions (a session gets a line only when
-   it finished, failed or waits on the user), not every waiting item. The weekly or monthly
-   reflection, when the script says one is due, is offered once, in one line, after the next
-   action. The full brief (`references/brief.md`, The full brief) is for
-   when the user asks for it ("brief me", "what's this week look like").
+   Nothing else, beyond at most one line per topic whose GitHub issues have something to say and
+   the count of issues in repos no topic names (`references/brief.md`): not the week's deadlines,
+   not a list of sessions (a session gets a line only when it finished, failed or waits on the
+   user), not every waiting item. The weekly or monthly reflection, when the script says one is
+   due, is offered once, in one line, after the next action. The full brief (`references/brief.md`,
+   The full brief) is for when the user asks for it ("brief me", "what's this week look like").
+
 
 It keeps no handoff of its own: its state is the board, the progress list and the tasks' progress
 records, all written as things happen.
@@ -253,7 +265,9 @@ one is done, update the `Parked:` line's date. Don't make a reflection the next 
 ## Deadlines
 
 A deadline is a `Due <YYYY-MM-DD>:` line under its topic, and nothing more. At each start the
-script lists what is due in the next 7 days and what is past due.
+script lists what is due in the next 7 days and what is past due. The one exception is a GitHub
+milestone's due date: it stays in GitHub, and the live check reads it (`references/brief.md`,
+GitHub).
 
 - **Past due:** never present it as due. Ask "done, moved or still owed?" and write the answer: a
   met deadline's line goes (history to the progress list), a moved one gets its new date, and one

@@ -20,14 +20,36 @@ model, the lines it needs with their numbers, and the shape of its answer.
   the window's last day, and, only when the user's CLAUDE.md names a deadline calendar, its
   events from today on. Leave out declined events, all-day markers that aren't meetings (working
   location, out of office), and the deadline calendar's own events from the meetings.
-- **GitHub** (a subagent, read-only, `gh` only): open PRs where the user's review is requested
-  (`gh search prs --review-requested=@me --state=open`); the user's open PRs updated in the last
-  7 days (`gh search prs --author=@me --state=open --updated=">=<date>"`); and each PR a `You:`,
-  `Decide:` or `Where:` line names. For each, `gh pr view <n> -R <repo> --json
-  state,reviewDecision,statusCheckRollup,headRefOid,body` gives whether it merged, CI at the head,
-  and its `Verified by:` and `Reviewed by:` lines. It answers in at most 10 lines: one per PR that
-  waits on the user (to review, or ready to merge on their word), and one per board line a PR
-  state contradicts (merged, closed), with the line number.
+- **GitHub** (a subagent, read-only, `gh` only). Give it, per topic, the repos its `Where:` lines
+  name (`owner/repo`, or a local checkout's `origin`; `grep -n '^- Where:'` on the board), the
+  board lines that cite a PR or an issue, and the repo owners the user's CLAUDE.md excludes.
+  Nothing in a repo an excluded owner holds is searched, read, counted or mentioned, PRs
+  included (SKILL.md, Where things live): each `gh search` below ends with `-- -user:<owner>`
+  per excluded owner, and a topic repo, PR or issue under one is skipped.
+  - **PRs**: open PRs where the user's review is requested (`gh search prs --review-requested=@me
+    --state=open`); the user's open PRs updated in the last 7 days (`gh search prs --author=@me
+    --state=open --updated=">=<date>"`); and each PR a `You:`, `Decide:` or `Where:` line names.
+    For each, `gh pr view <n> -R <repo> --json
+    state,reviewDecision,statusCheckRollup,headRefOid,body` gives whether it merged, CI at the
+    head, and its `Verified by:` and `Reviewed by:` lines.
+  - **Issues**, read where they live, since the board never copies one: in each topic's repos,
+    the open issues assigned to the user (`gh issue list -R <repo> --assignee @me --state open
+    -L 1000 --json number,title,labels,milestone`) and the ones they filed that no one is
+    assigned (`--author @me --search no:assignee`, same flags). One the user filed that someone
+    else is assigned is left out of the user's: it is that person's. GitHub's own fields are
+    the only ranking: an issue assigned to the user with a `decision` label waits on their
+    answer, and a milestone whose `dueOn` is within the 7-day window or past is a deadline.
+    Each issue a board line cites is read (`gh issue view <n> -R <repo> --json state`), and a
+    closed one is reported with the line's number. Open issues of the user's in repos no topic
+    names (`gh search issues --assignee=@me --state=open -L 1000`, and `--author=@me
+    --no-assignee`, less the topics' repos) are counted from the rows returned, never listed.
+  - It answers in at most 10 lines, in this order, cutting from the end: one per PR that waits
+    on the user (to review, or ready to merge on their word); one per board line a PR's or an
+    issue's state contradicts (merged, closed), with the line number; one per topic whose issues
+    have something to say (`<topic>: 29 open, 8 waiting on a decision, milestone 1.2 due Mon Dec
+    14`), topics with a past-due milestone first; and one count of open issues in repos no topic
+    names, when there are any. Topic lines that don't fit join one line: "<n> more topics with
+    issues waiting".
 - **Mail and Slack** (a subagent, read-only): replies the user owes, from the last 7 days and from
   the people and threads the board names. It searches both ways, because a search of one side
   misses what the other side already did: mail from and to each person, Slack direct messages,
@@ -53,16 +75,20 @@ place.
 
 ## 3. Fix the board
 
-Before saying anything, rewrite each board line a source contradicts, and send what happened to
-the progress list: a merged PR's `You:` line goes; a sent reply's goes; an arrived answer turns a
-`Waiting on` line into what the user now does with it; a reply line the mail and Slack check
-found "nothing asked" goes too, since nothing was ever asked: this corrects the board, it isn't
-dropping a task, so it needs no question. A reply the check calls owed without a quoted ask is
-unchecked: ask the subagent for the quote once, and with none, treat it as "not found". A
-"not found" line stays, and the opening asks "still owed, or drop it?". With a deadline calendar
-named, a deadline the user moved there moves its Due line (SKILL.md, Deadlines). Rewrite the
-Resume note of any topic whose thread the sources moved. Note which topics moved since the
-newest Resume note's time: the opening asks "which topic?" only when there is more than one.
+Before saying anything, rewrite each board line a source contradicts, and send what happened to the
+progress list: a merged PR's `You:` line goes; a sent reply's goes; an arrived answer turns a
+`Waiting on` line into what the user now does with it; a line citing an issue that closed goes, or
+is reworded when it holds more than the issue (a reply owed, say). A reply line the mail and Slack
+check found "nothing asked" goes too, since nothing was ever asked: this corrects the board, it
+isn't dropping a task, so it needs no question. A reply the check calls owed without a quoted ask
+is unchecked: ask the subagent for the quote once, and with none, treat it as "not found". A "not
+found" line stays, and the opening asks "still owed, or drop it?". A milestone due in the window or
+past is asked about like a Due line but stays in GitHub, with no copy on the board: the user closes
+or re-dates it there, and the question stops once they have. With a deadline calendar named, a
+deadline the user moved there moves its Due line (SKILL.md, Deadlines). Rewrite the Resume note of
+any topic whose thread the sources moved. Note which topics moved since the newest Resume note's
+time: the opening asks "which topic?" only when there is more than one.
+
 
 Then hold each task against its why (SKILL.md, Holding work against the goals, The pass at each
 start): carry it, move it to Someday, or propose dropping it. A task whose why is in doubt gets
@@ -78,12 +104,15 @@ A session gets a line only when it finished, failed, or waits on the user. A rep
 owed, here and in the full brief, only with the quoted ask the check returned.
 
 1. What changed that the user should know, one line each, and what was settled from recorded
-   decisions, each with its citation. Then what the pass moved to Someday and what it proposes to
-   drop, one line each with its reason, and each task waiting for a topic, asked as "which topic,
-   or drop it?".
-2. Each past-due deadline: "done, moved or still owed?", each project past its end: "closed,
-   or a new end?", and each reply line the check couldn't find: "still owed, or drop it?". Then
-   the overhead count, when the script gives one, in one line.
+   decisions, each with its citation. A topic's issues get at most one line, only when they have
+   something to say (`Example service: 29 open, 8 waiting on a decision`); plain open issues get
+   none unless asked; when more than three topics have one, the rest share a line. Then what the
+   pass moved to Someday and what it proposes to drop, one line each with its reason, and each task
+   waiting for a topic, asked as "which topic, or drop it?".
+2. Each past-due deadline, a milestone's included: "done, moved or still owed?", each project past
+   its end: "closed, or a new end?", and each reply line the check couldn't find: "still owed, or
+   drop it?". Then the overhead count, when the script gives one, and the count of open issues in
+   repos no topic names when it is above 0, one line each.
 3. When more than one topic moved: **which topic?**, as AskUserQuestion with `multiSelect: true`,
    one option per topic that moved (four to a question; a second question in the same call takes
    the rest), each described in one line by what changed and its nearest date within 7 days.
@@ -112,10 +141,12 @@ time zone. Name things the way the user does, with no line numbers, paths or has
    Deadlines first, each with its topic; then the day's meetings by start time and short title,
    up to five, then "+<n> more". Past-due deadlines go in one line at the end of this part, each
    asked as done, moved or still owed. Each quiet topic's next deadline beyond the window can
-   share one line ("Later: Example app Fri Jan 15").
+   share one line ("Later: Example app Fri Jan 15"). A milestone due in the window counts as a
+   deadline here, under its topic.
 2. **Waiting on you**: merges ready on the user's word (with CI, Verified by and Reviewed by
    states), reviews requested, replies owed (who, about what, since when), commands to run, and
-   the decisions by topic, with a note that they are asked next. One line each, soonest deadline
+   the decisions by topic (a topic's `decision` issues as one line with their count), with a note
+   that they are asked next. One line each, soonest deadline
    first.
 3. **Sessions**: one line per running session: what it is doing and what it waits on.
 
