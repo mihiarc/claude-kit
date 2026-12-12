@@ -3,7 +3,7 @@ name: design-flow
 description: How a session brings the user a design choice and carries their pick through to the build. It covers anything they decide by eye, visual or verbal, for their own work or a client's. It brings 2 to 3 directions with a lean, shows them on a review page (side by side, desktop, dark and a real phone view, a timing chart for motion, the limits with their sources), takes their comments and small asks as new takes beside the originals, and after their pick builds, verifies and opens the PR for their merge. Words (taglines, headlines, labels, copy) are shown in the real places they will live. Use it whenever a task has a design question for the user, whether a layout, a section, motion, a map, a logo treatment, a print piece or the wording of a line. Also use it when they say "show me", "give me options", "variations", "which looks better", "try it slower", when they left comments on a review page, and when they have just picked one. Not for setting brand rules (they live wherever the user keeps them), for visual taste alone (frontend-design), or for critiquing a finished design.
 metadata:
   author: mihiarc
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # design-flow
@@ -45,7 +45,7 @@ Read the user's CLAUDE.md for these before the first page:
   `copy.md`, say), from the user's CLAUDE.md or the repo.
 - **The phone to show**: the device the user names. With none named, a large phone: 440 × 956
   CSS px at device scale 3.
-- **Who to report to**: the session the task's record names (often `chief-of-staff`).
+- **Who to report to**: the session the task's record names (often `sanbo`).
 
 ## 1. Bring directions, not an answer
 
@@ -172,7 +172,7 @@ Once they pick:
   calls for one. Merges, deploys and deletions wait for their word, given in the session they are
   talking to.
 
-How tasks are started, reviewed and closed is `start-task`'s and `chief-of-staff`'s job. This
+How tasks are started, reviewed and closed is `start-task`'s and `sanbo`'s job. This
 skill leaves those to them.
 
 ## Words

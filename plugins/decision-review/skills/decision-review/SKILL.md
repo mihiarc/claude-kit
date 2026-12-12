@@ -3,7 +3,7 @@ name: decision-review
 description: Question every decision in force in one of the user's projects or topics, in one pass, and carry it through to the user's rulings. A cheap subagent lists each decision with the reason actually written down for it (or "none recorded"); this session judges each one Keep, Change, Drop or Ask against the topic's goal and its newest direction decision; a page lets the user rule by exception; then, as they rule, peer sessions launched in parallel correct every record each batch of rulings touches, while the session that keeps the state file takes its changes. Use when the user says "review the decisions in <topic>", "question everything in <project>", "audit <topic>'s decisions", "which of these decisions still hold", after a direction change (a new market, a new goal, a dropped rule) leaves older decisions resting on the old premise, or when a state file says to sort facts from assumptions. Not for questioning one decision as it comes up: for that, the four questions in this skill's first paragraph are enough on their own.
 metadata:
   author: mihiarc
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # decision-review
@@ -207,9 +207,9 @@ session, each reviewed and merged as a PR; the last commit reads "docs match the
      wording, and the session carrying it. Tag each "<topic> decision review <date>, row N" so
      the state file and the docs can cite it. Rows ruled as recommended are listed by number; a
      Revisit row stays in force and goes wherever the user keeps questions waiting on them (the
-     chief-of-staff board, if they use one); unruled rows stay in force and aren't listed.
+     sanbo board, if they use one); unruled rows stay in force and aren't listed.
    - **Send the state-file changes to the session that keeps the state files**, with
-     SendMessage: a `chief-of-staff` session when ListAgents shows one live (its name may carry a
+     SendMessage: a `sanbo` session when ListAgents shows one live (its name may carry a
      suffix; use the name a message gave you). It keeps the state files and any standing rules;
      this session doesn't edit them. If none is live, ask the user who should.
    - **Launch a correction session for the batch** with `start-task`, in the background (`claude --bg`), named
@@ -217,7 +217,7 @@ session, each reviewed and merged as a PR; the last commit reads "docs match the
      the batch's rows and replacement wording, tells it to find and correct every document each
      row touches (index, docs, decisions tables, client or customer files, and the stale text in
      those files), to cite "row N" in each change, and to report as `start-task` sets up (to
-     `chief-of-staff` when it is live, otherwise to this session). Confirm the name registered
+     `sanbo` when it is live, otherwise to this session). Confirm the name registered
      with `claude agents --json --all`.
 4. **Keep sessions off each other's files.** Before launching a batch, check which files the
    running batches hold. If the new rows touch one, send them to that session by SendMessage

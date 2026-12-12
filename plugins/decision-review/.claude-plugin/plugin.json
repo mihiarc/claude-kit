@@ -1,6 +1,6 @@
 {
   "name": "decision-review",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Questions every decision in force in one of your projects or topics in one pass: a cheap subagent lists each with the reason written down for it, the session recommends Keep, Change, Drop or Ask against the topic's newest direction, a page lets you rule by exception, and parallel sessions correct every record your rulings touch.",
   "author": {
     "name": "Chris Mihiar",

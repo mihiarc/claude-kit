@@ -92,6 +92,13 @@ class TestProfile(ScratchHome):
         inst.checks()
         self.assertTrue(any("no longer ships stacked-pr-guard" in n for n in inst.notes), inst.notes)
 
+    def test_a_renamed_plugin_is_installed_under_its_new_name(self):
+        cfg = ki.resolve(self.profile("plugins = papercuts chief-of-staff sanbo\n"))
+        self.assertEqual((cfg["plugins"], cfg["renamed"]), (["papercuts", "sanbo"], ["chief-of-staff"]))
+        inst = ki.Installer(cfg, dry=True)
+        inst.checks()
+        self.assertTrue(any("chief-of-staff plugin is now sanbo" in n for n in inst.notes), inst.notes)
+
     def test_errors(self):
         for text in ("kit = /somewhere/else\n", "settings = missing.json\n", "repos = r.txt\n",
                      "shell = fish\n", "me = ~/my layer\n", "me = ~/.claude\n", "me = ~\n", "me = ~/.claude/\n",
@@ -328,7 +335,7 @@ class EndToEnd:
         self.assertTrue((c / "me" / "profile").is_file())
         self.assertEqual((c / "gotchas.md").read_text(), (self.kit / "starter" / "gotchas.md").read_text())
         links = sorted(p.name for p in (c / "skills").iterdir())
-        self.assertEqual(links, sorted(["start-task", "wrap-up-task", "chief-of-staff", "verify-setup", "papercut-sweep", "setup-check"]))
+        self.assertEqual(links, sorted(["start-task", "wrap-up-task", "sanbo", "verify-setup", "papercut-sweep", "setup-check"]))
         stamp = json.loads((c / "kit-install.json").read_text())
         self.assertEqual((stamp["kit"], stamp["me"], stamp["profile"]),
                          (str(self.kit), str(c / "me"), str(c / "me" / "profile")))
@@ -428,6 +435,27 @@ class EndToEnd:
             self.assertIn("settings overrides", r.stderr)
             self.assertEqual(sorted(p.name for p in layer.iterdir()), ["profile", "settings.overrides.json"], bad)
             self.assertFalse((self.home / ".claude").exists(), bad)
+
+    def test_an_install_from_before_a_rename_moves_over(self):
+        """The old link dangles once the kit is pulled; the profile still names the old plugin."""
+        c = self.home / ".claude"
+        (c / "me").mkdir(parents=True)
+        (c / "me" / "profile").write_text("plugins = chief-of-staff\n")
+        (c / "skills").mkdir()
+        (c / "skills" / "chief-of-staff").symlink_to(self.kit / "plugins" / "chief-of-staff" / "skills" / "chief-of-staff")
+        out = self.install("--skip-repos").stdout
+        self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()), ["sanbo"])
+        self.assertTrue((c / "skills" / "sanbo" / "SKILL.md").is_file())
+        self.assertIn("The chief-of-staff plugin is now sanbo. Change it on your profile's plugins line.", out)
+
+    def test_a_default_profile_install_is_told_of_a_rename(self):
+        skills = self.home / ".claude" / "skills"
+        skills.mkdir(parents=True)
+        (skills / "chief-of-staff").symlink_to(self.kit / "plugins" / "chief-of-staff" / "skills" / "chief-of-staff")
+        out = self.install("--skip-repos").stdout
+        self.assertIn("(its plugin is now sanbo)", out)
+        self.assertIn("a board still in ~/.claude/chief-of-staff moves to ~/.claude/sanbo", out)
+        self.assertNotIn("profile's plugins line", out)
 
     def test_profile_changes(self):
         layer = self.home / "layer"
