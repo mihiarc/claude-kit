@@ -1,8 +1,8 @@
 ---
 name: github-docs
-description: Load before configuring GitHub (rulesets, branch protection, Actions, organization settings, any `gh api` write) and before answering a question about a GitHub feature, permission or plan ("can a Team org use X?", "is Y available on Free?", "who can change Z?"). Teaches how to read GitHub's own docs exactly instead of answering from memory, and how to settle a plan question the docs leave open. Not for git itself or for general `gh` usage that changes no setting.
+description: Use before configuring GitHub (rulesets, branch protection, Actions, organization settings, any `gh api` write) and before answering a question about a GitHub feature, permission or plan ("can a Team org use X?", "is Y available on Free?", "who can change Z?"). Teaches how to read GitHub's own docs exactly instead of answering from memory, and how to settle a plan question the docs leave open. Not for git itself or for general `gh` usage that changes no setting.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # github-docs
