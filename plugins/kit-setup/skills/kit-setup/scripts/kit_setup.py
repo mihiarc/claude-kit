@@ -276,7 +276,7 @@ def stage(kit: Path, answers: dict, personal: str, out: Path) -> dict:
         text = set_key(text, "kit", tilde(kit))  # find-kit said why the earlier kit is passed over
     if "plugins" in answers:
         known = ki.all_plugins()
-        names = list(dict.fromkeys(answers["plugins"]))
+        names = ki.current_names(answers["plugins"])
         bad = [n for n in names if n not in known]
         if bad:
             raise SetupError(f"unknown plugin(s) {', '.join(bad)} (known: {', '.join(known)})")
@@ -428,7 +428,7 @@ def duplicate_plugins(kit: Path, raw: dict, ki) -> list:
     exe = shutil.which("claude")
     if not exe:
         return []
-    names = raw.get("plugins", " ".join(ki.DEFAULT_PLUGINS)).replace(",", " ").split()
+    names = ki.current_names(raw.get("plugins", " ".join(ki.DEFAULT_PLUGINS)).replace(",", " ").split())
     names = ki.all_plugins() if names == ["all"] else names
     mkts = {n for n, loc in marketplaces() if loc.resolve() == kit.resolve()} or {"claude-kit"}
     try:
@@ -594,7 +594,7 @@ def installed_plugins(ki) -> tuple:
         raw = ki.parse_profile(prof.read_text())
     except Exception as e:  # the installer's ProfileError: a broken profile still gets a tour
         return None, f"{tilde(prof)} could not be read: {e}"
-    names = raw.get("plugins", " ".join(ki.DEFAULT_PLUGINS)).replace(",", " ").split()
+    names = ki.current_names(raw.get("plugins", " ".join(ki.DEFAULT_PLUGINS)).replace(",", " ").split())
     return (ki.all_plugins() if names == ["all"] else names), tilde(prof)
 
 

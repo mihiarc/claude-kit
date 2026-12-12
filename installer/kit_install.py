@@ -30,8 +30,9 @@ KIT = Path(__file__).resolve().parent.parent
 STARTER = KIT / "starter"
 STAMP = "kit-install.json"  # in ~/.claude: what the settings were built from, read by the setup check
 OVERRIDES = "settings.overrides.json"  # in the personal layer, unless the profile names another file
-DEFAULT_PLUGINS = ["start-task", "chief-of-staff", "verify-setup", "papercuts", "setup-check"]
+DEFAULT_PLUGINS = ["start-task", "sanbo", "verify-setup", "papercuts", "setup-check"]
 RETIRED_PLUGINS = ("stacked-pr-guard", "downloads-tidy", "disk-cleanup-inventory")  # no longer shipped; a profile naming one gets a note
+RENAMED_PLUGINS = {"chief-of-staff": "sanbo"}  # old name -> new; a profile naming the old one still installs
 SHELLS = ("zsh", "bash", "none")
 KEYS = ("kit", "me", "plugins", "shell", "shell_file", "settings", "gotchas", "papercuts", "repos_dir", "repos")
 GITIGNORE = ("CLAUDE.local.md", "**/.claude/settings.local.json", ".playwright-mcp/", ".claude/worktrees/")
@@ -93,6 +94,11 @@ def all_plugins() -> list:
     return sorted(p.name for p in (KIT / "plugins").iterdir() if (p / ".claude-plugin").is_dir())
 
 
+def current_names(names: list) -> list:
+    """Plugin names as the kit ships them now, without repeats."""
+    return list(dict.fromkeys(RENAMED_PLUGINS.get(n, n) for n in names))
+
+
 def resolve(profile_path: Path | None) -> dict:
     """The profile with every default filled in and every path absolute."""
     raw, base = {}, home()
@@ -110,6 +116,8 @@ def resolve(profile_path: Path | None) -> dict:
 
     names = raw.get("plugins", " ".join(DEFAULT_PLUGINS)).replace(",", " ").split()
     known = all_plugins()
+    cfg["renamed"] = [n for n in dict.fromkeys(names) if n in RENAMED_PLUGINS]
+    names = current_names(names)
     if names == ["all"]:
         names = known
     cfg["retired"] = [n for n in dict.fromkeys(names) if n in RETIRED_PLUGINS]
@@ -525,6 +533,9 @@ class Installer:
         for tool, why in (("jq", "the status line needs it"),):
             if not shutil.which(tool):
                 self.notes.append(f"{tool} isn't installed: {why}.")
+        for old in self.cfg["renamed"]:
+            self.notes.append(f"The {old} plugin is now {RENAMED_PLUGINS[old]}; "
+                              "change it on your profile's plugins line.")
         if self.cfg["retired"]:
             self.notes.append(f"The kit no longer ships {', '.join(self.cfg['retired'])}; "
                               "remove it from your profile's plugins line, and the installer skips it meanwhile.")

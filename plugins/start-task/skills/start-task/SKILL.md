@@ -3,7 +3,7 @@ name: start-task
 description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command, and put the task on the user's board of open tasks (or tell the session that keeps it). Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "1.2.1"
+  version: "2.0.0"
 ---
 
 # start-task
@@ -80,7 +80,7 @@ this, never edit it here. When the topic has no `Serves:` line yet, ask the user
 task starts a project. The outcome goes on the board with the task's line (Step 6), not in the
 record: the record's Why and Done when are the task's. If it fits none of them, ask the user which one it serves, or whether to
 add one; a task they leave unplaced still starts if it serves a goal, and its board line waits
-under `# No topic` until they place it (chief-of-staff starts nothing new for it until then).
+under `# No topic` until they place it (sanbo starts nothing new for it until then).
 
 Then state the task in one sentence: what it does toward the why, and its boundary. If the user
 named it, use that; otherwise find the canonical next item (a progress record's Next, a roadmap,
@@ -309,15 +309,15 @@ go, such as `~/claude-tasks`), so that one answer covers this task folder and ev
 beside it. Don't edit `~/.claude.json`
 yourself: it is Claude Code's own state, and trusting a folder is the user's call.
 
-**Put the task on the board.** When the user keeps a board of open tasks (the chief-of-staff
-skill's, at the path their CLAUDE.md names, or `~/.claude/chief-of-staff/board.md`), every task
+**Put the task on the board.** When the user keeps a board of open tasks (the sanbo
+skill's, at the path their CLAUDE.md names, or `~/.claude/sanbo/board.md`), every task
 has a line there, whichever session started it, so none runs unseen. The line goes under the
 task's topic (Step 1), names the session and ends with its record's folder:
 `- Session: <name> · Record: <folder>`. A project's first task also brings the project's
 outcome and end (Step 1): `- Outcome: <outcome> · ends <date or event>`, or
 `- Outcome (<project>): …` for a project inside an area.
 
-- **When another session keeps the board** (the one named `chief-of-staff`, or the keeper the
+- **When another session keeps the board** (the one named `sanbo`, or the keeper the
   user's CLAUDE.md names, shows in ListAgents, and it isn't you), don't edit the board. Send that
   session one SendMessage: the topic (or "no topic"), the session's name, the Why line, the
   record's folder and, for a project's first task, the outcome and end. This is a notice, not the task's report: the task still reports to you
@@ -329,7 +329,9 @@ outcome and end (Step 1): `- Outcome: <outcome> · ends <date or event>`, or
   `# No topic` heading at the end of the board. The record's folder must be a path with no
   spaces. With no topics or projects in the user's
   CLAUDE.md, use the board's section the task belongs to, or add one named for its project.
-- **With no board** at that path, skip this: the user doesn't keep one.
+- **With no board** at that path, skip this: the user doesn't keep one. But when the path is the
+  default and `~/.claude/chief-of-staff/board.md` exists, the board hasn't been moved from the
+  sanbo skill's old name: add no line, and tell the user to move that folder to `~/.claude/sanbo`.
 
 Then tell the user the folder's path, the Why and Task lines, anything under Waiting on the
 user, where the board line went (added, or sent to which session), and the command. Don't print
