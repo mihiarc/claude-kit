@@ -1,9 +1,9 @@
 # Moving from an earlier version
 
-Read this before moving a user's folder from the skill's old name, their questions file (version
-1 of this skill) or their project list (version 2) to the board. The sanbo session does it on this machine, because either file
-may hold confidential detail: never in a repo, a cloud session or a shared tool. Nothing in the
-old file is deleted.
+Read this before moving anything from an earlier version: the folder under the skill's old name,
+a questions file (version 1 of this skill) or a project list (version 2). The sanbo session does it
+on this machine, because any of them may hold confidential detail: never in a repo, a cloud session
+or a shared tool. Nothing in an old file is deleted.
 
 ## From the name chief-of-staff
 
@@ -11,8 +11,8 @@ Until kit 2.0.0 this skill was `chief-of-staff`. The script says so, and starts 
 board is still in the old folder. Only the names changed; the board's format did not.
 
 1. **Move the folder**, with the old session stopped. When `~/.claude/sanbo` doesn't exist yet:
-   `mv ~/.claude/chief-of-staff ~/.claude/sanbo`. When it does, move what is in the old folder
-   into it, and overwrite nothing. A board the user's CLAUDE.md puts elsewhere stays where it is.
+   `mv ~/.claude/chief-of-staff ~/.claude/sanbo`. When it does, `mv -n` what is in the old folder
+   into it, which overwrites nothing, and merge by hand any file both hold (`progress.md`, say). A board the user's CLAUDE.md puts elsewhere stays where it is.
 2. **Restart the session under the new name**, `sanbo`, from the board's folder. Tasks still
    running were told to report to `chief-of-staff`: send each the new name.
 3. **Update the user's setup** on their word: `chief-of-staff` in their CLAUDE.md, launchers and

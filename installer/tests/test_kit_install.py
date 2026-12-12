@@ -446,7 +446,16 @@ class EndToEnd:
         out = self.install("--skip-repos").stdout
         self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()), ["sanbo"])
         self.assertTrue((c / "skills" / "sanbo" / "SKILL.md").is_file())
-        self.assertIn("The chief-of-staff plugin is now sanbo", out)
+        self.assertIn("The chief-of-staff plugin is now sanbo. Change it on your profile's plugins line.", out)
+
+    def test_a_default_profile_install_is_told_of_a_rename(self):
+        skills = self.home / ".claude" / "skills"
+        skills.mkdir(parents=True)
+        (skills / "chief-of-staff").symlink_to(self.kit / "plugins" / "chief-of-staff" / "skills" / "chief-of-staff")
+        out = self.install("--skip-repos").stdout
+        self.assertIn("(its plugin is now sanbo)", out)
+        self.assertIn("a board still in ~/.claude/chief-of-staff moves to ~/.claude/sanbo", out)
+        self.assertNotIn("profile's plugins line", out)
 
     def test_profile_changes(self):
         layer = self.home / "layer"

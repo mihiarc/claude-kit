@@ -304,6 +304,7 @@ class Installer:
         self.stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         self.notes = []
         self.taken = set()
+        self.renamed = set(cfg["renamed"])  # old plugin names this install meets, in the profile or a link
 
     # The plain form of each past-tense verb, for a dry run's "would <verb>".
     PLANNED = {"wrote": "write", "linked": "link", "unlinked": "unlink", "backed up": "back up",
@@ -391,9 +392,14 @@ class Installer:
         plugins_dir = str(cfg["kit"] / "plugins") + "/"
         for l in sorted(skills.iterdir()) if skills.is_dir() else []:
             if l.is_symlink() and l.name not in wanted and os.readlink(l).startswith(plugins_dir):
+                old = os.readlink(l)[len(plugins_dir):].split("/")[0]
                 if not self.dry:
                     l.unlink()
-                self.say("unlinked", f"{l} (its plugin is not in the profile)")
+                if old in RENAMED_PLUGINS:
+                    self.renamed.add(old)
+                    self.say("unlinked", f"{l} (its plugin is now {RENAMED_PLUGINS[old]})")
+                else:
+                    self.say("unlinked", f"{l} (its plugin is not in the profile)")
 
     def personal_layer(self):
         """The layer's CLAUDE.md starts from the template, or from the rules in an existing
@@ -533,9 +539,11 @@ class Installer:
         for tool, why in (("jq", "the status line needs it"),):
             if not shutil.which(tool):
                 self.notes.append(f"{tool} isn't installed: {why}.")
-        for old in self.cfg["renamed"]:
-            self.notes.append(f"The {old} plugin is now {RENAMED_PLUGINS[old]}; "
-                              "change it on your profile's plugins line.")
+        for old in sorted(self.renamed):
+            new = RENAMED_PLUGINS[old]
+            fix = " Change it on your profile's plugins line." if old in self.cfg["renamed"] else ""
+            self.notes.append(f"The {old} plugin is now {new}.{fix} Start its session as {new}; "
+                              f"a board still in ~/.claude/{old} moves to ~/.claude/{new}.")
         if self.cfg["retired"]:
             self.notes.append(f"The kit no longer ships {', '.join(self.cfg['retired'])}; "
                               "remove it from your profile's plugins line, and the installer skips it meanwhile.")

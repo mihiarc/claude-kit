@@ -502,12 +502,13 @@ class OldFolder(unittest.TestCase):
             self.assertEqual(r.stderr.count("\n"), 1, r.stderr)
             self.assertIn("`mv ~/.claude/chief-of-staff ~/.claude/sanbo`", r.stderr)
             self.assertNotIn("board-template.md", r.stderr)
+            self.assertIn("references/migration.md", r.stderr)
             self.assertFalse(new.exists())
             self.assertEqual([p.name for p in old.iterdir()], [name])
 
     def test_a_new_folder_already_there_takes_the_files_not_the_folder(self):
         r, _, _ = self.start(["board.md"], new_dir=True)
-        self.assertIn("`mv ~/.claude/chief-of-staff/* ~/.claude/sanbo/`", r.stderr)
+        self.assertIn("`mv -n ~/.claude/chief-of-staff/* ~/.claude/sanbo/`, and merge by hand", r.stderr)
 
     def test_a_moved_board_or_no_old_board_starts_as_usual(self):
         r, _, _ = self.start([])

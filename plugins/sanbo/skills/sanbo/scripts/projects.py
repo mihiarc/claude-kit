@@ -503,9 +503,11 @@ def unmoved(source: Path) -> "str | None":
         return None
     if not any((old / name).is_file() for name in ("board.md", OLD)):
         return None
-    how = f"`mv {home(old)}/* {home(new)}/`" if new.exists() else f"`mv {home(old)} {home(new)}`"
+    how = (f"`mv -n {home(old)}/* {home(new)}/`, and merge by hand any file both hold" if new.exists()
+           else f"`mv {home(old)} {home(new)}`")
     return (f"The board is still in {home(old)}, this skill's old folder. Move it to {home(new)} "
-            f"({how}), then start again; don't start a new board.")
+            f"({how}); don't start a new board. The session is now named `sanbo` and running tasks "
+            "need that name: the skill's references/migration.md has the steps.")
 
 
 def main(argv: list) -> int:
