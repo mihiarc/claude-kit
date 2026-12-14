@@ -130,13 +130,15 @@ and it is never asked for as a file or a page.
   - **Waiting on you**: what the session needs (a decision, a merge on their word, a command only
     they can run) and what it holds up;
   - **Running**: what it is doing now;
-  - **Finished since <the day of the last start>**: the result in a line, and where the output is.
+  - **Finished since <the day of the last list>** (the date on the last `Touch` line; with none,
+    the newest Resume note's): the result in a line, and where the output is.
     A session that stopped or failed without a result says that instead.
   A session is listed once: one that finished goes under Finished even when its output waits on
   the user (a merge on their word), with that said in its line.
 - **The candidate touch list**: one line per topic that has a reason to be touched today, as
   `<topic>: <the reason, in a few words the user could copy by hand>`. A topic with no reason
-  today is left off. The reasons, each from a source the live check just read, in the order of
+  today is left off, and so is every topic under Someday; a task under `# No topic` is asked
+  about as before, not listed. The reasons, each from a source the live check just read, in the order of
   What comes first (One thing, then ask):
   - **a deadline**: a Due line past due, due today or close enough in the window that today's
     work is needed, said with its weekday;
@@ -150,8 +152,9 @@ and it is never asked for as a file or a page.
 
   Make the list as long as the lists the user has checked off lately (the progress list's `touch
   list` lines); with none yet, at most seven, saying how many more topics have a reason.
-- **Write the day's line** on the board in the same turn: `Touch <YYYY-MM-DD>: <topic> · <topic>`
-  (`references/board.md`). When the user says their own list differs, rewrite the line to theirs.
+- **Write the day's line** on the board before giving the opening: `Touch <YYYY-MM-DD>: <topic>
+  · <topic>` (`references/board.md`), so a start later the same day is a return even if this one
+  is cut short. When the user says their own list differs, rewrite the line to theirs.
 - **Then one next action**: where on the list to start, and why.
 - **What got checked.** When the user says what they checked, in words or with a photo of their
   list (read the image), match each entry to a topic and ask only about what doesn't match. Add
@@ -159,14 +162,16 @@ and it is never asked for as a file or a page.
   <topics> · added by the user: <topics>`, and end the board's line with ` · closed`. A topic the
   user added that wasn't offered is a miss of the candidates: say in one line what source would
   have shown it. When the script says the last list was never closed, ask once, in one line after
-  the next action, what got checked that day; an unanswered ask is not repeated, and the next
-  list replaces the line.
+  the next action, what got checked that day; an unanswered ask is not repeated: the progress list gets `<that day> · touch list · offered:
+  <topics> · not told what got checked`, which counts for neither the frog rule nor the list's
+  length, and the next list replaces the line.
 
 ## One thing, then ask
 
 At the start, at a return, after a decision, and whenever the user asks what's next: name **one**
 next action and why it is first, then ask whether to take it. Show a list only when the user asks
-for one, and never more than a screen of it; a long list is gone through by interview, a few at a
+for one (the day's first start is the one exception: its sessions and touch list come unasked,
+The morning opening), and never more than a screen of it; a long list is gone through by interview, a few at a
 time, not printed.
 
 - **What comes first:** a deadline past due or within the next 7 days, nearest first; then a

@@ -87,7 +87,8 @@ past is asked about like a Due line but stays in GitHub, with no copy on the boa
 or re-dates it there, and the question stops once they have. With a deadline calendar named, a
 deadline the user moved there moves its Due line (SKILL.md, Deadlines). Rewrite the Resume note of
 any topic whose thread the sources moved. Note which topics moved since the newest Resume note's
-time: the opening asks "which topic?" only when there is more than one.
+time: at a return the opening asks "which topic?" only when there is more than one, and at the
+day's first start the touch list stands in for the question.
 
 
 Then hold each task against its why (SKILL.md, Holding work against the goals, The pass at each
@@ -115,9 +116,9 @@ owed, here and in the full brief, only with the quoted ask the check returned.
    drop it?". Then the overhead count, when the script gives one, and the count of open issues in
    repos no topic names when it is above 0, one line each.
 3. At the day's first start (the script's Touch list part says so): the sessions by topic in
-   three groups (waiting on you, running, finished since the last start), then the candidate touch
-   list, one line per topic with its reason (SKILL.md, The morning opening). Write the board's
-   `Touch` line in the same turn. The touch list stands in for "which topic?".
+   three groups (waiting on you, running, finished since the last list's day), then the candidate
+   touch list, one line per topic with its reason (SKILL.md, The morning opening). Write the
+   board's `Touch` line before the opening is given. The touch list stands in for "which topic?".
 4. At a return, when more than one topic moved: **which topic?**, as AskUserQuestion with
    `multiSelect: true`, one option per topic that moved (four to a question; a second question in
    the same call takes the rest), each described in one line by what changed and its nearest date
