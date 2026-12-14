@@ -316,11 +316,14 @@ class Serves(unittest.TestCase):
 
     def test_a_board_without_them_reads_as_before(self):
         """The old script's output on the sample before these lines existed is the oracle: the new
-        script prints the same, plus only the part listing the topics that don't say what they serve."""
+        script prints the same, plus only the part listing the topics that don't say what they serve
+        and the touch-list part, which a board with no `Touch` line reads as the day's first start."""
         before = SAMPLE.with_name("board-before.md").read_text()
         out = run(before)
         old, added = out.split("\n## Topics that don't yet say what they serve")
-        self.assertEqual(old, SAMPLE.with_name("brief-before.txt").read_text())
+        touch = "\n## Touch list\n" + part(old, "Touch list")
+        self.assertIn("No `Touch` line yet", touch)
+        self.assertEqual(old.replace(touch, "\n"), SAMPLE.with_name("brief-before.txt").read_text())
         self.assertEqual(added.split("\n")[1:],
                          ["- No Serves line (4): Example paper (L7), Example service (L20), Example app (L28), "
                           "Example garden (L37)", ""])
@@ -349,6 +352,35 @@ class Parked(unittest.TestCase):
 
     def test_a_board_without_the_line_says_so(self):
         self.assertIn("No `Parked:` line", part(run("# Board\n\n## P\n- Where: x\n"), "Parked list"))
+
+
+class Touch(unittest.TestCase):
+    def touch(self, line, today=TODAY):
+        return part(run(f"# Board\n\nParked: weekly none · monthly none\n{line}\n\n## P\n- Where: x\n", today=today),
+                    "Touch list")
+
+    def test_a_board_without_the_line_is_the_days_first_start(self):
+        self.assertIn("the day's first start", self.touch(""))
+
+    def test_a_list_from_an_earlier_day_is_the_first_start_and_asks_what_got_checked(self):
+        out = self.touch("Touch 2026-12-07: Example paper · Example service")
+        self.assertIn("The day's first start", out)
+        self.assertIn("Last list, Mon Dec 7: Example paper · Example service. Not closed: ask once", out)
+        self.assertIn("rewrite L4", out)
+
+    def test_a_closed_list_is_not_asked_about(self):
+        out = self.touch("Touch 2026-12-07: Example paper · Example service · closed")
+        self.assertIn("Last list, Mon Dec 7: Example paper · Example service.\n", out)
+        self.assertNotIn("Not closed", out)
+
+    def test_todays_list_makes_the_start_a_return(self):
+        out = self.touch("Touch 2026-12-08: Example paper · Example service")
+        self.assertIn("Today's list (L4): Example paper · Example service. A return", out)
+        self.assertNotIn("first start", out)
+
+    def test_the_line_is_not_a_topic_line_or_a_flag(self):
+        out = run("# Board\n\nTouch 2026-12-08: P\n\n## P\n- Where: x\n")
+        self.assertNotIn("can't read", out)
 
 
 class Sessions(unittest.TestCase):

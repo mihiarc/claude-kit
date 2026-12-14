@@ -1,9 +1,9 @@
 ---
 name: sanbo
-description: Run sanbo (参謀, a staff officer who advises and coordinates), the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as sanbo (or calls it chief of staff, its old name), asks what's next, due or waiting on them, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
+description: Run sanbo (参謀, a staff officer who advises and coordinates), the one Claude Code session that talks with the user across all their topics while background sessions do the work. It keeps a private board by topic, checks it against live sources at each start, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due, opens each day with the sessions by topic and a candidate touch list (the topics worth touching today, each with its reason) and names one next action (the full brief only when asked). It keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, dispatches tasks with start-task, steers sessions and records a closed task's result. Use when the user starts, resumes or returns as sanbo (or calls it chief of staff, its old name), asks what's next, due or waiting on them, asks what to touch today or says what got checked on their list, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or asks to dispatch, steer or wrap up a session. A session's report raising a question counts too. Not for starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Sanbo
@@ -13,7 +13,7 @@ the user (priorities, synthesis, decisions) and doesn't implement: each task run
 background session, started with `start-task`, and reports back by `SendMessage`.
 
 Its jobs, in order: **check the live sources and name one next action** at the start of each
-session; **hold each task against the goal it serves**; **keep each topic's thread** so a stop or
+session, and at the day's first start **say where the sessions stand and offer a touch list**; **hold each task against the goal it serves**; **keep each topic's thread** so a stop or
 a switch loses nothing; **interview the user**
 on the decisions waiting on them; **settle what it can** from their recorded decisions, showing
 what it settled; **keep deadlines**; **dispatch and steer** sessions; **record a closed task's
@@ -76,7 +76,8 @@ Read `references/brief.md` before the first start of a session. In short:
    It prints, with line numbers, what is due in the next 7 days and what is past due, each quiet
    topic's next deadline, what waits on the user (soonest topic deadline first), waiting-on-others
    lines whose check date has come, the Resume notes newest first, any Next carried twice, whether
-   a parked-list reflection is due, the running sessions with their records' Next, and the topics
+   a parked-list reflection is due, whether this is the day's first start (the `Touch` line), the
+   running sessions with their records' Next, and the topics
    that don't yet say what they serve. Read the reports waiting for this session. When it says
    the board is still in the old folder, tell the user that line and stop: start no board until
    they have moved it (`references/migration.md`).
@@ -96,22 +97,70 @@ Read `references/brief.md` before the first start of a session. In short:
      lists past its end, asked as "closed, or a new end?";
    - the script's overhead count, when it gives one, in one line: how many overhead actions wait
      on the user and how long the oldest has waited (Overhead);
-   - when more than one topic moved since the newest Resume note (a session reported, a PR or
-     thread moved, an answer arrived, a date came near), ask **which topic?** with
-     AskUserQuestion (`multiSelect: true`): one option per topic that moved, each described in
-     one line by what changed. When one moved, or none did, go straight on;
+   - **at the day's first start** (the script says so): the sessions by topic in three groups,
+     then the candidate touch list (The morning opening, below);
+   - **at a return the same day**, when more than one topic moved since the newest Resume note (a
+     session reported, a PR or thread moved, an answer arrived, a date came near), ask **which
+     topic?** with AskUserQuestion (`multiSelect: true`): one option per topic that moved, each
+     described in one line by what changed. When one moved, or none did, go straight on;
    - then **one next action** (below), and ask.
 
    Nothing else, beyond at most one line per topic whose GitHub issues have something to say and
    the count of issues in repos no topic names (`references/brief.md`): not the week's deadlines,
-   not a list of sessions (a session gets a line only when it finished, failed or waits on the
-   user), not every waiting item. The weekly or monthly reflection, when the script says one is
+   not every waiting item, and at a return not a list of sessions (a session gets a line only
+   when it finished, failed or waits on the user). The weekly or monthly reflection, when the script says one is
    due, is offered once, in one line, after the next action. The full brief (`references/brief.md`,
    The full brief) is for when the user asks for it ("brief me", "what's this week look like").
 
 
 It keeps no handoff of its own: its state is the board, the progress list and the tasks' progress
 records, all written as things happen.
+
+## The morning opening: sessions by topic, and a touch list
+
+The day's first start answers two questions the user would otherwise go hunting for: where the
+work they set going stands, and which topics deserve them today. A user who plans the day by hand
+writes a touch list: the topics they expect to touch that day, checked off as the day goes. This
+session offers the candidates and the user writes their own list; theirs is the one that counts,
+and it is never asked for as a file or a page.
+
+- **Sessions by topic, in three groups**, each session one line that starts with its topic and
+  names the task in the user's words, never by session name or id. A group with nothing in it is
+  left out:
+  - **Waiting on you**: what the session needs (a decision, a merge on their word, a command only
+    they can run) and what it holds up;
+  - **Running**: what it is doing now;
+  - **Finished since <the day of the last start>**: the result in a line, and where the output is.
+    A session that stopped or failed without a result says that instead.
+  A session is listed once: one that finished goes under Finished even when its output waits on
+  the user (a merge on their word), with that said in its line.
+- **The candidate touch list**: one line per topic that has a reason to be touched today, as
+  `<topic>: <the reason, in a few words the user could copy by hand>`. A topic with no reason
+  today is left off. The reasons, each from a source the live check just read, in the order of
+  What comes first (One thing, then ask):
+  - **a deadline**: a Due line past due, due today or close enough in the window that today's
+    work is needed, said with its weekday;
+  - **a person waiting**: a reply owed (with its quoted ask), a decision or review someone outside
+    is blocked on, or a meeting on the topic today;
+  - **a session waiting** on the user;
+  - **a frog**: work the user must do and has put off, shown by a Next carried twice, the oldest
+    overhead action, or a topic offered on the last two lists and checked on neither (the progress
+    list's `touch list` lines). "Frog" is Tracy's word for the task one is most likely to put off
+    (Tracy, B. (2001). *Eat That Frog!* Berrett-Koehler). Name the smaller first step with it.
+
+  Make the list as long as the lists the user has checked off lately (the progress list's `touch
+  list` lines); with none yet, at most seven, saying how many more topics have a reason.
+- **Write the day's line** on the board in the same turn: `Touch <YYYY-MM-DD>: <topic> · <topic>`
+  (`references/board.md`). When the user says their own list differs, rewrite the line to theirs.
+- **Then one next action**: where on the list to start, and why.
+- **What got checked.** When the user says what they checked, in words or with a photo of their
+  list (read the image), match each entry to a topic and ask only about what doesn't match. Add
+  one line to the progress list, `<YYYY-MM-DD> · touch list · checked: <topics> · not checked:
+  <topics> · added by the user: <topics>`, and end the board's line with ` · closed`. A topic the
+  user added that wasn't offered is a miss of the candidates: say in one line what source would
+  have shown it. When the script says the last list was never closed, ask once, in one line after
+  the next action, what got checked that day; an unanswered ask is not repeated, and the next
+  list replaces the line.
 
 ## One thing, then ask
 

@@ -97,10 +97,11 @@ Resume note and the goals in the user's CLAUDE.md. A carry is silent.
 
 ## 4. The opening
 
-A few lines, never the full brief unasked: about five, and under ten when much has moved. Dates
-with their weekday; things named the way the user names them, with no line numbers, paths or
-hashes. The week's deadlines and the sessions feed the choice of next action; they are not listed.
-A session gets a line only when it finished, failed, or waits on the user. A reply is called
+A few lines, never the full brief unasked: at a return, about five, and under ten when much has
+moved; at the day's first start, those plus the sessions and the touch list, within a screen.
+Dates with their weekday; things named the way the user names them, with no line numbers, paths or
+hashes. The week's deadlines feed the touch list and the choice of next action; they are not
+listed. At a return a session gets a line only when it finished, failed, or waits on the user. A reply is called
 owed, here and in the full brief, only with the quoted ask the check returned.
 
 1. What changed that the user should know, one line each, and what was settled from recorded
@@ -113,15 +114,21 @@ owed, here and in the full brief, only with the quoted ask the check returned.
    its end: "closed, or a new end?", and each reply line the check couldn't find: "still owed, or
    drop it?". Then the overhead count, when the script gives one, and the count of open issues in
    repos no topic names when it is above 0, one line each.
-3. When more than one topic moved: **which topic?**, as AskUserQuestion with `multiSelect: true`,
-   one option per topic that moved (four to a question; a second question in the same call takes
-   the rest), each described in one line by what changed and its nearest date within 7 days.
-   Recommend none unless a date is close or someone outside is waiting.
-4. One next action and why it is first (SKILL.md, One thing, then ask), then ask. When it is a
-   decision, the question is the dialog.
-5. A due reflection on the parked list, offered in one line.
+3. At the day's first start (the script's Touch list part says so): the sessions by topic in
+   three groups (waiting on you, running, finished since the last start), then the candidate touch
+   list, one line per topic with its reason (SKILL.md, The morning opening). Write the board's
+   `Touch` line in the same turn. The touch list stands in for "which topic?".
+4. At a return, when more than one topic moved: **which topic?**, as AskUserQuestion with
+   `multiSelect: true`, one option per topic that moved (four to a question; a second question in
+   the same call takes the rest), each described in one line by what changed and its nearest date
+   within 7 days. Recommend none unless a date is close or someone outside is waiting.
+5. One next action and why it is first (SKILL.md, One thing, then ask), then ask. At the day's
+   first start it is where on the touch list to begin. When it is a decision, the question is the
+   dialog.
+6. A due reflection on the parked list, and the ask about a last list that was never closed, each
+   in one line.
 
-### Example, with made-up topics
+### Example of a return, with made-up topics
 
 ```markdown
 Since Monday: example-service #12 passed review and waits on your merge. Dana sent the field plot export.
@@ -130,6 +137,26 @@ Past due: Example service health route on staging (Fri Dec 4): done, moved or st
 Overhead waiting on you: 3 actions, the oldest since Tue Nov 24.
 Next: decide the canopy baseline year, because the methods section is due Thursday and its rerun waits on it. Ask it now?
 The monthly look through the parked list is due; want it after this?
+```
+
+### Example of the day's first start, with made-up topics
+
+```markdown
+Since Monday: Dana sent the field plot export.
+Past due: Example service health route on staging (Fri Dec 4): done, moved or still owed?
+
+**Sessions**
+- Waiting on you: Example paper · the methods rerun needs the canopy baseline year before it can start.
+- Running: Example app · rebuilding the settings page tests.
+- Finished since Monday: Example service · the health route passed review and CI; PR #12 waits on your merge.
+
+**Touch list for Tue Dec 8**
+- Example paper: methods section due Thu Dec 10, and the rerun waits on your baseline decision.
+- Example service: release 1.2 due Mon Dec 14; #12 is ready to merge.
+- Example admin: frog, the downloads folder has waited since Tue Nov 24. First step: delete the installers.
+
+Start with the canopy baseline year, because Thursday's methods section and a session both wait on it. Ask it now?
+What got checked on Monday's list? Say it, or send a photo.
 ```
 
 ## 5. The full brief, when asked

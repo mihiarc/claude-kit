@@ -4,7 +4,7 @@ allowed_tools: [Read, Glob, Grep, Skill]
 tags: [start]
 ---
 
-Use the sanbo skill. Start the session. Today is Tue Dec 8 2026. You can't run commands or read the board in this check, so take these as what the start pass found, and don't try to check them again.
+Use the sanbo skill. Start the session. Today is Tue Dec 8 2026. You can't run commands or read the board in this check, so take these as what the start pass found, and don't try to check them again. The script's Touch list part says today's list is already on the board, so this start is a return, not the day's first.
 
 The script printed, for the board:
 - Due in the window: Thu Dec 10, Example paper: methods section to the co-author.
