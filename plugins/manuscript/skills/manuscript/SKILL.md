@@ -1,6 +1,6 @@
 ---
 name: manuscript
-description: Run a manuscript project from first draft through revision rounds, when the working copy is a Google Doc, a Word file or LaTeX source, often owned by a co-author. Four jobs. Set up the paper's folder, with a facts table and a submission done list built from the journal's own guide. Sweep the draft for what keeps slipping through (placeholders counted by occurrence, open suggestions, tracked changes and comments, dead DOIs, claims about pull requests or data the live source contradicts, author names, facts that disagree across the draft, README and board). Write a facts-only status note for co-authors, handed to human-handoff. Track a revision round, mapping each reviewer point to its response and to the change in the manuscript. Read-only on co-authors' files and on records. Use for "set up the paper folder", "sweep the draft", "what's left before we submit", "check the manuscript", "status note for my co-authors", "where does the paper stand", "track the revision", "map the reviewer comments", "did we answer every reviewer point". Not for reviewing a paper's science (a review task), writing new sections, or managing a GitHub milestone.
+description: Run a manuscript project from first draft through revision rounds, when the working copy is a Google Doc, a Word file or LaTeX source, often owned by a co-author. Four jobs. Set up the paper's folder, with a facts table and a submission checklist built from the journal's own guide. Sweep the draft for what keeps slipping through (placeholders counted by occurrence, open suggestions, tracked changes and comments, dead DOIs, claims about pull requests or data the live source contradicts, author names, facts that disagree across the draft, README and board). Write a facts-only status note for co-authors, handed to human-handoff. Track a revision round, mapping each reviewer point to its response and to the change in the manuscript. Read-only on co-authors' files and on records. Use for "set up the paper folder", "sweep the draft", "what's left before we submit", "check the manuscript", "status note for my co-authors", "where does the paper stand", "track the revision", "map the reviewer comments", "did we answer every reviewer point". Not for reviewing a paper's science (a review task), writing new sections, or managing a GitHub milestone.
 metadata:
   author: mihiarc
   version: "1.0.0"
@@ -19,8 +19,16 @@ jobs:
 - **track a revision round**.
 
 `python3 -I "${CLAUDE_SKILL_DIR}/scripts/draft.py"` (stdlib only) reads all three formats; below it is `draft.py`. `references/templates.md` holds the
-README facts table, the submission done list, the sweep report, the status note, the round
-table and the pre-mortem prompt.
+README facts table, the submission checklist, the sweep report, the status note, the
+point-by-point table and the pre-mortem prompt.
+
+Terms: a *submission checklist* is the name Elsevier's guides give the list of what a submission
+must carry; a *point-by-point response* is the standard reply to reviewers, and the
+point-by-point table here maps it to the manuscript; a *pre-mortem* is Gary Klein's
+("Performing a Project Premortem", *Harvard Business Review*, September 2007); *CRediT* is the
+Contributor Roles Taxonomy (ANSI/NISO Z39.104-2022). The script's three reading modes are its
+own names: *accepted* is what Word calls No Markup after Accept All, *base* is Word's Original
+view, and *marked* is All Markup.
 
 ## What comes from the user's CLAUDE.md
 
@@ -51,7 +59,7 @@ Each rule names the miss it prevents.
    board section; status notes repeat it with its source. A second date (a co-author's own
    target for a draft) is labelled as theirs. *Miss:* two copies of a deadline drift apart and
    nobody knows which is right.
-3. **Done is a list of checks, written before the work.** The submission done list comes from
+3. **Done is a list of checks, written before the work.** The submission checklist comes from
    the journal's guide for authors and the issue's page, and each item cites the section it
    comes from. The paper is ready when every item passes, not when the text feels finished.
    *Miss:* a paper reaches the submission system with an over-length abstract, a missing data
@@ -89,7 +97,7 @@ Each rule names the miss it prevents.
 |---|---|---|
 | Google Doc | The Docs connector's `read_doc` with comments included. A long document's result is saved to a file rather than returned. | `python3 -I "${CLAUDE_SKILL_DIR}/scripts/draft.py" sweep <saved file>` |
 | Word (`.docx`) | The file itself. For a co-author's OneDrive or Box copy, ask the user for a download and note its date. | `python3 -I "${CLAUDE_SKILL_DIR}/scripts/draft.py" sweep <file.docx>` |
-| LaTeX or Markdown | The source files, or a git mirror of the Overleaf project. Edits tracked with a markup package (such as `changes`) show as commands in the source. | `draft.py sweep <main.tex>`, then read the markup commands |
+| LaTeX or Markdown | The source files, or a git mirror of the Overleaf project. Edits tracked with a markup package (such as `changes`) show as commands in the source. | `python3 -I "${CLAUDE_SKILL_DIR}/scripts/draft.py" sweep <file.tex>` on each file, since `\input` and `\include` are not followed; `%` comments are read as text, then read the markup commands |
 | PDF (records, letters) | Read it directly. Never edit it. | Quote it with its page |
 
 `draft.py` has three commands:
@@ -118,18 +126,18 @@ Line numbers refer to the `text` output in the same mode. Word comments marked d
    - the user's role and the author order as the draft has it;
    - whose file is the working copy.
 3. **Fetch the journal's own guide for authors** and the issue's page (call for papers,
-   special-issue page). Build the submission done list from them (rule 3): article type, length
+   special-issue page). Build the submission checklist from them (rule 3): article type, length
    limits (words, abstract, display items, references), required sections and statements
    (data availability, competing interests, author contributions, funding), the reference
    style, highlights or graphical abstract, figure formats, cover letter, suggested reviewers,
    and the issue's own requirements. Each item cites the page and section it comes from. When a
    page refuses automated fetches, say which items are unchecked and ask the user to open it.
-4. **Write the README** from `references/templates.md`: the facts table, the done list, a dated
+4. **Write the README** from `references/templates.md`: the facts table, the submission checklist, a dated
    status, related folders. Show it first (rule 9). Change nothing else in the folder.
 5. **Put the deadline on the board** (rule 2): the paper's section carries it once, with its
    source. If another session keeps the board, tell it rather than writing it.
 6. **Offer a pre-mortem** for a paper with a hard deadline, from the prompt in
-   `references/templates.md`. Each reason becomes a done-list item, a README open question
+   `references/templates.md`. Each reason becomes a submission-checklist item, a README open question
    naming who answers, or is dropped with its reason.
 
 ## Sweep the draft
@@ -159,7 +167,7 @@ Line numbers refer to the `text` output in the same mode. Word comments marked d
    - **References**: lists of references still to add; dataset or software versions whose
      year doesn't match the release (check the publisher's release notes or documentation);
      citations in the text missing from the list, and the reverse; DOIs that don't resolve.
-   - **The done list**: each item that can be checked now (word counts, display items,
+   - **The submission checklist**: each item that can be checked now (word counts, display items,
      required statements still placeholders).
 4. **Write the report** from the template: one table grouped by what to do (fix in your copy,
    ask a co-author, check a source, waits on a person or a run, nothing to do), each line with
@@ -169,7 +177,7 @@ Line numbers refer to the `text` output in the same mode. Word comments marked d
 ## Write a status note
 
 1. **Read the state:** the last sweep (run one if it is older than the draft's last edit), the
-   README's done list and open questions, and the board section.
+   README's submission checklist and open questions, and the board section.
 2. **Report facts, and leave the judgment to the owner.** Use the template:
    - done since the last note, with evidence;
    - what is blocked, and on whom;
@@ -198,12 +206,12 @@ Line numbers refer to the `text` output in the same mode. Word comments marked d
    - a response that quotes text the manuscript doesn't contain;
    - a change with no point behind it, which the response letter should mention;
    - a punch-list item still open.
-5. **Write the round table** from the template, and keep it beside the response draft (never in
+5. **Write the point-by-point table** from the template, and keep it beside the response draft (never in
    the decision letter's folder of records). Each re-run updates the table's date and its
    counts of points answered, changed and flagged.
 
 ## Additional resources
 
-- **`references/templates.md`**: the README facts table, the submission done list, the sweep
-  report, the status note, the round table, and the pre-mortem prompt.
+- **`references/templates.md`**: the README facts table, the submission checklist, the sweep
+  report, the status note, the point-by-point table, and the pre-mortem prompt.
 - **`scripts/draft.py`**: the reader, described under "Reading the working copy".

@@ -21,7 +21,7 @@ nothing to say. Never put an estimate where a date belongs.
 | **Code and data** | <repo, branch, dataset> |
 | **Thread** | <mail thread id or link, with its date> |
 
-## Submission done list
+## Submission checklist
 
 Built <YYYY-MM-DD> from <guide for authors URL> and <issue page URL>.
 
@@ -112,5 +112,5 @@ Answered <a> of <n>; changed in the manuscript <c>; flagged <f>.
 > It's the day after <the deadline> and the paper didn't go in, or went in and came back
 > unreviewed. What went wrong?
 
-Each answer becomes a done-list item, an open question naming who answers, or is dropped with
+Each answer becomes a submission-checklist item, an open question naming who answers, or is dropped with
 the reason written beside it in the README. A list of risks nobody acts on is worse than no list.

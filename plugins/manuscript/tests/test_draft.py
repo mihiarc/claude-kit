@@ -190,7 +190,115 @@ class PlainSource(unittest.TestCase):
         self.assertEqual(b["by_keyword"]["rerun"], {"occurrences": 3, "lines": 1})
 
 
+def docx_from(body, comments=None, ex=None, folder=None):
+    path = Path(folder) / "made.docx"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("word/document.xml",
+                   f'<?xml version="1.0"?><w:document {NS} xmlns:mc="http://schemas.openxmlformats.org/'
+                   f'markup-compatibility/2006"><w:body>{body}</w:body></w:document>')
+        if comments is not None:
+            z.writestr("word/comments.xml", f'<?xml version="1.0"?><w:comments {NS}>{comments}</w:comments>')
+        if ex is not None:
+            z.writestr("word/commentsExtended.xml",
+                       f'<?xml version="1.0"?><w15:commentsEx {NS}>{ex}</w15:commentsEx>')
+    return str(path)
+
+
+def p(text):
+    return f'<w:p><w:r><w:t xml:space="preserve">{text}</w:t></w:r></w:p>'
+
+
+class WordEdgeCases(unittest.TestCase):
+    """Cases the review of 1.0.0 raised: each once broke a count."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sweep(self, *args, **kw):
+        return json.loads(run("sweep", docx_from(*args, folder=self.tmp.name, **kw)))
+
+    def test_comments_without_para_ids_stay_separate(self):
+        comments = "".join(f'<w:comment w:id="{i}" w:author="A"><w:p><w:r><w:t>c{i}</w:t></w:r></w:p></w:comment>'
+                           for i in range(3))
+        s = self.sweep(p("text"), comments=comments)
+        self.assertEqual((s["comments"]["threads"], s["comments"]["replies"]), (3, 0))
+
+    def test_done_true_counts_as_resolved(self):
+        s = self.sweep(p("x"), comments='<w:comment w:id="0" w:author="A"><w:p w14:paraId="01"><w:r><w:t>c</w:t></w:r></w:p></w:comment>',
+                       ex='<w15:commentEx w15:paraId="01" w15:done="true"/>')
+        self.assertEqual(s["comments"]["resolved"], 1)
+
+    def test_range_closed_at_body_level(self):
+        body = ('<w:p><w:commentRangeStart w:id="0"/><w:r><w:t>quoted</w:t></w:r></w:p>'
+                '<w:commentRangeEnd w:id="0"/>' + p("after"))
+        s = self.sweep(body, comments='<w:comment w:id="0" w:author="A"><w:p><w:r><w:t>c</w:t></w:r></w:p></w:comment>')
+        self.assertEqual(s["comments"]["items"][0]["quote"], "quoted")
+
+    def test_nested_table_counted_once(self):
+        inner = '<w:tbl><w:tr><w:tc>' + p("[TODO b]") + '</w:tc></w:tr></w:tbl>'
+        body = '<w:tbl><w:tr><w:tc>' + p("[TODO a]") + inner + '</w:tc></w:tr></w:tbl>'
+        s = self.sweep(body)
+        self.assertEqual(s["brackets"]["by_keyword"]["todo"], {"occurrences": 2, "lines": 1})
+
+    def test_text_box_fallback_not_read_twice(self):
+        box = ('<w:p><w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:t>[TODO box]</w:t></mc:Choice>'
+               '<mc:Fallback><w:t>[TODO box]</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>')
+        self.assertEqual(self.sweep(box)["brackets"]["placeholders"], 1)
+
+    def test_paragraph_mark_revisions_not_counted(self):
+        body = ('<w:p><w:pPr><w:rPr><w:ins w:id="9" w:author="A"/></w:rPr></w:pPr>'
+                '<w:ins w:id="1" w:author="A"><w:r><w:t>new</w:t></w:r></w:ins></w:p>')
+        self.assertEqual(self.sweep(body)["tracked_changes"]["open"], 1)
+
+    def test_deleted_insertion_is_gone_in_base(self):
+        body = ('<w:p><w:r><w:t xml:space="preserve">keep </w:t></w:r><w:ins w:id="1" w:author="A">'
+                '<w:del w:id="2" w:author="B"><w:r><w:delText>never</w:delText></w:r></w:del></w:ins></w:p>')
+        path = docx_from(body, folder=self.tmp.name)
+        for mode in ("base", "accepted"):
+            self.assertNotIn("never", run("text", path, "--mode", mode))
+        self.assertIn("[-never-]", run("text", path, "--mode", "marked"))
+
+
+class GoogleDocEdgeCases(unittest.TestCase):
+    def test_child_tabs_and_nested_tables(self):
+        def para(t):
+            return {"paragraph": {"elements": [{"textRun": {"content": t + "\n"}}]}}
+        nested = {"table": {"tableRows": [{"tableCells": [{"content": [para("[rerun inner]")]}]}]}}
+        doc = {"tabs": [{"documentTab": {"body": {"content": [para("top")]}},
+                         "childTabs": [{"documentTab": {"body": {"content": [
+                             {"table": {"tableRows": [{"tableCells": [{"content": [para("[rerun outer]"), nested]}]}]}}
+                         ]}}}]}]}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "dump.json"
+            path.write_text(json.dumps({"content": doc}))
+            text = run("text", str(path))
+        self.assertIn("[rerun outer] | [rerun inner] |", text)
+
+
+class BracketClasses(unittest.TestCase):
+    def test_classes(self):
+        lines = ["See \\ref{fig} [rerun], [Smith et al., 2020], [Lee and Kim 2019; Ng 2021] and [e.g., 3, 4].",
+                 "- [ ] task and [x] not a box; [text][ref] and [Re-run v2] [rerun-v1.4] [rerun_2]."]
+        b = draft.bracket_report(lines)
+        self.assertEqual(b["by_class"]["citation"], 3)
+        self.assertEqual(b["by_class"]["markup"], 1)
+        self.assertEqual(b["by_class"]["link"], 2)
+        self.assertEqual(b["by_keyword"]["rerun"], {"occurrences": 4, "lines": 2})
+        self.assertEqual(b["by_keyword"]["x"], {"occurrences": 1, "lines": 1})
+
+
 class Links(unittest.TestCase):
+    def test_doi_with_parentheses(self):
+        dois, _ = draft.extract_links([
+            "Ref. https://doi.org/10.1016/S0378-1127(01)00575-8. And (doi:10.1000/abc.1)."])
+        self.assertEqual(list(dois), ["10.1016/S0378-1127(01)00575-8", "10.1000/abc.1"])
+
+    def test_bad_url_does_not_stop_the_run(self):
+        self.assertTrue(draft.check_url("http://example.invalid:99999999/").startswith(("not checked", "unreachable")))
+
     def test_no_check_lists_without_contacting_hosts(self):
         out = run("links", str(GDOC), "--no-check")
         self.assertEqual(out.strip(), "L3     doi  10.1234/owl.5678  -")

@@ -120,29 +120,42 @@ def gdoc_lines(doc, mode):
             prefix = "  " * p["bullet"].get("nestingLevel", 0) + "- "
         return prefix + text if text else text
 
+    def block_text(content):
+        """A table cell's content on one line, nested tables included."""
+        parts = []
+        for x in content:
+            if "paragraph" in x:
+                parts.append(para(x["paragraph"]).strip())
+            elif "table" in x:
+                parts.extend(table_rows(x["table"]))
+        return " ".join(t for t in parts if t)
+
+    def table_rows(table):
+        return ["| " + " | ".join(block_text(cell.get("content", []))
+                                  for cell in row.get("tableCells", [])) + " |"
+                for row in table.get("tableRows", [])]
+
     def walk(content):
         for c in content:
             if "paragraph" in c:
                 lines.append(para(c["paragraph"]))
             elif "table" in c:
-                for row in c["table"].get("tableRows", []):
-                    cells = []
-                    for cell in row.get("tableCells", []):
-                        cells.append(" ".join(
-                            para(x["paragraph"]).strip()
-                            for x in cell.get("content", []) if "paragraph" in x))
-                    lines.append("| " + " | ".join(cells) + " |")
+                lines.extend(table_rows(c["table"]))
             elif "tableOfContents" in c:
                 lines.append("[TOC]")
 
-    for tab in doc.get("tabs", []):
-        dt = tab.get("documentTab", {})
-        walk(dt.get("body", {}).get("content", []))
-        notes = dt.get("footnotes", {})
-        if notes:
-            lines.append("--- footnotes ---")
-            for note in notes.values():
-                walk(note.get("content", []))
+    def walk_tabs(tabs):
+        for tab in tabs:
+            dt = tab.get("documentTab", {})
+            walk(dt.get("body", {}).get("content", []))
+            notes = dt.get("footnotes", {})
+            if notes:
+                lines.append("--- footnotes ---")
+                for note in notes.values():
+                    walk(note.get("content", []))
+            walk_tabs(tab.get("childTabs", []))
+
+    walk_tabs(doc.get("tabs", []))
     if not doc.get("tabs") and "body" in doc:
         walk(doc["body"].get("content", []))
     return lines
@@ -213,8 +226,12 @@ def gdoc_review(doc):
 
 TRACK_INS = {W + "ins", W + "moveTo"}
 TRACK_DEL = {W + "del", W + "moveFrom"}
+MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+# Property containers hold paragraph-mark and row revisions, not text; a text
+# box's Fallback repeats its Choice; field codes are instructions, not text.
 SKIP = {W + "pPr", W + "rPr", W + "sectPr", W + "tblPr", W + "trPr", W + "tcPr",
-        W + "instrText", W + "delInstrText"}
+        W + "tblGrid", W + "instrText", W + "delInstrText", MC + "Fallback"}
+ON = {"1", "true", "on"}
 
 
 class Docx:
@@ -244,9 +261,9 @@ def docx_para_segments(p, ranges=None, open_ranges=None):
             if tag in SKIP:
                 continue
             if tag in TRACK_INS:
-                walk(ch, INS)
+                walk(ch, INS if state is None else state)
             elif tag in TRACK_DEL:
-                walk(ch, DEL)
+                walk(ch, GONE if state in (INS, GONE) else DEL)
             elif tag in (W + "t", W + "delText"):
                 emit(ch.text or "", state)
             elif tag == W + "tab":
@@ -272,23 +289,44 @@ def docx_para_segments(p, ranges=None, open_ranges=None):
     return segs
 
 
+BLOCK_CONTAINERS = {W + "sdt", W + "sdtContent", W + "body", W + "footnote", W + "endnote",
+                    W + "customXml", W + "ins", W + "del", W + "moveTo", W + "moveFrom"}
+
+
 def docx_block_lines(root, mode, ranges=None, open_ranges=None):
     lines = []
+
+    def rows(tbl):
+        out = []
+        for tr in direct_rows(tbl):
+            cells = []
+            for tc in tr.findall(W + "tc"):
+                cells.append(" ".join(l.strip() for l in docx_block_lines(tc, mode, ranges, open_ranges)
+                                      if l.strip()))
+            out.append("| " + " | ".join(cells) + " |")
+        return out
+
+    def direct_rows(tbl):
+        found = list(tbl.findall(W + "tr"))
+        for wrap in tbl:
+            if wrap.tag in (W + "sdt", W + "customXml"):
+                found.extend(wrap.iter(W + "tr"))
+        return found
 
     def walk(el):
         for ch in el:
             if ch.tag == W + "p":
                 lines.append(render(docx_para_segments(ch, ranges, open_ranges), mode))
             elif ch.tag == W + "tbl":
-                for tr in ch.iter(W + "tr"):
-                    cells = []
-                    for tc in tr.findall(W + "tc"):
-                        cells.append(" ".join(
-                            render(docx_para_segments(p, ranges, open_ranges), mode).strip()
-                            for p in tc.iter(W + "p")))
-                    lines.append("| " + " | ".join(cells) + " |")
-            elif ch.tag in (W + "sdt", W + "sdtContent", W + "body",
-                            W + "footnote", W + "endnote", W + "customXml"):
+                lines.extend(rows(ch))
+            elif ch.tag == W + "commentRangeStart" and open_ranges is not None and ranges is not None:
+                cid = ch.get(W + "id")
+                ranges.setdefault(cid, [])
+                open_ranges.append(cid)
+            elif ch.tag == W + "commentRangeEnd" and open_ranges is not None:
+                if ch.get(W + "id") in open_ranges:
+                    open_ranges.remove(ch.get(W + "id"))
+            elif ch.tag in BLOCK_CONTAINERS or ch.tag == W + "tc":
                 walk(ch)
 
     walk(root)
@@ -319,18 +357,26 @@ def docx_review(dx):
     for part in sorted(n for n in dx.names
                        if re.match(r"word/(document|footnotes|endnotes|header\d*|footer\d*)\.xml$", n)):
         root = dx.xml(part)
-        for el in root.iter():
-            if el.tag in TRACK_INS | TRACK_DEL:
-                kind = "insertion" if el.tag in TRACK_INS else "deletion"
-                if el.tag in (W + "moveTo", W + "moveFrom"):
-                    kind = "move"
-                changes.append((kind, el.get(W + "author") or "?", part))
+        if root is None:
+            continue
+
+        def walk(el, part=part):
+            for ch in el:
+                if ch.tag in SKIP:
+                    continue
+                if ch.tag in (W + "ins", W + "del", W + "moveFrom"):
+                    kind = {W + "ins": "insertion", W + "del": "deletion"}.get(ch.tag, "move")
+                    changes.append((kind, ch.get(W + "author") or "?", part))
+                walk(ch)
+
+        walk(root)
     track = dict([
         ("open", len(changes)),
         ("by_kind", dict(Counter(k for k, _, _ in changes))),
         ("by_author", dict(Counter(a for _, a, _ in changes))),
         ("by_part", dict(Counter(p for _, _, p in changes))),
-        ("note", "counts text insertions, deletions and moves; formatting changes are not counted"),
+        ("note", "counts text insertions, deletions and moves (each move once); "
+                 "paragraph-mark, row and formatting revisions are not counted"),
     ])
 
     ranges = {}
@@ -339,7 +385,8 @@ def docx_review(dx):
     root = dx.xml("word/commentsExtended.xml")
     if root is not None:
         for e in root.iter(W15 + "commentEx"):
-            ext[e.get(W15 + "paraId")] = (e.get(W15 + "paraIdParent"), e.get(W15 + "done") == "1")
+            ext[e.get(W15 + "paraId")] = (e.get(W15 + "paraIdParent"),
+                                          (e.get(W15 + "done") or "").lower() in ON)
     comments, by_para = [], {}
     root = dx.xml("word/comments.xml")
     if root is not None:
@@ -360,11 +407,13 @@ def docx_review(dx):
                 ("_parent", parent),
             ])
             for p in paras:
-                by_para[p.get(W14 + "paraId")] = item
+                if p.get(W14 + "paraId"):
+                    by_para[p.get(W14 + "paraId")] = item
             comments.append(item)
     threads = []
     for item in comments:
-        parent = by_para.get(item.pop("_parent"))
+        key = item.pop("_parent")
+        parent = by_para.get(key) if key else None
         if parent is not None and parent is not item:
             item.pop("replies")
             item.pop("quote")
@@ -412,9 +461,15 @@ def load(path, mode):
 
 # ---------------------------------------------------------------- brackets
 
-CITATION = re.compile(r"^\s*\d+[a-z]?(\s*[,;–—-]\s*\d+[a-z]?)*\s*$")
+PREFIX = r"(?:(?:e\.g\.|i\.e\.|cf\.|see)[,]?\s+)?"
+CITATION = re.compile(r"^\s*" + PREFIX + r"\d+[a-z]?(\s*[,;–—-]\s*\d+[a-z]?)*\s*$", re.I)
+YEAR = r"(?:1[6-9]|20)\d{2}[a-z]?"
+NAME = r"[A-Z][\w'’.-]+"
+AUTHOR_YEAR = re.compile(
+    r"^\s*" + PREFIX + NAME + r"(?:\s+(?:et\s+al\.?|and\s+" + NAME + r"|&\s+" + NAME + r"))?,?\s+"
+    + YEAR + r"(?:\s*,\s*" + YEAR + r")*\s*$")
 MARKUP = re.compile(r"^(\^\S+|image|TOC|link|person)$")
-LATEX_OPT = re.compile(r"\\[A-Za-z@]+\*?\s*$|\}\s*$")
+LATEX_OPT = re.compile(r"\\[A-Za-z@]+\*?$|\}$")
 
 
 def brackets(lines):
@@ -451,18 +506,26 @@ def classify(content, before, after):
         return "markup"
     if MARKUP.match(content):
         return "markup"
-    if CITATION.match(content):
+    if content in (" ", "x", "X") and re.search(r"^\s*[-*+]\s*$", before):
+        return "markup"  # a Markdown task box
+    if CITATION.match(content) or all(AUTHOR_YEAR.match(part) for part in content.split(";")):
         return "citation"
     if LATEX_OPT.search(before):
         return "latex-option"
-    if after == "(":
-        return "link"
+    if after in ("(", "[", ":") or before.endswith("]"):
+        return "link"  # inline, reference-style, or a link definition
     return "placeholder"
 
 
 def keyword(content):
-    m = re.match(r"\s*([A-Za-z][\w.'’-]*)", content)
-    return m.group(1).rstrip(".:,;").lower() if m else content.strip()[:12].lower()
+    """The first word, lower case: "[Rerun-v1.4 …" and "[re-run …" are both "rerun"."""
+    m = re.match(r"\s*([A-Za-z]+)(?:-([A-Za-z]+))?", content)
+    if not m:
+        return content.strip()[:12].lower()
+    word = m.group(1)
+    if m.group(2) and len(word) <= 3:  # a prefix such as re-, pre-, co-
+        word += m.group(2)
+    return word.lower()
 
 
 def bracket_report(lines):
@@ -490,12 +553,19 @@ def bracket_report(lines):
 
 # ---------------------------------------------------------------- links
 
-DOI = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>\])]+)", re.I)
-URL = re.compile(r"\bhttps?://[^\s\"<>\])]+", re.I)
+DOI = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>\]]+)", re.I)
+URL = re.compile(r"\bhttps?://[^\s\"<>\]]+", re.I)
 
 
 def tidy(s):
-    return s.rstrip(".,;:’”'\"")
+    """Drop trailing punctuation, and a closing parenthesis the link didn't open."""
+    while True:
+        t = s.rstrip(".,;:’”'\"")
+        if t.endswith(")") and t.count(")") > t.count("("):
+            t = t[:-1]
+        if t == s:
+            return s
+        s = t
 
 
 def extract_links(lines):
@@ -526,9 +596,12 @@ def check_doi(doi):
         return "HTTP %s" % e.code
     except (urllib.error.URLError, OSError) as e:
         return "unreachable (%s)" % getattr(e, "reason", e)
+    except (ValueError, UnicodeError) as e:
+        return "not checked (%s)" % e
 
 
 def check_url(url):
+    url = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%~")
     for method in ("HEAD", "GET"):
         try:
             req = urllib.request.Request(url, method=method, headers=UA)
@@ -541,6 +614,8 @@ def check_url(url):
             return "HTTP %s%s" % (e.code, note)
         except (urllib.error.URLError, OSError) as e:
             return "unreachable (%s)" % getattr(e, "reason", e)
+        except (ValueError, UnicodeError) as e:
+            return "not checked (%s)" % e
     return "unknown"
 
 

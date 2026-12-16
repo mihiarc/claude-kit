@@ -40,7 +40,7 @@
     {
       "name": "manuscript",
       "source": "./plugins/manuscript",
-      "description": "Runs a paper from first draft through revision rounds when the working copy is a Google Doc, Word file or LaTeX source: sets up its folder with a submission done list from the journal's guide, sweeps the draft for what keeps slipping through, writes a facts-only status note for co-authors, and maps each reviewer point to its response and change. Read-only on co-authors' files and records."
+      "description": "Runs a paper from first draft through revision rounds when the working copy is a Google Doc, Word file or LaTeX source: sets up its folder with a submission checklist from the journal's guide, sweeps the draft for what keeps slipping through, writes a facts-only status note for co-authors, and maps each reviewer point to its response and change. Read-only on co-authors' files and records."
     },
     {
       "name": "human-handoff",
