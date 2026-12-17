@@ -45,6 +45,8 @@ SET_ASIDE = ("someday", "set aside", "parked")  # a `# ` heading holding topics 
 UNPLACED = ("no topic",)  # a `# ` heading holding tasks that wait for the user to give them a topic
 STAMP = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}:\d{2}))?")  # a Resume note's date and time
 PARKED = re.compile(r"^Parked:\s*(.*)$")  # `Parked: weekly <date|none> · monthly <date|none>`
+# `Touch <date>: <topic> · <topic>[ · closed]`: the day's touch list as last offered or told
+TOUCH = re.compile(r"^Touch\s+(\d{4}-\d{2}-\d{2}):\s*(.*?)((?:^|\s+)·\s*closed)?\s*$")
 RECORD = re.compile(r"\s*\bRecord:\s*(\S+)\s*$")  # a Decide line's pointer to the full record
 WEEK = 7  # days between weekly reflections on the parked list
 ON_CAL = re.compile(r"\s*\[cal\]\s*$")  # a Due line whose event is on the deadline calendar ends `[cal]`
@@ -93,7 +95,7 @@ def in_fence(lines: list) -> list:
 
 
 def parse(text: str) -> dict:
-    """The board as {topics: [...], parked: (line, text) or None, over_cap: [(n, len)], unread: [(n, line)]}.
+    """The board as {topics: [...], parked: (line, text) or None, touch: (line, date, text, closed) or None, over_cap: [(n, len)], unread: [(n, line)]}.
 
     A topic is a `## ` heading. Its items are top-level `- ` lines that start with a known kind
     (Serves, Outcome, State, Resume, Where, Session, Due, You, Decide, Run, Waiting on); an indented
@@ -102,7 +104,7 @@ def parse(text: str) -> dict:
     the start pass; a section under `# No topic` is a task waiting for the user to place it, listed
     on its own and kept off the rest. The `Parked:` line sits above the first topic."""
     lines = text.split("\n")
-    topics, over, unread, parked = [], [], [], None
+    topics, over, unread, parked, touch = [], [], [], None, None
     cur, item, aside, unplaced = None, None, False, False
     for n, (line, code) in enumerate(zip(lines, in_fence(lines)), 1):
         if not code and len(line) > CAP:
@@ -126,11 +128,20 @@ def parse(text: str) -> dict:
         if cur is None:
             if PARKED.match(line) and parked is None:
                 parked = (n, PARKED.match(line).group(1))
+            if re.match(r"Touch\b", line):  # one line, with a date that reads: any other is flagged, never skipped
+                t = TOUCH.match(line)
+                if t and touch is None and date(t.group(1)):
+                    touch = (n, date(t.group(1)), t.group(2).strip(), bool(t.group(3)))
+                else:
+                    unread.append((n, line))
             continue
         if line.strip():
             cur["end"] = n
         if H3.match(line):
             item = None
+            continue
+        if re.match(r"Touch\b", line):  # below a topic heading it is never read as the day's list
+            unread.append((n, line))
             continue
         m = ITEM.match(line)
         if m:
@@ -191,7 +202,7 @@ def parse(text: str) -> dict:
         elif line.startswith("- "):
             item = None
             unread.append((n, line))
-    return {"topics": topics, "parked": parked, "over_cap": over, "unread": unread}
+    return {"topics": topics, "parked": parked, "touch": touch, "over_cap": over, "unread": unread}
 
 
 def items(topics: list, kind: str) -> list:
@@ -256,6 +267,25 @@ def reflection(parked, today: dt.date) -> list:
     if week is None or (today - week).days >= WEEK:
         return [f"- Offer the weekly reflection once this session (last: {week or 'none'}; L{n})."]
     return []
+
+
+def touch_list(touch, today: dt.date) -> list:
+    """Whether this is the day's first start, from the `Touch` line: the first start gives the
+    morning opening and writes the day's line; a later start the same day is a return."""
+    out = ["\n## Touch list"]
+    if touch is None:
+        return out + ["- No `Touch` line yet: the day's first start. Give the morning opening and write the "
+                      "line above the first topic (references/board.md)."]
+    n, when, text, closed = touch
+    if when == today:
+        return out + [f"- Today's list (L{n}): {clip(text, 300) or 'no topics'}. A return: the short opening."]
+    first = f"- The day's first start: give the morning opening and rewrite L{n} for today. "
+    if when > today:
+        return out + [first + f"L{n} is dated {day(when)}, a day still to come: a slip, so there is no last list."]
+    if not text:
+        return out + [first + f"The last list, {day(when)}, named no topics."]
+    return out + [first + f"Last list, {day(when)}: {clip(text, 300)}"
+                  + ("." if closed else ". Not closed: ask once what got checked, in words or a photo.")]
 
 
 def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> str:
@@ -365,6 +395,8 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS) -> 
         if name and name.lower() not in ("none", "-") and not name.startswith("<"):
             named[name] = p["name"]
             records[name] = i["record"]
+    out += touch_list(data["touch"], today)
+
     out.append("\n## Sessions")
     if agents is None:
         out.append("- Not read (--no-sessions).")

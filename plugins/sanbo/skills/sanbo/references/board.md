@@ -14,6 +14,7 @@ no side thoughts (those go to the parked list).
 # Board
 
 Parked: weekly 2026-11-30 · monthly 2026-11-02
+Touch 2026-12-07: Example paper · Example service · Example admin · closed
 
 ## Example paper
 - Serves: publish the science (project) · shown by the paper's acceptance
@@ -59,6 +60,11 @@ Parked: weekly 2026-11-30 · monthly 2026-11-02
 - **The `Parked:` line** sits above the first topic and gives the date of the last weekly and
   monthly reflection on the parked list (`none` until the first). Nothing else of the parked
   list is on the board.
+- **The `Touch <YYYY-MM-DD>:` line** sits beside it: the day's touch list, the topics offered at
+  that day's first start or the list the user said they wrote instead, joined by ` · `, and
+  ` · closed` at its end once the user has said what got checked (SKILL.md, The morning opening).
+  One line, rewritten at each day's first start; the script reads its date to tell the day's
+  first start from a return. What was checked goes to the progress list, not here.
 
 ## Kinds of line
 
