@@ -5,9 +5,9 @@ a questions file (version 1 of this skill) or a project list (version 2). The sa
 on this machine, because any of them may hold confidential detail: never in a repo, a cloud session
 or a shared tool. Nothing in an old file is deleted.
 
-## To the staff (kit 3.0.0)
+## To the staff (kit 2.2.0)
 
-From kit 3.0.0 sanbo shares its record with fukukan, which dispatches, steers and wraps up
+From kit 2.2.0 sanbo shares its record with fukukan, which dispatches, steers and wraps up
 sessions, and every write goes through the writer script (`references/board.md`, Who writes each
 line). The board's format reads as before, with two additions: the `Checked <persona>` lines and
 `Owed to <person>` lines. Nothing has to move for the script to read an older board.
