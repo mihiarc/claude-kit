@@ -1,7 +1,7 @@
 {
   "name": "sanbo",
-  "version": "2.1.0",
-  "description": "Runs sanbo, one session across all your topics: at each start it checks a private board by topic against live sources and names one next action, opens each day with your sessions by topic and a candidate touch list (the topics worth touching today, each with its reason), asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message. It holds each task against the goal it serves: a task that fits none of your topics waits until you place it, work that serves no goal is raised at its milestone, and each start asks of every task whether it is still worth your time.",
+  "version": "3.0.0",
+  "description": "Runs sanbo and fukukan, staff sessions that share one private board of your topics. Sanbo holds the thread with you: at each start it reads the board and the live sources and names one next action, opens each day with your sessions by topic and a candidate touch list, asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, and asks you the decisions waiting on you. Fukukan dispatches tasks to background sessions, steers them, gets each PR reviewed, merges on your word and wraps finished tasks up. Every write to the board goes through one locked writer script, each kind of line has one owner, and a hook refuses direct edits, so sessions writing at once lose nothing. Each task is held against the goal it serves: a task that fits none of your topics waits until you place it, work that serves no goal is raised at its milestone, and each start asks of every task whether it is still worth your time.",
   "author": {
     "name": "Chris Mihiar",
     "url": "https://github.com/mihiarc"

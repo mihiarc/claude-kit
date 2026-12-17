@@ -1,9 +1,9 @@
 ---
 name: start-task
-description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command, and put the task on the user's board of open tasks (or tell the session that keeps it). Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
+description: Start a task in a fresh Claude Code session. Pin the goal it serves, size it so one session can finish it, settle its open decisions with the user, choose the model and effort level, create its worktree (or, for a task with no git repo, a task folder under its topic's or project's home folder), and write its opening progress record (why, what is decided and by whom, what failed, the checks that define done, what is out of scope) as a `## Progress` section of that folder's CLAUDE.local.md, which the new session loads at start. Then give the launch command, and put the task on the user's board of open tasks (through its writer script, when the board is shared by staff sessions). Use for "start a session on <task>", "set up the next task", "hand this off to a new session", "write a brief for <task>", "split this into tasks for fresh sessions", when work just finished and the next task should start clean, and when a coordinating session dispatches a task. Not for continuing the current task (update its own progress record) or a note to a human collaborator (`human-handoff`).
 metadata:
   author: mihiarc
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # start-task
@@ -317,24 +317,30 @@ task's topic (Step 1), names the session and ends with its record's folder:
 outcome and end (Step 1): `- Outcome: <outcome> · ends <date or event>`, or
 `- Outcome (<project>): …` for a project inside an area.
 
-- **When another session keeps the board** (the one named `sanbo`, or the keeper the
-  user's CLAUDE.md names, shows in ListAgents, and it isn't you), don't edit the board. Send that
-  session one SendMessage: the topic (or "no topic"), the session's name, the Why line, the
-  record's folder and, for a project's first task, the outcome and end. This is a notice, not the task's report: the task still reports to you
-  (Step 3).
-- **When you keep it, or no session does**, add the line yourself (and the Outcome line, for a
+- **When the board is shared by staff sessions** (the sanbo plugin's, whose staff skill you
+  can load), write the lines through its writer script, never with Edit or Write: the plugin's
+  hook refuses those on the board, because two sessions writing at once lose one write. Load the
+  staff skill for the command. You are acting on the user's word (they asked for the task), so
+  cite it: `write --word "<their words>" add "<topic>" "- Session: <name> · Record: <folder>"`,
+  with `--new-topic` when the topic's section is missing and `--under no-topic` for a task they
+  left unplaced; the Outcome line the same way. When you are fukukan, write the Session line
+  `--as fukukan` instead, and the Outcome line on the user's word (its skill says how). Write
+  each line once: the writer refuses a second `Session:` line for one name. No notice to another session is needed: fukukan finds the task
+  at its next check, and the task still reports to you (Step 3).
+- **When no staff keep it**, add the line yourself (and the Outcome line, for a
   project's first task), changing nothing else: under
   the topic's `## <topic>` section (add the section, in the order of the user's index of topics,
   if it's missing), or, for a task the user left unplaced, in a `## <task>` section under a
-  `# No topic` heading at the end of the board. The record's folder must be a path with no
-  spaces. With no topics or projects in the user's
-  CLAUDE.md, use the board's section the task belongs to, or add one named for its project.
+  `# No topic` heading at the end of the board.
+- Either way, the record's folder must be a path with no spaces. With no topics or projects in
+  the user's CLAUDE.md, use the board's section the task belongs to, or add one named for its
+  project.
 - **With no board** at that path, skip this: the user doesn't keep one. But when the path is the
   default and `~/.claude/chief-of-staff/board.md` exists, the board hasn't been moved from the
   sanbo skill's old name: add no line, and tell the user to move that folder to `~/.claude/sanbo`.
 
 Then tell the user the folder's path, the Why and Task lines, anything under Waiting on the
-user, where the board line went (added, or sent to which session), and the command. Don't print
+user, where the board line went, and the command. Don't print
 the record: the next session reads it.
 
 ## Reference

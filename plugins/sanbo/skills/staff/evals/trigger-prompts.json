@@ -1,0 +1,26 @@
+[
+  {
+    "query": "move the methods deadline on the board to Friday",
+    "should_trigger": true
+  },
+  {
+    "query": "what's due on this project, and what's waiting on me on the board?",
+    "should_trigger": true
+  },
+  {
+    "query": "have fukukan start a task for the zonal stats rerun",
+    "should_trigger": true
+  },
+  {
+    "query": "the hook refused my edit to board.md, how do I change that line?",
+    "should_trigger": true
+  },
+  {
+    "query": "rename the plotting helpers in this repo",
+    "should_trigger": false
+  },
+  {
+    "query": "morning. start the day as sanbo",
+    "should_trigger": false
+  }
+]

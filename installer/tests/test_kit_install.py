@@ -335,7 +335,7 @@ class EndToEnd:
         self.assertTrue((c / "me" / "profile").is_file())
         self.assertEqual((c / "gotchas.md").read_text(), (self.kit / "starter" / "gotchas.md").read_text())
         links = sorted(p.name for p in (c / "skills").iterdir())
-        self.assertEqual(links, sorted(["start-task", "wrap-up-task", "sanbo", "verify-setup", "papercut-sweep", "setup-check"]))
+        self.assertEqual(links, sorted(["start-task", "wrap-up-task", "sanbo", "fukukan", "staff", "verify-setup", "papercut-sweep", "setup-check"]))
         stamp = json.loads((c / "kit-install.json").read_text())
         self.assertEqual((stamp["kit"], stamp["me"], stamp["profile"]),
                          (str(self.kit), str(c / "me"), str(c / "me" / "profile")))
@@ -444,7 +444,7 @@ class EndToEnd:
         (c / "skills").mkdir()
         (c / "skills" / "chief-of-staff").symlink_to(self.kit / "plugins" / "chief-of-staff" / "skills" / "chief-of-staff")
         out = self.install("--skip-repos").stdout
-        self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()), ["sanbo"])
+        self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()), ["fukukan", "sanbo", "staff"])
         self.assertTrue((c / "skills" / "sanbo" / "SKILL.md").is_file())
         self.assertIn("The chief-of-staff plugin is now sanbo. Change it on your profile's plugins line.", out)
 

@@ -1,12 +1,12 @@
 # The board
 
-Read this before adding a topic, a deadline, a decision or a Resume note to the board, or changing
-its layout. `scripts/projects.py` reads these formats, so keep to them; it lists any line it can't
-read.
+Read this before writing any line to the board, the progress list or the parked list, or changing
+the board's layout. `scripts/projects.py` reads these formats, so keep to them; it lists any line
+it can't read. Every write goes through its `write` command (Writing the record, below).
 
-The board is the session's working state. The user never has to read it, so write it for the
-next session: short, current, checked. It holds no history (that goes to the progress list) and
-no side thoughts (those go to the parked list).
+The board is the staff sessions' shared working state. The user never has to read it, so write
+it for the next session: short, current, checked. It holds no history (that goes to the progress
+list) and no side thoughts (those go to the parked list).
 
 ## Layout
 
@@ -15,6 +15,7 @@ no side thoughts (those go to the parked list).
 
 Parked: weekly 2026-11-30 · monthly 2026-11-02
 Touch 2026-12-07: Example paper · Example service · Example admin · closed
+Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
 
 ## Example paper
 - Serves: publish the science (project) · shown by the paper's acceptance
@@ -26,7 +27,8 @@ Touch 2026-12-07: Example paper · Example service · Example admin · closed
 - Where: ~/work/example-paper · the shared draft in the team drive
 - Session: example-paper--methods · Record: ~/work/example-paper/.claude/worktrees/methods
 - Due 2026-12-10: methods section to the co-author
-- You: comment on the co-author's results figures (sent by mail Dec 5)
+- Owed to the co-author: comments on the results figures (sent by mail Dec 5)
+- You: review example-org/example-paper#7 (the zonal statistics rerun)
 - Decide: which baseline year for the canopy layer? (a) 2024 layer, covers the new plots, rerun takes a day · (b) 2020 layer, matches the published numbers, misses 40 plots. Lean (a). Record: ~/work/example-paper/.claude/worktrees/methods
 - Waiting on Dana (check 2026-12-09): the field plot export
 
@@ -63,8 +65,16 @@ Touch 2026-12-07: Example paper · Example service · Example admin · closed
 - **The `Touch <YYYY-MM-DD>:` line** sits beside it: the day's touch list, the topics offered at
   that day's first start or the list the user said they wrote instead, joined by ` · `, and
   ` · closed` at its end once the user has said what got checked (SKILL.md, The morning opening).
-  One line, rewritten at each day's first start; the script reads its date to tell the day's
-  first start from a return. What was checked goes to the progress list, not here.
+  One line, rewritten at each day's first start (`write --as sanbo top "Touch <date>: …"`); the
+  script reads its date to tell the day's first start from a return. What was checked goes to the progress list, not here.
+- **The `Checked <persona>:` lines** sit under them, one per staff persona that reads live sources:
+  `Checked <persona>: <YYYY-MM-DD HH:MM> · <the sources read>`. Each persona rewrites its own at
+  each check (`write --as <persona> check "<sources>"`), and no one else writes it, not even on
+  the user's word. A check is **fresh** until its **freshness lifetime** runs out, then
+  **stale**: the terms of HTTP caching (RFC 9111, §4.2,
+  https://www.rfc-editor.org/rfc/rfc9111.html#section-4.2), applied to a persona's check. The
+  lifetime is 6 hours unless the user's CLAUDE.md sets one for the persona; pass it as
+  `COS_FRESH=<persona>=<hours>`. The brief shows each check's age and marks a stale one.
 
 ## Kinds of line
 
@@ -83,7 +93,7 @@ Touch 2026-12-07: Example paper · Example service · Example admin · closed
   in Seconds*. Forte Labs. https://fortelabs.com/blog/para/
 - **`Outcome: <what will be true when it ends> · ends <YYYY-MM-DD or the event that ends it>`** a
   project's outcome and its end, written when its first task starts (start-task, or the dispatch
-  step in `references/sessions.md`). A project inside an area topic names itself:
+  step in the fukukan skill's `references/sessions.md`). A project inside an area topic names itself:
   `Outcome (<project in a few words>): …`, one line per project. The end is a date only when there
   is a real one (No forced dates, below); otherwise it is the event that ends the project ("ends
   when the client accepts phase 1"), always after ` · ends `; the script lists an Outcome line with
@@ -110,15 +120,25 @@ Touch 2026-12-07: Example paper · Example service · Example admin · closed
   a checkout whose `origin` is one) puts its issues under this topic.
 - **`Session:`** a session working on it, as its bare name (`example-paper--methods`), then
   ` · Record: <folder>`, the folder that holds its progress record (a path with no spaces, last
-  on the line), so a stopped session can be checked and restarted from it; or `none`. One line per session. start-task writes it, or sends
-  it to the session that keeps the board.
+  on the line), so a stopped session can be checked and restarted from it; or `none`. One line
+  per session. Whichever session runs start-task writes it, on the user's word (Who writes each
+  line). **`(closed <YYYY-MM-DD>)`** after the kind marks a finished task that fukukan holds
+  until its result is recorded: `- Session (closed 2026-12-17): example-paper--methods · Record:
+  …`. The brief lists each one, waiting on its result or ready for fukukan to finish the wrap-up,
+  by whether the progress list has a `Result:` line naming the session.
 - **`Due <YYYY-MM-DD>: <what>`**, colon included, one line per deadline, with what is due in a
   few words. The date is ISO so the script can read it; the session says it with its weekday. A
   topic with nothing dated is fine. `[cal]` at the end is used only when the user names a
   deadline calendar (SKILL.md, Deadlines): it means the line's event is on it.
-- **`You:`** something waiting on the user that isn't a decision: a review, a merge on their
-  word, a reply owed, a call to make. Name the source that would show it done (a PR, a mail
-  thread).
+- **`You:`** work waiting on the user that isn't a decision: a PR to review or merge on their
+  word, or a session's output to judge. Name the source that would show it done (the PR, the
+  output's path).
+- **`Owed to <person>:`** a reply, a call or a comment the user owes a person: `- Owed to Dana: a
+  reply about the plot IDs (mail, Dec 7)`. It pairs with `Waiting on <person>`, which is what a
+  person owes the user. Name the thread that would show it sent. It goes in only once the message
+  that asks has been read and addresses the user (SKILL.md, Keeping the board). A `You:` line
+  about a reply, from a board written before this kind existed, still reads; moving it to
+  `Owed to` is a write on the user's word (`references/migration.md`).
 - **`Decide:`** a decision waiting on the user, in one line: the question, its options
   `(a) … · (b) …` with what each does or costs in a few words, `Lean (<letter>).`, and
   `Record: <folder>` (a path with no spaces, last on the line), the folder of the task whose progress record holds the full question
@@ -130,11 +150,114 @@ Touch 2026-12-07: Example paper · Example service · Example admin · closed
 - **`Waiting on <person> (check <YYYY-MM-DD>): <what>`** something someone else holds, with the
   day to look for it. On that day the session checks for the answer both ways before asking
   anyone. A line without a check date is listed at every start until it gets one.
+- **`(<user>, "<words>")`** at the end of any line marks a line written on the user's word by a
+  session that doesn't own its kind (Who writes each line). It is the line's last part, after any
+  `Record:` or `[cal]`; the script reads it off first. The owner keeps to such a line at its next
+  run, and may rewrite it as things change.
+
+## Who writes each line
+
+The board, the progress list and the parked list are shared by the staff sessions (sanbo,
+fukukan, and the personas still to be built: `docs/staff-personas.md`). Each kind of line has
+one owner, the persona that checks it against its source: it rewrites the line when the source
+moves and removes it when it is done. This applies the single-writer principle (Thompson, M.
+(2011). Single Writer Principle. Mechanical Sympathy,
+https://mechanical-sympathy.blogspot.com/2011/09/single-writer-principle.html) to kinds of line.
+A kind the design gives to hisho or shoki stays with sanbo until that persona is built. The
+script's owner table matches this one; a test reads both.
+
+| Kind | File | Owner | Note |
+| --- | --- | --- | --- |
+| `Parked` | board | sanbo | The reflection dates |
+| `Touch` | board | sanbo | The day's touch list |
+| `Serves` | board | sanbo | |
+| `Outcome` | board | sanbo | At dispatch it is written on the user's word, who gives the outcome |
+| `State` | board | sanbo | |
+| `Resume` | board | sanbo | With its Thread and Next lines |
+| `Decide` | board | sanbo | The full question stays in the task's record |
+| `Due` | board | sanbo | hisho's once hisho is built |
+| `Owed to` | board | sanbo | hisho's once hisho is built |
+| `Waiting on` | board | sanbo | hisho's once hisho is built |
+| `Where` | board | fukukan | |
+| `Session` | board | fukukan | A task session may write its own |
+| `You` | board | fukukan | Work: reviews, merges, outputs to judge |
+| `Run` | board | fukukan | |
+| `Decided` | progress list | sanbo | |
+| `Settled` | progress list | sanbo | |
+| `Touch` | progress list | sanbo | What got checked on a day's touch list |
+| `Met` | progress list | sanbo | A deadline met; hisho's once built |
+| `Moved` | progress list | sanbo | A deadline moved; hisho's once built |
+| `Sent` | progress list | sanbo | A reply sent; hisho's once built |
+| `Arrived` | progress list | sanbo | What a person owed arrived; hisho's once built |
+| `Result` | progress list | sanbo | A closed task's result; shoki's once built |
+| `Closed` | progress list | sanbo | A project's closing record; shoki's once built |
+| `Started` | progress list | fukukan | A task dispatched |
+| `Merged` | progress list | fukukan | A PR merged |
+| `Done` | progress list | fukukan | A `You` or `Run` line done: a review given, a command run |
+| `Wrapped up` | progress list | fukukan | A task's worktree or record cleared |
+
+`Checked <persona>` lines are written only by that persona. Topic sections (adding, moving to
+Someday, placing a task under a topic, removing an empty one) and the parked list are sanbo's;
+any writer may start a missing topic's section for a line it adds (`add --new-topic`).
+
+**Two exceptions**, both outside the personas, are the only other writers:
+
+- **The user's word writes anywhere.** Any session acting on the user's word may write any kind
+  of line but a `Checked` one, citing the words: `--word "<their words>"` (and `--user <name>`)
+  puts `(<name>, "<words>")` at the line's end. A change the user asks for in a project session
+  takes effect at once, with no persona running.
+- **A task session writes its own task's lines**: its own `Session:` line (`--task <its name>`)
+  and its own progress-list line, stamped with its name, so its report waits on no persona.
+
+## Writing the record
+
+Every write goes through the script, never the Edit or Write tool, `sed -i` or a redirect: the
+plugin's hook refuses those on the board, the progress list and the parked list. Two sessions
+that read, change and write a file at once silently lose one write (a **lost update**: Berenson
+et al. 1995, phenomenon P4, https://arxiv.org/abs/cs/0701157). The script takes one advisory
+lock (`flock`) for the whole record, asserts that its anchor occurs exactly once, refuses a kind
+its writer doesn't own, writes a temporary file and renames it over the original, and keeps the
+last 20 versions of each file in `.record-backups/` beside it. It exits 3 and writes nothing when
+it refuses. Reading is free: the brief, `record`, `grep` and `sed -n`.
+
+"The writer script" and the `Owed to <person>`, `Checked <persona>` and `Result` kinds are names
+coined for this board (`docs/staff-personas.md`, Terms and sources), and so is the `Done` kind,
+here: no established name fits them.
+
+`$W` stands for `python3 -I <the sanbo skill's folder>/scripts/projects.py write`, written out in
+full in each command:
+
+```bash
+$W --as fukukan add "Example paper" "- Session: example-paper--methods · Record: ~/work/example-paper/.claude/worktrees/methods"
+$W --as fukukan set "Session: example-paper--methods" "- Session: none" --topic "Example paper"
+$W --as sanbo set "Resume (2026-12-07" - <<'NOTE'
+- Resume (2026-12-08 10:00):
+  - Thread: …
+  - Next: …
+NOTE
+$W --as fukukan remove "example-service#12"
+$W --as fukukan check "GitHub, sessions"
+$W --as sanbo log "Example paper" "canopy baseline → the 2024 layer (Ana, \"a\")" --kind Decided
+$W --as sanbo park "a thought off the thread"
+$W --word "move the methods deadline to Friday" --user Ana set "Due 2026-12-10" "- Due 2026-12-11: methods section to the co-author"
+$W --task example-paper--methods log "Example paper" "PR #7 open, review asked"
+```
+
+- **The anchor** is text that occurs exactly once on the board (or in one topic, with
+  `--topic`), on one line; the item that holds it, with its indented lines, is what `set` and
+  `remove` change. Give more of the line when it is refused for occurring twice.
+- **The progress list** gets `- <YYYY-MM-DD> · <topic> · <Kind>: <what happened> (<source>)`,
+  under the topic's `## ` heading, newest first, when the list has one, and at its end
+  otherwise. A task session's own line has no kind and ends ` · <its name>`.
+- **The paths**: the board is `$COS_BOARD`, else `~/.claude/sanbo/board.md`; the progress and
+  parked lists are `$COS_PROGRESS` and `$COS_PARKED`, else `progress.md` and `parked.md`
+  beside the board. When the user's CLAUDE.md names other paths, set these variables in the
+  environment Claude Code starts with, so the script and the hook find the same files.
 
 ## Rules
 
 - **Current state only.** When a line changes, rewrite it to what is true now; what happened goes
-  to the progress list as `<YYYY-MM-DD> · <topic> · <what happened> (<source>)`.
+  to the progress list, in the form Writing the record gives.
 - **At most 400 characters a line**, a Decide line included. A decision that needs more says the
   rest in its record, not on the board.
 - **Facts are checked** before they go in: one direct read, or a subagent. A session's report is

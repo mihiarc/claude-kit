@@ -25,10 +25,14 @@
   },
   {
     "query": "the cover-letter session says the letter is done and it has no repo. wrap it up",
-    "should_trigger": true
+    "should_trigger": false
   },
   {
     "query": "brief me on the week: what's due and what's waiting on me",
+    "should_trigger": true
+  },
+  {
+    "query": "let's think through whether the example land-use model needs the 2020 baseline or not, I keep going back and forth",
     "should_trigger": true
   }
 ]

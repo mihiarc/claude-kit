@@ -188,7 +188,7 @@ class TestNewcomers(Scratch):
         c = self.home / ".claude"
         self.assertEqual((c / "me" / "CLAUDE.md").read_text(), GIT_PERSONAL)
         self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()),
-                         ["papercut-sweep", "sanbo", "start-task", "verify-setup", "wrap-up-task"])
+                         ["fukukan", "papercut-sweep", "sanbo", "staff", "start-task", "verify-setup", "wrap-up-task"])
         self.assertIn("statusLine", self.settings())
         self.assertIn('source "$HOME/src/claude-kit/extras/zsh/claude-kit.zsh"', (self.home / ".zshrc").read_text())
         self.assertTrue((c / "me" / "papercuts.md").is_file())
@@ -213,7 +213,7 @@ class TestNewcomers(Scratch):
         self.assertFalse((self.home / ".zshrc").exists())
         self.assertFalse((c / "me" / "papercuts.md").exists())
         self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()),
-                         ["papercut-sweep", "sanbo", "start-task", "wrap-up-task"])
+                         ["fukukan", "papercut-sweep", "sanbo", "staff", "start-task", "wrap-up-task"])
         self.assert_equals_render()
         self.assert_safe_defaults()
         self.assert_hooks_idle()
@@ -521,7 +521,7 @@ class TestTour(Scratch):
         self.assertTrue(t["set_up"])
         self.assertEqual({p["plugin"] for p in t["plugins"] if p["installed"]},
                          {"kit-setup", *NO_GIT_ANSWERS["plugins"]})
-        self.assertIn(["sanbo", "start-task"], t["links"])
+        self.assertIn(["fukukan", "start-task"], t["links"])
         self.assertFalse([l for l in t["links"] if l[0] == "kit-setup"], t["links"])
         text = self.run_script("tour", "--kit", str(self.kit)).stdout
         installed, _, rest = text.partition("In the kit, not installed")
