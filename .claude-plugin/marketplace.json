@@ -1,6 +1,6 @@
 {
   "name": "claude-kit",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "owner": {
     "name": "Chris Mihiar",
     "url": "https://github.com/mihiarc"
@@ -30,12 +30,12 @@
     {
       "name": "sanbo",
       "source": "./plugins/sanbo",
-      "description": "Runs sanbo, one session across all your topics: at each start it checks a private board by topic against live sources and names one next action, opens each day with your sessions by topic and a candidate touch list (the topics worth touching today, each with its reason), asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, asks you the decisions waiting on you, dispatches tasks to background sessions and steers them by message. It holds each task against the goal it serves: a task that fits none of your topics waits until you place it, work that serves no goal is raised at its milestone, and each start asks of every task whether it is still worth your time."
+      "description": "Runs sanbo and fukukan, staff sessions that share one private board of your topics. Sanbo holds the thread with you: at each start it reads the board and the live sources and names one next action, opens each day with your sessions by topic and a candidate touch list, asks about anything past due, keeps each topic's thread so stopping needs no ritual, parks side thoughts for a weekly look, and asks you the decisions waiting on you. Fukukan dispatches tasks to background sessions, steers them, gets each PR reviewed, merges on your word and wraps finished tasks up. Every write to the board goes through one locked writer script, each kind of line has one owner, and a hook refuses direct edits, so sessions writing at once lose nothing. Each task is held against the goal it serves: a task that fits none of your topics waits until you place it, work that serves no goal is raised at its milestone, and each start asks of every task whether it is still worth your time."
     },
     {
       "name": "start-task",
       "source": "./plugins/start-task",
-      "description": "Starts a task in a fresh Claude session: pins the goal it serves, sizes it, settles open decisions with you, and writes its opening progress record (why, what it does with each decision written into the line it constrains, the model and effort, the checks that define done, what is out of scope) where the new session loads it. Every task it starts gets a line on your board of open tasks, or a notice to the session that keeps it. Its second skill, wrap-up-task, tidies up a finished task after checking that nothing is uncommitted or unpushed."
+      "description": "Starts a task in a fresh Claude session: pins the goal it serves, sizes it, settles open decisions with you, and writes its opening progress record (why, what it does with each decision written into the line it constrains, the model and effort, the checks that define done, what is out of scope) where the new session loads it. Every task it starts gets a line on your board of open tasks, through the board's writer script when staff sessions share it. Its second skill, wrap-up-task, tidies up a finished task after checking that nothing is uncommitted or unpushed."
     },
     {
       "name": "manuscript",

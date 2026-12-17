@@ -1,6 +1,6 @@
 # Board
 
-The sanbo session's working state, not a page for the user: one section per topic, current state only, one line per fact. History goes to the progress list, side thoughts to the parked list. Format: the skill's references/board.md.
+The staff sessions' working state, not a page for the user: one section per topic, current state only, one line per fact. History goes to the progress list, side thoughts to the parked list. Format: the skill's references/board.md.
 
 Parked: weekly none · monthly none
 
@@ -14,7 +14,8 @@ Parked: weekly none · monthly none
 - Where: <repo, folder or document where the work lives> · <thread or channel, if any>
 - Session: <the session working on it> · Record: <the folder that holds its progress record>, or none
 - Due <YYYY-MM-DD>: <what is due, in a few words>
-- You: <something waiting on the user that isn't a decision: a review, a reply, a call to make>
+- You: <work waiting on the user: a PR to review or merge, a session's output to judge>
+- Owed to <person>: <a reply, a call or a comment the user owes them, and where it was asked>
 - Decide: <the decision, as a question>? (a) <option> · (b) <option>. Lean (a). Record: <the asking task's folder>
 - Run: <a command only the user can run, what it does and the output to expect>
 - Waiting on <person> (check <YYYY-MM-DD>): <what>

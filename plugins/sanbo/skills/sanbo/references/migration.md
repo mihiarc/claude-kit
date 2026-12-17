@@ -5,6 +5,29 @@ a questions file (version 1 of this skill) or a project list (version 2). The sa
 on this machine, because any of them may hold confidential detail: never in a repo, a cloud session
 or a shared tool. Nothing in an old file is deleted.
 
+## To the staff (kit 2.2.0)
+
+From kit 2.2.0 sanbo shares its record with fukukan, which dispatches, steers and wraps up
+sessions, and every write goes through the writer script (`references/board.md`, Who writes each
+line). The board's format reads as before, with two additions: the `Checked <persona>` lines and
+`Owed to <person>` lines. Nothing has to move for the script to read an older board.
+
+1. **Running tasks keep reporting to the session that launched them.** A task sanbo launched
+   before this version still reports to `sanbo`. Hold its milestones against the goal as before,
+   and pass the rest of each report (a PR, a stall, a request to wrap up) to fukukan in one
+   message. Tasks launched from now on report to the session that launches them, fukukan as a rule.
+2. **Reply lines become `Owed to` lines**, on the user's word, since `You` is fukukan's kind now
+   and sanbo can no longer rewrite it alone: for each `You:` line about a reply, a call or a
+   comment owed to a person, `$W --word "<their words>" set "<the line's text>" "- Owed to
+   <person>: <what>"`. Lines left as they are still read as `You` lines.
+3. **Paths the user's CLAUDE.md names.** When it puts the progress list or the parked list
+   somewhere other than beside the board, set `COS_PROGRESS` and `COS_PARKED` (and `COS_BOARD`
+   for the board) in the environment Claude Code starts with, so the writer and the hook that
+   guards the record find the same files.
+4. **Update the user's setup** on their word: a CLAUDE.md rule that has project sessions edit the
+   board or the progress list by hand now goes through the writer (the staff skill), and a
+   launcher for `fukukan` beside the one for `sanbo`.
+
 ## From the name chief-of-staff
 
 Until kit 2.0.0 this skill was `chief-of-staff`. The script says so, and starts nothing, when the

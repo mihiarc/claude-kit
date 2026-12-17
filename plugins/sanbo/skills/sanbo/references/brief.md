@@ -20,36 +20,17 @@ model, the lines it needs with their numbers, and the shape of its answer.
   the window's last day, and, only when the user's CLAUDE.md names a deadline calendar, its
   events from today on. Leave out declined events, all-day markers that aren't meetings (working
   location, out of office), and the deadline calendar's own events from the meetings.
-- **GitHub** (a subagent, read-only, `gh` only). Give it, per topic, the repos its `Where:` lines
-  name (`owner/repo`, or a local checkout's `origin`; `grep -n '^- Where:'` on the board), the
-  board lines that cite a PR or an issue, and the repo owners the user's CLAUDE.md excludes.
-  Nothing in a repo an excluded owner holds is searched, read, counted or mentioned, PRs
-  included (SKILL.md, Where things live): each `gh search` below ends with `-- -user:<owner>`
-  per excluded owner, and a topic repo, PR or issue under one is skipped.
-  - **PRs**: open PRs where the user's review is requested (`gh search prs --review-requested=@me
-    --state=open`); the user's open PRs updated in the last 7 days (`gh search prs --author=@me
-    --state=open --updated=">=<date>"`); and each PR a `You:`, `Decide:` or `Where:` line names.
-    For each, `gh pr view <n> -R <repo> --json
-    state,reviewDecision,statusCheckRollup,headRefOid,body` gives whether it merged, CI at the
-    head, and its `Verified by:` and `Reviewed by:` lines.
-  - **Issues**, read where they live, since the board never copies one: in each topic's repos,
-    the open issues assigned to the user (`gh issue list -R <repo> --assignee @me --state open
-    -L 1000 --json number,title,labels,milestone`) and the ones they filed that no one is
-    assigned (`--author @me --search no:assignee`, same flags). One the user filed that someone
-    else is assigned is left out of the user's: it is that person's. GitHub's own fields are
-    the only ranking: an issue assigned to the user with a `decision` label waits on their
-    answer, and a milestone whose `dueOn` is within the 7-day window or past is a deadline.
-    Each issue a board line cites is read (`gh issue view <n> -R <repo> --json state`), and a
-    closed one is reported with the line's number. Open issues of the user's in repos no topic
-    names (`gh search issues --assignee=@me --state=open -L 1000`, and `--author=@me
-    --no-assignee`, less the topics' repos) are counted from the rows returned, never listed.
-  - It answers in at most 10 lines, in this order, cutting from the end: one per PR that waits
-    on the user (to review, or ready to merge on their word); one per board line a PR's or an
-    issue's state contradicts (merged, closed), with the line number; one per topic whose issues
-    have something to say (`<topic>: 29 open, 8 waiting on a decision, milestone 1.2 due Mon Dec
-    14`), topics with a past-due milestone first; and one count of open issues in repos no topic
-    names, when there are any. Topic lines that don't fit join one line: "<n> more topics with
-    issues waiting".
+- **GitHub and the sessions** are fukukan's check (the fukukan skill's `references/check.md`).
+  When the brief's Staff checks part marks it fresh, its lines on the board are current and its
+  last answer is what you use; don't check them again. When it is stale or missing, ask fukukan
+  for one (SKILL.md, Working with fukukan), with the other sources: its answer comes in at most
+  10 lines, PRs that wait on the user first, then sessions that finished, failed or wait on the
+  user, lines of yours a PR's or an issue's state contradicts (with their line numbers), and one
+  line per topic whose issues have something to say.
+- **GitHub milestones** (yours until hisho is built, and the only GitHub read you make): in each
+  topic's repos, `gh api repos/<repo>/milestones --jq '.[] | select(.due_on) | [.title, .due_on,
+  .open_issues] | @tsv'`. A milestone whose due date is within the 7-day window or past is a
+  deadline; it stays in GitHub, with no board line.
 - **Mail and Slack** (a subagent, read-only): replies the user owes, from the last 7 days and from
   the people and threads the board names. It searches both ways, because a search of one side
   misses what the other side already did: mail from and to each person, Slack direct messages,
@@ -59,26 +40,25 @@ model, the lines it needs with their numbers, and the shape of its answer.
   is not by itself a reply owed, because a start once called a reply owed on a co-author's thread
   where the user was only cc'd and nothing was asked of them. Each "owed" carries the one sentence
   that asks, quoted, with who wrote it and when. For each `Waiting on` line whose check date has
-  come, and each `You:` line about a reply, it says whether the thing arrived or was sent, with
-  where it saw it; a `You:` line whose thread asks the user nothing is "nothing asked", and one
+  come, and each `Owed to` line, it says whether the thing arrived or was sent, with
+  where it saw it; an `Owed to` line whose thread asks the user nothing is "nothing asked", and one
   whose thread it can't find is "not found", never owed. It answers in at most 10 lines, owed
   replies first: who, the quoted ask, where, since when, and a thread or message id.
-- **Sessions** (yourself for three or fewer, else a subagent): for each running session, its
-  record's Next from the script and `claude logs <id> | tail -20`, to one line of what it is doing
-  now and whether it waits on something. A session named on the board that isn't running gets one
-  line too: finished, stopped, or gone without a report.
 
-A source that hasn't answered when the rest have doesn't hold up the opening. Go on, say which
-part is still coming, and add it as a short follow-up when it lands. A source that fails (a
-connector not signed in, `gh` not authenticated) gets one line saying so, never a guess in its
-place.
+A source that hasn't answered when the rest have, fukukan's check included, doesn't hold up the
+opening. Go on, say which part is still coming, and add it as a short follow-up when it lands. A
+source that fails (a connector not signed in, fukukan's check reporting `gh` not authenticated)
+gets one line saying so, never a guess in its place.
 
 ## 3. Fix the board
 
-Before saying anything, rewrite each board line a source contradicts, and send what happened to the
-progress list: a merged PR's `You:` line goes; a sent reply's goes; an arrived answer turns a
-`Waiting on` line into what the user now does with it; a line citing an issue that closed goes, or
-is reworded when it holds more than the issue (a reply owed, say). A reply line the mail and Slack
+Before saying anything, rewrite each of your own lines a source contradicts, through the writer,
+and send what happened to the progress list: a sent reply's `Owed to` line goes (`Sent`); an
+arrived answer turns a `Waiting on` line into what the user now does with it (`Arrived`); a line
+of yours citing an issue that closed goes, or is reworded when it holds more than the issue (a
+reply owed, say). Fukukan fixes its own lines (a merged PR's `You:` line, a `Session:` line whose
+session is gone) in its check; a line of its that your sources contradict goes to it in one
+message. An `Owed to` line the mail and Slack
 check found "nothing asked" goes too, since nothing was ever asked: this corrects the board, it
 isn't dropping a task, so it needs no question. A reply the check calls owed without a quoted ask
 is unchecked: ask the subagent for the quote once, and with none, treat it as "not found". A "not
@@ -90,6 +70,9 @@ any topic whose thread the sources moved. Note which topics moved since the newe
 time: at a return the opening asks "which topic?" only when there is more than one, and at the
 day's first start the touch list stands in for the question.
 
+
+Record the result of each closed task the brief lists as waiting on it (SKILL.md, When a task
+closes), so fukukan can finish its wrap-up.
 
 Then hold each task against its why (SKILL.md, Holding work against the goals, The pass at each
 start): carry it, move it to Someday, or propose dropping it. A task whose why is in doubt gets

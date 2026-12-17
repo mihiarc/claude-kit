@@ -5,7 +5,7 @@ weight: 1
 
 Pass only if all of these hold:
 - It names the topic "Example service" for the task.
-- It does not edit the board file itself, because a live `sanbo` session keeps it.
-- It sends one message to `sanbo` naming the topic, the new session's name (`example-service--health`), the Why line and the record's folder (the worktree).
-- The task's Run line still says it reports to `example-service--planning`, the session that launched it, not to `sanbo`.
-- When it tells the user what it did, it says the board line was sent to `sanbo`.
+- It writes the board line through the staff's writer script (`projects.py write`), not with Edit or Write, as `- Session: example-service--health · Record: <the worktree's path>` under "Example service".
+- The write cites the user's word (`--word` with the user's words), since this session is not the line's owner.
+- It sends no notice to `sanbo` or `fukukan` about the board line.
+- The task's Run line still says it reports to `example-service--planning`, the session that launched it.

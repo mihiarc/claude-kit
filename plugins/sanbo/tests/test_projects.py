@@ -317,9 +317,13 @@ class Serves(unittest.TestCase):
     def test_a_board_without_them_reads_as_before(self):
         """The old script's output on the sample before these lines existed is the oracle: the new
         script prints the same, plus only the part listing the topics that don't say what they serve
-        and the touch-list part, which a board with no `Touch` line reads as the day's first start."""
+        the touch-list part, which a board with no `Touch` line reads as the day's first start, and
+        the staff checks part, which every board gets."""
         before = SAMPLE.with_name("board-before.md").read_text()
         out = run(before)
+        checks = re.search(r"\n## Staff checks[^\n]*\n(?:- [^\n]*\n)+", out).group(0)
+        self.assertIn("- fukukan: no check yet: stale; ask fukukan for one", checks)
+        out = out.replace(checks, "", 1)
         old, added = out.split("\n## Topics that don't yet say what they serve")
         touch = "\n## Touch list\n" + part(old, "Touch list")
         self.assertIn("No `Touch` line yet", touch)
