@@ -186,7 +186,7 @@ The installer and kit-setup set these up when you choose them. Without either, s
 
 ## Working on the kit
 
-[`CLAUDE.md`](CLAUDE.md) holds the rules for changing the kit, and [`.claude/skills/pr-checks/SKILL.md`](.claude/skills/pr-checks/SKILL.md) how to check a change before a PR. The installer's own tests run with `python3 -m unittest discover installer/tests`. The kit's version is the `version` at the top of [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json), and each release is a git tag `v<version>`; `git describe --tags` in your checkout shows the nearest one.
+[`CLAUDE.md`](CLAUDE.md) holds the rules for changing the kit, and [`.claude/skills/pr-checks/SKILL.md`](.claude/skills/pr-checks/SKILL.md) how to check a change before a PR. The installer's own tests run with `python3 -m unittest discover installer/tests`. The kit's plugins carry no version number, so an install follows merged commits; a release is a git tag `v<version>`, and `git describe --tags` in your checkout shows the nearest one.
 
 ## License
 

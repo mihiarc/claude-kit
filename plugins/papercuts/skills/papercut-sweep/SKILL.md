@@ -15,7 +15,6 @@ description: >-
   (residue-sweep).
 metadata:
   author: mihiarc
-  version: "1.0.0"
 ---
 
 # papercut-sweep

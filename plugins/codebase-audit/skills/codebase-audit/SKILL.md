@@ -22,8 +22,6 @@ allowed-tools:
   - Bash(gh label list *)
   - Bash(gh auth status *)
   - Bash(gh repo view *)
-metadata:
-  version: "1.0.0"
 ---
 
 # Codebase audit

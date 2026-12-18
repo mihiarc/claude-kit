@@ -14,7 +14,6 @@ description: >-
   dataviz), a slide deck, or a document people will keep editing as text.
 metadata:
   author: mihiarc
-  version: "1.0.0"
 ---
 
 # visual-inventory

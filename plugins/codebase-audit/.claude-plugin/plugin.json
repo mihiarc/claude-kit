@@ -1,6 +1,5 @@
 {
   "name": "codebase-audit",
-  "version": "1.0.0",
   "description": "A full critical review of a codebase or component, with severity-rated findings checked against current best practice and filed as GitHub issues once you confirm.",
   "author": {
     "name": "Chris Mihiar",
