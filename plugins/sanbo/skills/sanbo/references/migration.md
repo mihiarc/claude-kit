@@ -45,6 +45,29 @@ full brief from sanbo, with the `Due`, `Owed to` and `Waiting on` lines and the 
 4. **Mail rules start empty.** Hisho proposes them from the inbox, and applies none until the
    user says yes to each.
 
+## To shoki
+
+Shoki, the clerk, takes the `Result` lines and project closings from sanbo, and keeps the work
+log. The `Closed` progress kind is retired: a project's closing is a work-log entry now. The
+board's format is unchanged, and nothing on it moves.
+
+1. **Lines keep their text.** A `Result` line sanbo wrote stays as it is. A session that writes one
+   as sanbo is now refused, and writes it as shoki, or on the user's word. Old `Closed` lines, if
+   any, stay in the progress list as history.
+2. **A closed task waiting on its result** when the new skill lands goes to shoki: fukukan hands it
+   over again, or sanbo's start asks shoki for it.
+3. **A work log the user already keeps** (a file of weekly entries, a skill of their own that
+   writes it): point `COS_WORKLOG` at it, in the environment Claude Code starts with. Entries in
+   the format `- [draft|confirmed] [public|internal] **What.** Role: … Outcome: … Evidence: …`
+   read as they are; the `Serves:` part is optional, so old entries need no rewrite. Move what is
+   the user's own (what the log covers, what counts as public, settled facts, link forms) into
+   `rules.md` beside the log. Retire the old skill and its scheduled job only once shoki's weekly
+   run has worked once, on the user's word, since both are theirs.
+4. **A launcher for `shoki`** beside the others, and the weekly run (the shoki skill's
+   `references/scheduled.md`), each on the user's word.
+5. **The weekly review starts with the newest week in the log when the user first confirms
+   one.** Weeks before it stay drafts, and come up only when the user asks.
+
 ## From the name chief-of-staff
 
 Until kit 2.0.0 this skill was `chief-of-staff`. The script says so, and starts nothing, when the

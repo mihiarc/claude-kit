@@ -21,7 +21,7 @@ class Guard(unittest.TestCase):
         (cls.dir / "elsewhere").mkdir()
         cls.env = {**os.environ, "COS_BOARD": str(cls.dir / "board.md"),
                    "COS_PARKED": str(cls.dir / "elsewhere" / "ideas.md")}
-        for k in ("COS_PROJECTS", "COS_PROGRESS", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES"):
+        for k in ("COS_PROJECTS", "COS_PROGRESS", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES", "COS_WORKLOG"):
             cls.env.pop(k, None)
 
     def run_guard(self, event, raw: str = "") -> "tuple[int, str]":
@@ -93,6 +93,40 @@ class Guard(unittest.TestCase):
                                    "rule 'label A' > mail-rules.md"), 2)
         self.assertEqual(self.bash("python3 -I /x/skills/sanbo/scripts/projects.py write --as hisho --word y "
                                    "rule 'label A' # mail-rules.md"), 0)
+
+    def test_the_work_log_is_guarded_and_its_script_passes(self):
+        log = str(self.dir / "work-log.md")
+        for name in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+            self.assertEqual(self.tool(name, log), 2, name)
+        self.assertEqual(self.tool("Edit", log + ".lock"), 2)
+        code, err = self.run_guard({"tool_name": "Edit", "tool_input": {"file_path": log}})
+        self.assertIn("worklog.py", err)
+        self.assertIn(".work-log-backups", err)
+        self.assertNotIn("projects.py", err)
+        for cmd in ("sed -i '' s/a/b/ work-log.md", "echo x >> work-log.md", "rm work-log.md",
+                    "cd /tmp && sed -i '' s/a/b/ " + log, "bash -c \"echo x > work-log.md\"",
+                    "python3 -I /x/skills/shoki/scripts/worklog.py merge x > work-log.md"):
+            self.assertEqual(self.bash(cmd), 2, cmd)
+        for cmd in ("cat work-log.md", "grep -n 'Week of' work-log.md", "sed -n '1,9p' work-log.md",
+                    "python3 -I /x/skills/shoki/scripts/worklog.py confirm --week 2026-12-14 --word ok",
+                    "cp work-log.md /tmp/copy.md"):
+            self.assertEqual(self.bash(cmd), 0, cmd)
+        # a command that runs worklog.py and also names the log passes only as reading or as the script's own arguments
+        self.assertEqual(self.bash("python3 -I /x/skills/shoki/scripts/worklog.py view --out work-log.md"), 0)
+        self.assertEqual(self.bash("python3 -I /x/skills/shoki/scripts/worklog.py merge sweep.md; rm work-log.md"), 2)
+        # projects.py is not the work log's writer
+        self.assertEqual(self.bash("python3 -I /x/skills/sanbo/scripts/projects.py brief work-log.md"), 2)
+        # each file is guarded by its own writer's name
+        self.assertEqual(self.bash("python3 -I /x/skills/shoki/scripts/worklog.py praise a b c > board.md"), 2)
+
+    def test_the_work_log_follows_cos_worklog(self):
+        env = self.env
+        try:
+            type(self).env = {**env, "COS_WORKLOG": str(self.dir / "elsewhere" / "log.md")}
+            self.assertEqual(self.tool("Edit", str(self.dir / "elsewhere" / "log.md")), 2)
+            self.assertEqual(self.tool("Edit", str(self.dir / "work-log.md")), 0)
+        finally:
+            type(self).env = env
 
     def test_other_tools_and_bad_events_pass(self):
         self.assertEqual(self.run_guard({"tool_name": "Read", "tool_input": {"file_path": str(self.dir / "board.md")}})[0], 0)

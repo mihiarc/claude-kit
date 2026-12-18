@@ -121,7 +121,9 @@ Given in this session, per action, and never relayed from another session:
 - **Fukukan** keeps GitHub and the sessions. The full brief needs its part: when the brief's
   Staff checks part marks fukukan stale, ask it for its check with the other sources (the staff
   skill, Asking a persona). GitHub milestone due dates are hisho's.
-- **Shoki** is not built yet; sanbo records closed tasks' results until it is.
+- **Shoki** keeps the record of finished work and the user's work log. Its weekly sweep reads
+  the user's sent mail, chat and calendar as evidence of finished work; that is not tracking, and
+  hisho's lines don't change for it.
 - **A reply drafted for a person** goes through `human-handoff`, as a draft the user reads.
 
 Hand legwork (a mailbox search, a thread read, a meeting notes doc) to subagents on the cheapest

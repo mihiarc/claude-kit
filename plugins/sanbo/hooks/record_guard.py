@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """A PreToolUse hook: refuse Edit, Write, MultiEdit and NotebookEdit on the record the staff share
-(the board, the progress list, the parked list and the mail rules file), and refuse a Bash command that names one of
-those files unless it only reads it or runs the writer script.
+(the board, the progress list, the parked list and the mail rules file) and on the user's work log, and refuse a Bash
+command that names one of those files unless it only reads it or runs the file's writer script.
 
-The writer script (skills/sanbo/scripts/projects.py write) takes the record's lock; these tools
-don't, and a read-change-write that two sessions run at once silently loses one of them. Exit 2
+The writer script (skills/sanbo/scripts/projects.py write) takes the record's lock, and shoki's
+(skills/shoki/scripts/worklog.py) takes the work log's; these tools don't, and a read-change-write that two sessions run at once silently loses one of them. Exit 2
 blocks the call and shows the reason to Claude. Anything this hook can't read lets the call
 through, so a fault here never stops work outside the record.
 
@@ -23,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "skills" / "sanbo" / "scripts" / "projects.py"
+WORKLOG_SCRIPT = ROOT / "skills" / "shoki" / "scripts" / "worklog.py"
 FILE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 READS = {"cat", "head", "tail", "grep", "egrep", "fgrep", "rg", "wc", "less", "more", "diff", "cmp",
          "ls", "stat", "file", "test", "[", "md5", "shasum", "sha256sum", "realpath", "nl", "sort", "uniq",
@@ -44,6 +45,12 @@ def projects():
 def guarded() -> list:
     paths = projects().record_paths()
     return [paths["board"], paths["progress"], paths["parked"], paths["rules"]]
+
+
+def guarded_log() -> list:
+    """The work log and its lock file."""
+    log = projects().record_paths()["worklog"]
+    return [log, log.parent / (log.name + ".lock")]
 
 
 def same(a: Path, b: Path) -> bool:
@@ -99,7 +106,7 @@ def segments(command: str) -> list:
     return [s for s in segs if s]
 
 
-def bash_refusal(command: str, cwd: str, files: list, depth: int = 0) -> str:
+def bash_refusal(command: str, cwd: str, files: list, depth: int = 0, writer: str = "projects.py") -> str:
     """Why the command may not run, or "" when it only reads the record or names it not at all."""
     for seg in segments(command):
         while seg and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[0]) or os.path.basename(seg[0]) in WRAPPERS):
@@ -115,7 +122,7 @@ def bash_refusal(command: str, cwd: str, files: list, depth: int = 0) -> str:
         if prog in SHELLS and depth < 3:
             inner = seg[1:] if prog == "eval" else [w for k, w in enumerate(seg) if k and seg[k - 1].startswith("-") and "c" in seg[k - 1]]
             for text in inner:
-                why = bash_refusal(text, cwd, files, depth + 1)
+                why = bash_refusal(text, cwd, files, depth + 1, writer)
                 if why:
                     return why
         named = [k for k, w in enumerate(seg) if hits(w, cwd, files)]
@@ -127,7 +134,7 @@ def bash_refusal(command: str, cwd: str, files: list, depth: int = 0) -> str:
         for k, w in enumerate(seg):
             if (w.startswith(">") or re.match(r"^\d>", w)) and hits(w.lstrip("0123456789&>|"), cwd, files):
                 return "it redirects output into the record"
-        if any(w.endswith("projects.py") for w in seg):
+        if any(w.endswith(writer) for w in seg):
             continue  # the writer script, which takes the lock
         if prog in ("awk", "gawk") and any(w == "inplace" or w.endswith("inplace") for w in seg[1:]):
             return "awk -i inplace edits the file in place"
@@ -147,30 +154,40 @@ def bash_refusal(command: str, cwd: str, files: list, depth: int = 0) -> str:
     return ""
 
 
-def reason(event: dict) -> str:
+def reason(event: dict) -> tuple:
+    """(why, which): why the call may not run, and `record` or `worklog` for the file it touches; ("", "") when it may."""
     tool = event.get("tool_name", "")
     inp = event.get("tool_input") or {}
     cwd = event.get("cwd") or os.getcwd()
-    files = guarded()
+    sets = (("record", guarded(), "projects.py"), ("worklog", guarded_log(), "worklog.py"))
     if tool in FILE_TOOLS:
         path = inp.get("file_path") or inp.get("notebook_path") or ""
-        if path and any(same(resolve(path, cwd), f) for f in files):
-            return f"{tool} on {path}"
-        return ""
+        for which, files, _ in sets:
+            if path and any(same(resolve(path, cwd), f) for f in files):
+                return f"{tool} on {path}", which
+        return "", ""
     if tool == "Bash":
-        why = bash_refusal(inp.get("command") or "", cwd, files)
-        return f"this command names the record and {why}" if why else ""
-    return ""
+        for which, files, writer in sets:
+            why = bash_refusal(inp.get("command") or "", cwd, files, writer=writer)
+            if why:
+                return f"this command names the {'record' if which == 'record' else 'work log'} and {why}", which
+    return "", ""
 
 
 def main() -> int:
     try:
         event = json.load(sys.stdin)
-        why = reason(event)
+        why, which = reason(event)
     except Exception:
         return 0
     if not why:
         return 0
+    if which == "worklog":
+        print(f"Refused: {why}. The work log is the user's private record of finished work, kept by shoki, so every "
+              f"change goes through its script, which locks the log and keeps backups (.work-log-backups/): "
+              f"python3 -I {WORKLOG_SCRIPT} --help. Never edit the log or its .lock file by hand. Reading it is fine "
+              "(cat, grep, sed -n).", file=sys.stderr)
+        return 2
     print(f"Refused: {why}. The board, the progress list, the parked list and the mail rules are shared by the staff sessions, "
           f"so every change goes through the writer script, which locks the record: "
           f"python3 -I {SCRIPT} write --help. Reading them is fine (cat, grep, sed -n, the script's brief). "

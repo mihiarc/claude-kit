@@ -1,8 +1,8 @@
 # Staff personas beside sanbo: design
 
-Approved 2026-12-17, and revised 2026-12-18 when sanbo became counsel only (the user: "its my thinking partner and the place where i brainstorm and a sounding board"). Four sessions share one record. Each kind of line in it has one writer: the persona that checks the line against its source, since that persona rewrites the line when the source moves and removes it when it is done. A line with no live source (`Serves`, `Outcome`, `State`, `Resume`, `Decide`, `Parked`) records what the user said, so sanbo, which holds the thread with the user, writes it. Two writers stand outside the personas: any session acting on the user's word, and a session writing its own lines: a task session its `Session` line, and any session its progress line (Sharing one record).
+Approved 2026-12-17, and revised 2026-12-18 when sanbo became counsel only (the user: "its my thinking partner and the place where i brainstorm and a sounding board"), and again when shoki took the user's work log (the user, 2026-12-18: "Shoki owns the work log"). Four sessions share one record. Each kind of line in it has one writer: the persona that checks the line against its source, since that persona rewrites the line when the source moves and removes it when it is done. A line with no live source (`Serves`, `Outcome`, `State`, `Resume`, `Decide`, `Parked`) records what the user said, so sanbo, which holds the thread with the user, writes it. Two writers stand outside the personas: any session acting on the user's word, and a session writing its own lines: a task session its `Session` line, and any session its progress line (Sharing one record).
 
-Fukukan, sanbo as counsel and hisho are built; shoki and the board view are not yet. Each persona is built as its own task, in the order under "Build order".
+Fukukan, sanbo as counsel, hisho and shoki are built; the board view is not yet. Each persona is built as its own task, in the order under "Build order".
 
 ## The four personas
 
@@ -11,7 +11,7 @@ Fukukan, sanbo as counsel and hisho are built; shoki and the board view are not 
 | **sanbo** 参謀, counsel, the user's thinking and brainstorming partner | Thinks problems through with the user: brainstorming, weighing options, synthesis, a view of its own and ideas offered unasked. Catches up on what the user did and decided elsewhere, at each start and at each return, and opens with where they left off. Holds each task against its goal. Keeps each topic's Resume note. Weighs the decisions waiting on the user, records answers, and settles from recorded decisions. Parks side thoughts. | Board: `Serves`, `Outcome`, `State`, `Resume`, `Decide`, `Parked` · progress: `Decided`, `Settled` · the parked list · a state file's decisions in force | None. It reads the record and the user's own words in their Claude Code sessions (the catch-up). | `sanbo` · the staff report milestones and questions to it |
 | **fukukan** 副官, adjutant | Dispatches tasks (start-task). Steers sessions and relays answers to them. Gets each PR its independent review. Merges on the user's word. Chases stalled sessions. Wraps up finished tasks (wrap-up-task) and hands each to shoki. | Board: `Session`, `Where`, `You`, `Run`, `Checked fukukan` · progress: started, merged, wrapped up | GitHub PRs and issues; running sessions and their logs; task records | `fukukan` · the task sessions it launches |
 | **hisho** 秘書, secretary | Keeps deadlines and the optional deadline calendar. Finds replies owed. Follows up what others owe. Reads meeting notes for asks and dates. Drafts messages to people (human-handoff), sent on the user's word. Answers status and gives the full brief. These are the parts of the work the user least enjoys, so they reach the user when they open hisho, done as far as hisho can take them; it will reach out on its own only for what is urgent and important and hard (a hard deadline in its window, or a reply owed tagged hard), as "What is at risk" below says; that outreach is a later build (the user, 2026-12-18: "Later PR"), and until it lands the at-risk items reach the user at sanbo's start and when they open hisho. | Board: `Due`, `Owed to <person>`, `Waiting on <person>`, `Checked hisho` · progress: met, moved, sent, arrived | Mail, Slack, calendar and the deadline calendar, the meeting notes the user's CLAUDE.md names, GitHub milestone due dates | `hisho` · none |
-| **shoki** 書記, clerk | Records each task fukukan hands over as it closes: its result, outputs and evidence. Writes a project's closing record. Keeps the progress list's format. Draws the view of finished work, on request. | Board: `Checked shoki` · progress: `Result`, `Closed <project>` · a state file's "what is true now" · the view of finished work, regenerated and never edited | Fukukan's hand-over of each closed task. The record: the progress list, task records before they are cleared, the `Serves` and `Outcome` lines. Merged PRs, releases and documents, as evidence. | `shoki` · fukukan, with each task it closes |
+| **shoki** 書記, clerk | Records each task fukukan hands over as it closes: its result, outputs and evidence. Keeps the user's work log, the one record of their finished work with their role in it: a weekly sweep of their sources into draft entries, praise quotes, and the weekly review where the user confirms or corrects the week's drafts. Drafts a project's closing as a log entry. Keeps the progress list's format. Draws the view of finished work, by goal, on request. | Board: `Checked shoki` · progress: `Result` · the work log (its own writer, `worklog.py`) · a state file's "what is true now" · the view of finished work, a local page regenerated and never edited | Fukukan's hand-over of each closed task. The record: the progress list, task records before they are cleared, the `Serves` and `Outcome` lines. For the sweep: the user's commits, PRs and releases, calendar, chat, sent mail, documents and session transcripts. | `shoki` · fukukan, with each task it closes |
 
 `Owed to <person>` and `Checked <persona>` are new kinds of line. `You` keeps its name and narrows to work waiting on the user: a PR to review or merge, or a session's output to judge. A reply, a call or a comment owed to a person becomes `Owed to <person>`, which pairs with `Waiting on <person>`. `Waiting on <person>` covers what a person owes by mail, Slack or a meeting. A PR review or an issue answer someone else owes stays in GitHub, where fukukan reads it, with no board line.
 
@@ -39,7 +39,7 @@ The first row is a **lost update** (Berenson et al. 1995, phenomenon P4): two wr
   The owner reads such a line at its next run and keeps to it.
 - **Every write goes through the writer script.** It locks the file, asserts that the anchor it replaces occurs exactly once, refuses a kind of line that the writer doesn't own (unless it cites the user's word or is the task's own line), writes a temporary file and renames it over the original, and keeps a backup. The Edit and Write tools don't take the lock, so a hook refuses them on the record's files.
 
-Each fact keeps one home. The board points to live sources (a repo, a thread, a task's record folder) and never copies them. A question's full record stays in the asking task's progress record, a decision in force stays in its state file, and an issue stays in GitHub. A state file has two owners, one per section: sanbo writes the decisions in force, and shoki writes what is true now. A project's closing record goes where it goes today (sanbo's SKILL.md, When a project ends): into the topic's state file when the user's CLAUDE.md names one, and otherwise into the progress list.
+Each fact keeps one home. The board points to live sources (a repo, a thread, a task's record folder) and never copies them. A question's full record stays in the asking task's progress record, a decision in force stays in its state file, and an issue stays in GitHub. A state file has two owners, one per section: sanbo writes the decisions in force, and shoki writes what is true now. A project's closing is one entry in the user's work log, drafted by shoki and confirmed by the user in the weekly review, so finished work has one record.
 
 The two views, the board and finished work, are drawn from the record, regenerated whole each time and never edited (Seeing the board, below).
 
@@ -57,7 +57,7 @@ Sanbo reads no live source and asks for no check at its start. Status comes from
 Any session shows the board on request ("show me the board", "show me this topic"). The shared script draws it as a page and opens it. The page is regenerated whole each time and never edited, so it is a picture of the record, not a second copy.
 
 - **What it shows:** one card per topic, its lines grouped by kind, with what waits on the user first and past-due dates marked. Each persona's `Checked` time is shown and a stale one is marked, so the page says how current each part is. The page also shows when it was drawn.
-- **A second view, finished work:** the progress list's results and closing records, by goal and by week.
+- **A second view, finished work:** the work log's entries by goal, weeks inside each, drawn by shoki as a local page (the log stays on the user's machine, so this view is never an artifact).
 - **Where it goes:** an artifact page, private to the user until they share it, republished whole on each request so its link stays the same. Each republish keeps the earlier versions in the page's history, so whatever confidential detail the board holds stays in that history too. A user whose CLAUDE.md keeps the board off hosted services gets a local HTML file instead.
 - **Changing what it shows:** tell any session in words. The page has no edit controls, since every write goes through the writer script.
 - **Owner:** the board view is a read command of the shared script, which any session runs, since drawing writes nothing to the record. The view of finished work is shoki's.
@@ -98,9 +98,10 @@ Sanbo's jobs (SKILL.md, its opening paragraph and its sections) become the rows 
 | Deadlines and the deadline calendar | hisho | |
 | Dispatching tasks | fukukan | |
 | Steering sessions: relays, reviews, merges | fukukan | |
-| Wrapping up a finished task | fukukan | Clears a task's record only once its result is recorded: by sanbo until shoki is built, then handed to shoki |
-| Recording a closed task's result | shoki | Stays in sanbo until shoki's build moves it |
-| A project's closing record | shoki | Stays in sanbo until shoki's build moves it |
+| Wrapping up a finished task | fukukan | Clears a task's record only once shoki has recorded its result |
+| Recording a closed task's result | shoki | |
+| The work log: the weekly sweep, praise, the weekly review | shoki | The user confirms each entry; the sweep writes drafts only |
+| A project's closing | shoki | A work-log entry, confirmed in the weekly review; sanbo then takes the `Outcome` line off the board |
 | Keeping the progress list's format | shoki | |
 | Keeping the board's format (board.md) and the staff skill | sanbo | Shared references; each build adds its own kinds and entry |
 | Drawing the board view | any session | A read command of the shared script; writes nothing |
@@ -131,7 +132,8 @@ Sanbo's jobs (SKILL.md, its opening paragraph and its sections) become the rows 
 | `Decided`, `Settled` | progress list | sanbo | |
 | Started, merged, wrapped up | progress list | fukukan | |
 | Met, moved, sent, arrived | progress list | hisho | |
-| `Result`, `Closed <project>` | progress list | shoki | |
+| `Result` | progress list | shoki | `Closed <project>` is retired: a project's closing is a work-log entry |
+| A work-log entry, a praise quote | work log | shoki | Its own writer, `worklog.py`; confirmed only on the user's word |
 | A side thought | parked list | sanbo | |
 | Decisions in force | state file | sanbo | |
 | What is true now | state file | shoki | |
@@ -158,12 +160,12 @@ The board's reader, `scripts/projects.py`, stays in the sanbo plugin and gains t
 
 ## Build order
 
-The order is fukukan (built), then sanbo as counsel (built), then hisho (built), then shoki, then the board view. Shoki is built next, on the user's word of 2026-12-18; the board view follows it. Each build is its own task with its own PR and review. Each removes its part from sanbo in the same PR, so no job has two owners between builds: a job a later build moves stays with sanbo until then.
+The order is fukukan (built), then sanbo as counsel (built), then hisho (built), then shoki (built), then the board view. Each build is its own task with its own PR and review. Each removes its part from sanbo in the same PR, so no job has two owners between builds: a job a later build moves stays with sanbo until then.
 
 1. **fukukan, with the shared writer script.** It moves dispatching, steering and wrap-up (references/sessions.md) out of sanbo. It also adds the writer script (the lock, the owner check per kind, the two exceptions), the owner per kind in board.md, the `Checked` lines in `projects.py`, the hook that refuses Edit and Write on the record's files, and the staff skill that project sessions load. It comes first because it is mostly a move onto start-task and wrap-up-task, so it is the lowest-risk place to prove the shared writer. It likely raises sanbo's major version, since an install that dispatches through sanbo would change.
 2. **sanbo as counsel.** It gives sanbo its section on thinking with the user, the catch-up (the `gather` read command, the helper and its note) and the opening from where the user left off, and it removes the morning opening and the touch list. The live check, deadlines, overhead and the closing records stay in sanbo only on request, in `references/interim.md`, until hisho and shoki take them.
 3. **hisho** (built). It moves mail, Slack, calendar, meeting notes and deadlines out of sanbo, owns `Owed to <person>`, and takes status and the full brief, with the start check at sanbo's start, the four mail jobs (replies owed, what others owe, what arrived, triage by the user's rules) and the meeting setup the user chose on 2026-12-18. It replaces any earlier secretary setup the user keeps. Its outreach when it isn't open is a later build.
-4. **shoki.** It moves recording a closed task's result and the closing records out of sanbo, owns the `Result` lines, and draws the view of finished work. From then on fukukan's wrap-up hands each closed task to shoki and waits on its `Result` line.
+4. **shoki** (built). It moves recording a closed task's result out of sanbo and owns the `Result` lines; fukukan's wrap-up hands each closed task to shoki and waits on its `Result` line. On the user's word of 2026-12-18 it also takes the work log, so finished work has one record: the sweep and praise quotes, a weekly review where the user confirms the drafts (the user chose a weekly review over confirming each entry when something uses it), and a project's closing as a log entry, replacing the five-field closing record, which was never used. It draws the view of finished work by goal as a local page.
 5. **The board view**: the read command that draws the board as an artifact page, with the `Checked` times. Split from build 1 so each session stays small (the user, 2026-12-17).
 
 ## Terms and sources

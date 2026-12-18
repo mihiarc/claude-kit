@@ -45,7 +45,7 @@ Gathered: 2026-12-09 05:00 · since 2026-12-08 05:00
 ## Waiting for a topic (ask the user to place each: one of their topics, a new topic, or a drop; start nothing new for it until then)
 - None.
 
-## Closed tasks waiting on their result (sanbo records each: references/interim.md, When a task closes)
+## Closed tasks waiting on their result (shoki records each: the shoki skill, references/results.md)
 - None.
 
 ## Progress list since 2026-12-08

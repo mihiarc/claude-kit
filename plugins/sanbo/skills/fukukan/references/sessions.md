@@ -91,9 +91,9 @@ fails with `not a git repository`. If the two disagree, git fails any other way 
 folder fails with `cannot change to`), or the record can't be found, report what you found and stop or clear
 nothing. A task with no repo follows "A task with no repo" below.
 
-A task's record goes with its worktree, and its result has to be written before that: until
-shoki is built, sanbo records a closed task's result (sanbo's `references/interim.md`, When a task closes), and
-this session clears the record only once the progress list holds the task's `Result:` line. The
+A task's record goes with its worktree, and its result has to be written before that: shoki
+records a closed task's result (the shoki skill's `references/results.md`), and this session
+clears the record only once the progress list holds the task's `Result:` line. The
 `(closed <YYYY-MM-DD>)` mark on its `Session:` line holds it until then, and the brief lists it
 under "Closed tasks waiting on their result" or "Closed tasks whose result is recorded".
 
@@ -104,20 +104,21 @@ under "Closed tasks waiting on their result" or "Closed tasks whose result is re
    since worktree branches often have no upstream; a missing `origin/<branch>` fails the check).
    If any check fails, report what's left instead of stopping the session or deleting anything.
 2. **Stop it**: `claude stop <id>`. An interactive session has no id; ask the user to exit it.
-3. **Hand it to sanbo for its result.** Mark its line closed, keeping any mark it already has:
+3. **Hand it to shoki for its result.** Mark its line closed, keeping any mark it already has:
    `$W set "<name> · Record" "- Session (closed <today>): <name> · Record: <folder>"`, or
-   `- Session (overhead since <date>) (closed <today>): …` for an overhead task. Send sanbo
-   one message when it is running: the topic, the session's name, merged or dropped (and why),
-   the PR or outputs, and the record's folder. When it isn't running, sanbo's start finds
-   it (its gather lists closed tasks waiting on their result) and records it then. Work that is handed on, or a session that is only pausing, keeps its
+   `- Session (overhead since <date>) (closed <today>): …` for an overhead task. Then send shoki
+   one message: the topic, the session's name, merged or dropped (and why), the PR or outputs,
+   and the record's folder. `SendMessage` to `shoki` when a session holds the name; otherwise,
+   with no live holder (`claude agents --json`), launch it from the board's folder:
+   `claude --bg --name shoki "Use the shoki skill. fukukan hands over: <the same>. Reply to
+   fukukan by SendMessage."`. Shoki replies once the `Result:` line is in. Work that is handed on, or a session that is only pausing, keeps its
    worktree and branches and is not marked closed.
 4. **Once the brief lists it under "Closed tasks whose result is recorded"**, tidy up: delete its
    worktree (`claude rm <id>` when the session created it, otherwise `git worktree remove
    <path>`), then its local branch if it remains (`git branch -D <branch>`, safe once step 1
    passed), then its remote branch (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`;
-   skip it when GitHub already deleted the branch after the merge). When the task was the last of
-   a project that ends, sanbo writes the project's closing record from the record first (sanbo's
-   `references/interim.md`, When a project ends); wait for its `Closed` lines as for the `Result:` line.
+   skip it when GitHub already deleted the branch after the merge). A project's closing doesn't
+   hold the wrap-up: shoki drafts it later from the `Result:` lines, as a work-log entry.
 5. Say in one line what was stopped and deleted, `$W log "<topic>" "<name>" --kind "Wrapped up"`,
    and set its line to `none` (`$W set "<name> · Record" "- Session: none" --topic "<topic>"`) or
    remove it when the topic has another `Session:` line.
@@ -131,7 +132,7 @@ the user's own work.
    (the document, the draft in the user's mail, the filed form), or when the user dropped it. If it is
    only handed on or pausing, stop the session and keep its record.
 2. **Stop it**: `claude stop <id>`. An interactive session has no id; ask the user to exit it.
-3. **Hand it to sanbo for its result**, as step 3 above.
+3. **Hand it to shoki for its result**, as step 3 above.
 4. **Once its result is recorded, clear its record.** Remove the `## Progress` section from the
    task folder's `CLAUDE.local.md` and leave the rest of that file as it is (if the file has
    more than one `## Progress` section, report it and clear nothing), so the next

@@ -31,7 +31,7 @@ reads only the lines it needs; the rest of a check comes from live sources (GitH
     python3 -I projects.py write --as <persona> [--word "<the user's words>"] <op> ...
     python3 -I projects.py write --task <session> <op> ...    the only way to change the record:
                                         `write --help` lists the ops (add, set, remove, top,
-                                        topic, move-topic, remove-topic, check, log, park, unpark, rule, unrule)
+                                        topic, move-topic, remove-topic, check, log, unlog, park, unpark, rule, unrule)
 
 Every write takes one lock for the whole record, asserts that its anchor occurs exactly once,
 refuses a kind of line its writer doesn't own (unless it cites the user's word, or is a task
@@ -47,7 +47,10 @@ A board still in the folder of the skill's old name is named for the user to mov
 The mail rules hisho applies are $COS_MAIL_RULES, else mail-rules.md beside the board; `write rule` and
 `write unrule` change them, on the user's word only, and a rule may only label or archive mail.
 $COS_TODAY (YYYY-MM-DD) pins today and $COS_NOW (YYYY-MM-DD HH:MM) the time, for checks.
-$COS_FRESH (`fukukan=3,hisho=12`) sets a persona's freshness lifetime in hours; the default is 6.
+$COS_FRESH (`fukukan=3,hisho=12`) sets a persona's freshness lifetime in hours; the default is 6, and 192 for
+shoki, whose sweep is weekly.
+$COS_WORKLOG is the user's work log, shoki's, else work-log.md beside the board; only the shoki skill's
+worklog.py writes it.
 $COS_RISK_WINDOW (`hard=5,firm=3`) sets the working days of warning before a Due line is urgent.
 
 Risk is the Eisenhower/Covey matrix. A Due or Owed to line may carry one tag group between its kind
@@ -411,7 +414,7 @@ def resume_notes(notes: list, title: str) -> list:
 
 WAITING_TITLE = ("\n## Waiting for a topic (ask the user to place each: one of their topics, a new topic, "
                  "or a drop; start nothing new for it until then)")
-CLOSED_TITLE = "\n## Closed tasks waiting on their result (sanbo records each: references/interim.md, When a task closes)"
+CLOSED_TITLE = "\n## Closed tasks waiting on their result (shoki records each: the shoki skill, references/results.md)"
 
 
 def waiting_for_topic(unplaced: list, today: dt.date, always: bool = False) -> list:
@@ -473,7 +476,7 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS, pro
     ended = [(p, i) for p, i in items(topics, "Outcome") if i["date"] and i["date"] < today]
     if ended:
         out.append("\n## Projects past their end (ask the user of each: closed, or a new end? A closed one "
-                   "gets its closing record: references/interim.md, When a project ends)")
+                   "gets its closing as a work-log entry: the shoki skill, references/closing.md)")
         out += [f"- {day(i['date'])} · {p['name']}" + (f" · {i['project']}" if i["project"] else "")
                 + f": {clip(i['text'], 90)} ({span(i)})" for p, i in ended]
     after = {}
@@ -907,7 +910,7 @@ def checks(checked: dict, at: dt.datetime) -> list:
     rows = []
     for persona in STAFF:
         c = checked.get(persona)
-        hours = life.get(persona, FRESH_HOURS)
+        hours = life.get(persona, FRESH_BY_PERSONA.get(persona, FRESH_HOURS))
         if c is None or c["when"] is None:
             rows.append(f"- {persona}: no check yet: stale; ask {persona} for one")
             continue
@@ -922,7 +925,7 @@ def checks(checked: dict, at: dt.datetime) -> list:
 def closed(topics: list, progress: str, always: bool = False) -> list:
     """The tasks fukukan closed and holds until their result is recorded, split by whether the
     progress list has a line `- <date> · <topic> · Result: <name>…` dated on or after the close.
-    Only sanbo writes that kind, and a task session's own lines carry no kind, so no other line counts."""
+    Only shoki writes that kind, and a task session's own lines carry no kind, so no other line counts."""
     rows = {"wait": [], "done": []}
     for p in topics:
         for i in p["items"]:
@@ -1045,10 +1048,10 @@ def record(path: Path) -> str:
 # once silently loses one of them (docs/staff-personas.md, Sharing one record).
 
 PERSONAS = ("sanbo", "fukukan", "hisho", "shoki")
-STAFF = ("fukukan", "hisho")  # the built personas that read live sources and stamp a `Checked` line
+STAFF = ("fukukan", "hisho", "shoki")  # the personas that read live sources and stamp a `Checked` line
 FRESH_HOURS = 6  # a check's default freshness lifetime (RFC 9111's term), per persona
-# Who may write each kind of board line now (references/board.md, Who writes each line). A kind
-# the design gives to shoki, not yet built, stays with sanbo until its build.
+FRESH_BY_PERSONA = {"shoki": 192}  # shoki sweeps weekly, so its check stays fresh through the week to the next Friday run
+# Who may write each kind of board line (references/board.md, Who writes each line).
 OWNER = {
     "Parked": "sanbo", "Serves": "sanbo", "Outcome": "sanbo", "State": "sanbo", "Resume": "sanbo",
     "Decide": "sanbo", "Due": "hisho", "Owed to": "hisho", "Waiting on": "hisho",
@@ -1058,7 +1061,7 @@ OWNER = {
 LOG_OWNER = {
     "Decided": "sanbo", "Settled": "sanbo",
     "Met": "hisho", "Moved": "hisho", "Sent": "hisho", "Arrived": "hisho",
-    "Result": "sanbo", "Closed": "sanbo",
+    "Result": "shoki",
     "Started": "fukukan", "Merged": "fukukan", "Done": "fukukan", "Wrapped up": "fukukan",
 }
 BACKUPS = 20  # backups kept per file
@@ -1078,19 +1081,20 @@ def now() -> dt.datetime:
 
 
 def record_paths(board: "Path | None" = None) -> dict:
-    """The record's three files, the mail rules file, the catch-up note and its one lock, from the board's path."""
+    """The record's three files, the mail rules file, the work log (shoki's, written by its worklog.py), the catch-up note and its one lock, from the board's path."""
     board = Path(board or SOURCE).expanduser()
     near = board.parent
     return {"board": board,
             "progress": Path(os.environ.get("COS_PROGRESS") or near / "progress.md").expanduser(),
             "parked": Path(os.environ.get("COS_PARKED") or near / "parked.md").expanduser(),
             "rules": Path(os.environ.get("COS_MAIL_RULES") or near / "mail-rules.md").expanduser(),
+            "worklog": Path(os.environ.get("COS_WORKLOG") or near / "work-log.md").expanduser(),
             "catchup": Path(os.environ.get("COS_CATCHUP") or near / "catch-up.md").expanduser(),
             "lock": near / ".record.lock"}
 
 
 def freshness() -> dict:
-    """Each persona's freshness lifetime in hours: $COS_FRESH (`fukukan=3,hisho=12`), else 6."""
+    """Each persona's freshness lifetime in hours: $COS_FRESH (`fukukan=3,hisho=12`), else 6 (192 for shoki)."""
     out = {}
     for part in os.environ.get("COS_FRESH", "").split(","):
         name, _, hours = part.partition("=")
@@ -1459,6 +1463,17 @@ def write_list(paths: dict, writer: Writer, op: str, args: argparse.Namespace) -
     text = args.text.strip()
     if "\n" in text or not text:
         raise Refused("one line of text")
+    if op == "unlog":
+        if not writer.word:
+            raise Refused("removing a progress-list line needs the user's word: --word \"<their words>\"")
+        path = paths["progress"]
+        lines = path.read_text().split("\n") if path.is_file() else []
+        at = [n for n, l in enumerate(lines) if l.startswith("- ") and text in l]
+        if len(at) != 1 or sum(l.count(text) for l in lines if l.startswith("- ")) != 1:
+            raise Refused(f"the anchor {clip(text, 60)!r} occurs {len(at)} times in the progress list's lines; it must occur once")
+        gone = lines.pop(at[0])
+        commit(path, "\n".join(lines))
+        return f"{home(path)}: removed {clip(gone, 140)}"
     if op in ("park", "unpark"):
         if writer.persona != "sanbo" and not writer.word:
             raise Refused("the parked list is sanbo's")
@@ -1472,6 +1487,9 @@ def write_list(paths: dict, writer: Writer, op: str, args: argparse.Namespace) -
             commit(path, "\n".join(lines))
             return f"{home(path)}: removed {clip(gone, 140)}"
     else:
+        if (args.kind or "").lower() == "closed":
+            raise Refused("`Closed` is retired: a project's closing is a work-log entry now (the shoki skill, "
+                          "references/closing.md)")
         kind = next((k for k in LOG_OWNER if k.lower() == (args.kind or "").lower()), None)
         if args.kind and kind is None:
             raise Refused(f"unknown kind {args.kind!r}: one of {', '.join(LOG_OWNER)}")
@@ -1589,6 +1607,8 @@ def write(argv: list) -> int:
     o.add_argument("sources")
     o = ops.add_parser("log", help="add a line to the progress list")
     o.add_argument("topic"); o.add_argument("text"); o.add_argument("--kind", default="")
+    o = ops.add_parser("unlog", help="remove the one progress-list line holding TEXT, on the user's word only (--word)")
+    o.add_argument("text")
     o = ops.add_parser("park", help="add a line to the parked list (sanbo)")
     o.add_argument("text")
     o = ops.add_parser("unpark", help="remove the one parked-list line holding TEXT (sanbo)")
@@ -1611,7 +1631,7 @@ def write(argv: list) -> int:
         with locked(paths["lock"]):
             if args.op in ("rule", "unrule"):
                 done = write_rules(paths, writer, args.op, args)
-            elif args.op in ("log", "park", "unpark"):
+            elif args.op in ("log", "unlog", "park", "unpark"):
                 done = write_list(paths, writer, args.op, args)
             else:
                 done = write_board(paths, writer, args.op, args)
