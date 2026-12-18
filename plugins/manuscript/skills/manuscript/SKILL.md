@@ -3,7 +3,6 @@ name: manuscript
 description: Run a manuscript project from first draft through revision rounds, when the working copy is a Google Doc, a Word file or LaTeX source, often owned by a co-author. Four jobs. Set up the paper's folder, with a facts table and a submission checklist built from the journal's own guide. Sweep the draft for what keeps slipping through (placeholders counted by occurrence, open suggestions, tracked changes and comments, dead DOIs, claims about pull requests or data the live source contradicts, author names, facts that disagree across the draft, README and board). Write a facts-only status note for co-authors, handed to human-handoff. Track a revision round, mapping each reviewer point to its response and to the change in the manuscript. Read-only on co-authors' files and on records. Use for "set up the paper folder", "sweep the draft", "what's left before we submit", "check the manuscript", "status note for my co-authors", "where does the paper stand", "track the revision", "map the reviewer comments", "did we answer every reviewer point". Not for reviewing a paper's science (a review task), writing new sections, or managing a GitHub milestone.
 metadata:
   author: mihiarc
-  version: "1.0.0"
 ---
 
 # manuscript

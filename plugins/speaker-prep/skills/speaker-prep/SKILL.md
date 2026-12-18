@@ -9,7 +9,6 @@ description: >-
   timing, rehearsal help, or to prep as a backup speaker or in case they're "called on". Not for
   building or editing the slide deck itself: that is the pptx/slides tooling.
 metadata:
-  version: "1.0.0"
 ---
 
 # Speaker Prep

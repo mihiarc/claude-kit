@@ -39,6 +39,7 @@ LOCK_STALE = datetime.timedelta(minutes=10)
 RETRY_AFTER = datetime.timedelta(hours=1)   # a refresh that keeps failing is retried at most this often
 NET_TIMEOUT = 8
 VERSION_RE = re.compile(r"^\d+(\.\d+)+([-+.][0-9A-Za-z.-]+)?$")
+SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
 # Folders where setup lives. Every entry in them should be a link into the kit or the personal layer.
 SETUP_DIRS = ("skills", "agents", "hooks", "commands", "output-styles", "rules")
@@ -265,6 +266,23 @@ def marketplace_version(loc: Path, name: str):
     return None
 
 
+def commit_row(full, where, label, v, loc: Path, updated):
+    """A row for an unversioned plugin recorded by commit, compared with its marketplace copy's HEAD
+    (right for a relative-path plugin in a git marketplace), or None when that can't be read."""
+    head = git(loc, "rev-parse", "HEAD")
+    if not head or not SHA_RE.match(head):
+        return None
+    key = "plugin:" + full + where
+    if head.startswith(v) or v.startswith(head[:len(v)]):
+        return row(key, label, "ok", v, head,
+                   f"at commit {short(v)}, as in its marketplace copy (updated {updated})")
+    n = git(loc, "rev-list", "--count", f"{v}..{head}")
+    gap = f"{n} commit{'s' if n != '1' else ''} ahead, " if n and n != "0" else ""
+    return row(key, label, "behind", v, head,
+               f"at commit {short(v)}, its marketplace copy (updated {updated}) is {gap}at {short(head)}",
+               f"/plugin update {full}")
+
+
 def plugin_rows(h: Path) -> list:
     inst = load(h / ".claude" / "plugins" / "installed_plugins.json")
     inst = inst.get("plugins", inst) if isinstance(inst, dict) else {}
@@ -286,6 +304,11 @@ def plugin_rows(h: Path) -> list:
             label = f"plugin {full}{where}"
             v = e.get("version") if isinstance(e.get("version"), str) else None
             if v and not VERSION_RE.match(v):
+                if latest is None and loc and SHA_RE.match(v):
+                    r = commit_row(full, where, label, v, Path(loc), updated)
+                    if r:
+                        out.append(r)
+                        continue
                 v = None  # an unversioned plugin is recorded by commit; there's nothing to compare
             b = older(v, latest)
             if b is None:
@@ -302,9 +325,12 @@ def plugin_rows(h: Path) -> list:
 
 
 def kit_version(kit: str):
-    """The kit's own version, from the `version` of the checkout's marketplace manifest, or None."""
-    m = load(Path(kit) / ".claude-plugin" / "marketplace.json")
-    v = m.get("version") if isinstance(m, dict) else None
+    """The kit's release: its newest git tag (v<X.Y.Z>), else the `version` of the marketplace manifest, or None."""
+    v = git(kit, "describe", "--tags", "--abbrev=0")
+    v = v[1:] if v and v[:1] == "v" else v
+    if not (isinstance(v, str) and VERSION_RE.match(v)):
+        m = load(Path(kit) / ".claude-plugin" / "marketplace.json")
+        v = m.get("version") if isinstance(m, dict) else None
     return v if isinstance(v, str) and VERSION_RE.match(v) else None
 
 

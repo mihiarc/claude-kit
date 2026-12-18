@@ -2,7 +2,6 @@
 name: setup-check
 description: Check whether this machine's Claude Code setup has fallen behind or drifted. It compares the installed Claude Code CLI, plugins and claude-kit with their latest versions, reports failed auto-updates, and lists what ~/.claude holds that neither the kit nor the user's personal layer does (stray skill links, hand-edited settings, unknown marketplaces). Use when the session-start "Setup check:" line appears, or when the user asks "is my setup up to date", "what version am I on", "has my setup drifted", "why didn't Claude Code update", "check my plugins for updates". It only reports, and never updates anything itself. Not for installing or changing the kit (kit-setup, or the kit's install.sh).
 metadata:
-  version: "1.0.0"
 ---
 
 # Setup check

@@ -1,6 +1,5 @@
 {
   "name": "speaker-prep",
-  "version": "1.0.0",
   "description": "Turns a deck or brief into talking points or a timed script, with print-ready PDFs.",
   "author": {
     "name": "Chris Mihiar",

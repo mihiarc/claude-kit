@@ -1,6 +1,5 @@
 {
   "name": "sanbo",
-  "version": "4.1.0",
   "description": "Runs sanbo and fukukan, staff sessions that share one private board of your topics. Sanbo is your thinking partner: the session where you brainstorm, weigh options and test ideas. At each start a helper catches it up on what you did and decided elsewhere, so it opens with where you left off and asks what's on your mind, with no status report. It thinks in your frame, brings a view and pushes back, offers new ideas unasked, holds each piece of work against its why, keeps each topic's thread so stopping needs no ritual, weighs the decisions waiting on you, and parks side thoughts. Fukukan dispatches tasks to background sessions, steers them, gets each PR reviewed, merges on your word and wraps finished tasks up. Tracking (mail, calendar, deadlines, finished results) is answered on request until the secretary and clerk personas are built. Every write to the board goes through one locked writer script, each kind of line has one owner, and a hook refuses direct edits, so sessions writing at once lose nothing.",
   "author": {
     "name": "Chris Mihiar",

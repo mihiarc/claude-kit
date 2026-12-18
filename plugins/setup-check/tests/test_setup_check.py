@@ -97,6 +97,107 @@ class Units(unittest.TestCase):
         self.assertEqual(sc.changes(None, cur), [])
 
 
+def init_repo(path: Path, files=None, tag=None):
+    """A git repo at path with one commit (holding files, a name -> text map); its HEAD sha."""
+    path.mkdir(parents=True, exist_ok=True)
+    for name, text in (files or {"a": "1"}).items():
+        (path / name).parent.mkdir(parents=True, exist_ok=True)
+        (path / name).write_text(text)
+    env = dict(os.environ, **GIT_ID)
+    for cmd in [["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "c"]] + \
+            ([["tag", tag]] if tag else []):
+        subprocess.run(["git", *cmd], cwd=path, check=True, env=env, capture_output=True)
+    return sc.git(path, "rev-parse", "HEAD")
+
+
+def commit_more(path: Path, name="b"):
+    env = dict(os.environ, **GIT_ID)
+    (path / name).write_text("2")
+    for cmd in (["add", "-A"], ["commit", "-q", "-m", "more"]):
+        subprocess.run(["git", *cmd], cwd=path, check=True, env=env, capture_output=True)
+    return sc.git(path, "rev-parse", "HEAD")
+
+
+class PluginRows(unittest.TestCase):
+    def setUp(self):
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+        self.home = Path(tempfile.mkdtemp(prefix="setup-check-units-")).resolve()
+        self.market = self.home / "market"
+
+    def tearDown(self):
+        shutil.rmtree(self.home, ignore_errors=True)
+
+    def rows(self, version):
+        pl = self.home / ".claude" / "plugins"
+        pl.mkdir(parents=True)
+        (pl / "known_marketplaces.json").write_text(json.dumps(
+            {"m": {"installLocation": str(self.market), "lastUpdated": "2026-01-01T00:00:00Z"}}))
+        (pl / "installed_plugins.json").write_text(json.dumps(
+            {"version": 2, "plugins": {"p@m": [{"scope": "user", "version": version}]}}))
+        return sc.plugin_rows(self.home)
+
+    def manifest(self, plugin_version=None):
+        p = {"name": "p", "source": "./p"}
+        if plugin_version:
+            p["version"] = plugin_version
+        return {".claude-plugin/marketplace.json": json.dumps({"name": "m", "plugins": [p]})}
+
+    def test_unversioned_at_head_is_ok(self):
+        head = init_repo(self.market, self.manifest())
+        (r,) = self.rows(head[:12])
+        self.assertEqual(r["state"], "ok")
+        self.assertIn(f"at commit {head[:7]}, as in its marketplace copy", r["detail"])
+
+    def test_unversioned_older_commit_is_behind(self):
+        old = init_repo(self.market, self.manifest())
+        new = commit_more(self.market)
+        (r,) = self.rows(old[:12])
+        self.assertEqual(r["state"], "behind")
+        self.assertEqual(r["fix"], "/plugin update p@m")
+        self.assertIn(old[:7], r["detail"])
+        self.assertIn(new[:7], r["detail"])
+        self.assertIn("1 commit ahead", r["detail"])
+
+    def test_unversioned_marketplace_not_git_is_unknown(self):
+        (self.market / ".claude-plugin").mkdir(parents=True)
+        (self.market / ".claude-plugin" / "marketplace.json").write_text(self.manifest()[".claude-plugin/marketplace.json"])
+        (r,) = self.rows("0123456789ab")
+        self.assertEqual(r["state"], "unknown")
+
+    def test_versioned_unchanged(self):
+        init_repo(self.market, self.manifest("1.2.0"))
+        (r,) = self.rows("1.0.0")
+        self.assertEqual((r["state"], r["fix"]), ("behind", "/plugin update p@m"))
+        self.assertIn("has 1.2.0", r["detail"])
+        self.home.joinpath(".claude/plugins/installed_plugins.json").unlink()
+        shutil.rmtree(self.home / ".claude")
+        (r,) = self.rows("1.2.0")
+        self.assertEqual(r["state"], "ok")
+
+
+class KitVersion(unittest.TestCase):
+    def setUp(self):
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+        self.kit = Path(tempfile.mkdtemp(prefix="setup-check-kit-")).resolve()
+
+    def tearDown(self):
+        shutil.rmtree(self.kit, ignore_errors=True)
+
+    def test_from_tag(self):
+        init_repo(self.kit, {".claude-plugin/marketplace.json": json.dumps({"version": "1.0.0"})}, tag="v2.5.1")
+        self.assertEqual(sc.kit_version(str(self.kit)), "2.5.1")
+
+    def test_falls_back_to_manifest(self):
+        init_repo(self.kit, {".claude-plugin/marketplace.json": json.dumps({"version": "1.0.0"})})
+        self.assertEqual(sc.kit_version(str(self.kit)), "1.0.0")
+
+    def test_none_without_either(self):
+        init_repo(self.kit)
+        self.assertIsNone(sc.kit_version(str(self.kit)))
+
+
 class EndToEnd(unittest.TestCase):
     def setUp(self):
         if not shutil.which("git"):
@@ -157,9 +258,9 @@ class EndToEnd(unittest.TestCase):
         rows = self.rows(snap)
         self.assertEqual(rows["cli"]["state"], "ok")
         self.assertEqual(rows["kit"]["state"], "ok")
-        kit_version = json.loads((self.kit / ".claude-plugin" / "marketplace.json").read_text())["version"]
-        self.assertRegex(kit_version, r"^\d+\.\d+\.\d+$")
-        self.assertIn(f"(kit version {kit_version})", rows["kit"]["detail"])
+        subprocess.run(["git", "tag", "v9.8.7"], cwd=self.kit, check=True, env=self.env)
+        rows = self.rows(self.data()["snapshot"])
+        self.assertIn("(kit version 9.8.7)", rows["kit"]["detail"])
         self.assertEqual(snap["drift"], [])
         self.assertEqual(snap["drift_notes"], [])
         self.assertEqual(self.hook()[0], "")

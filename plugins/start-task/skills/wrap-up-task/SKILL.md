@@ -3,7 +3,6 @@ name: wrap-up-task
 description: Tidy up after a task that ran in its own Claude Code session, once its work is merged or the user has dropped it. Check that the task's worktree has nothing uncommitted or unpushed and that a merged PR merged at the branch's head, stop the task's session, then delete its worktree, its local branch and its remote branch; for a task with no git repo, stop its session and clear its progress record, leaving its folder alone. Use when a task's PR has merged, when the user drops a task, or when they ask to clean up, wrap up or close out a finished task or its worktree. Not for a task that is pausing or handed on (it keeps its worktree and record), or for deleting anything the task did not create.
 metadata:
   author: mihiarc
-  version: "1.1.0"
 ---
 
 # wrap-up-task
