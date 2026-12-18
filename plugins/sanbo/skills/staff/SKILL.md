@@ -3,7 +3,7 @@ name: staff
 description: How any session reaches the user's staff sessions (sanbo, the counsel who holds the thread with the user, and fukukan, the adjutant who dispatches and steers task sessions) and their shared record (the board, the progress list and the parked list). Gives each persona's jobs, the one way to change the record (the writer script, never Edit or Write), and how to read it or ask a persona for work. Use before writing a line to the board, the progress list or the parked list from any session; when the user names sanbo or fukukan, or asks a project session for one of their jobs ("what's due on this project", "move the deadline to Friday", "have fukukan start a task for the rerun", "park this"); and when a hook refuses an edit to the board. Not for running sanbo or fukukan themselves (their own skills) or for starting a task in this session (start-task).
 metadata:
   author: mihiarc
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # The staff
@@ -18,7 +18,7 @@ ways (below). The design, with the personas still to be built, is in the plugin'
 
 | Persona | Jobs | Session name |
 | --- | --- | --- |
-| **sanbo** 参謀, counsel | Thinks problems through with the user, names one next action, holds each task against its goal, keeps each topic's Resume note, interviews the user on decisions and records them, parks side thoughts, keeps deadlines. Until hisho and shoki are built, it also checks mail, Slack and the calendar, and records each closed task's result and each project's closing record. | `sanbo` |
+| **sanbo** 参謀, counsel | The user's thinking partner: thinks problems through with them, brings a view and offers ideas, holds each task against its goal, keeps each topic's Resume note, weighs the decisions waiting on the user and records them, parks side thoughts. Caught up each morning by a scheduled run, it opens with where the user left off, with no status report. Until hisho and shoki are built, it also answers status on request (mail, Slack, the calendar, deadlines) and records each closed task's result and each project's closing record. | `sanbo` |
 | **fukukan** 副官, adjutant | Dispatches tasks with start-task, steers sessions and relays answers, gets each PR its independent review, merges on the user's word, chases stalled sessions, checks GitHub and the sessions, wraps up finished tasks. | `fukukan` |
 
 Each kind of line has one owner, listed in
@@ -30,7 +30,7 @@ Each kind of line has one owner, listed in
 | --- | --- | --- |
 | Information from the record | Read it through the script, which writes nothing (below). | "What's due on this project, and what waits on me?" |
 | A change the user asks for | Write the line through the writer, citing the user's words. No persona needs to be running. | "Move the methods deadline to Friday." |
-| Work that only a persona does | Message the persona by name. When it isn't running, launch it in the background with the request. It replies to this session's name. | "Have fukukan start a task for the rerun." "Ask sanbo what's next." |
+| Work that only a persona does | Message the persona by name. When it isn't running, launch it in the background with the request. It replies to this session's name. | "Have fukukan start a task for the rerun." "Ask sanbo to think the rerun through with me." |
 
 **Reading.** `python3 -I "${CLAUDE_SKILL_DIR}/../sanbo/scripts/projects.py" --no-sessions` prints
 the board's deadlines, what waits on the user, each topic's Resume note and each persona's last

@@ -17,7 +17,10 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/sanbo/scripts"
 SAMPLE = Path(__file__).resolve().parent / "sample/board.md"
 TEMPLATE = SCRIPTS.parent / "assets/board-template.md"
-os.environ.setdefault("COS_BOARD", os.path.join(tempfile.mkdtemp(), "board.md"))
+# Isolation: a test never reads the user's real board. The shell may export these, so force them.
+os.environ["COS_BOARD"] = os.path.join(tempfile.mkdtemp(), "board.md")
+for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS"):
+    os.environ.pop(_k, None)
 sys.path.insert(0, str(SCRIPTS))
 import projects  # noqa: E402
 
@@ -317,7 +320,6 @@ class Serves(unittest.TestCase):
     def test_a_board_without_them_reads_as_before(self):
         """The old script's output on the sample before these lines existed is the oracle: the new
         script prints the same, plus only the part listing the topics that don't say what they serve
-        the touch-list part, which a board with no `Touch` line reads as the day's first start, and
         the staff checks part, which every board gets."""
         before = SAMPLE.with_name("board-before.md").read_text()
         out = run(before)
@@ -325,10 +327,7 @@ class Serves(unittest.TestCase):
         self.assertIn("- fukukan: no check yet: stale; ask fukukan for one", checks)
         out = out.replace(checks, "", 1)
         old, added = out.split("\n## Topics that don't yet say what they serve")
-        touch = "\n## Touch list\n" + part(old, "Touch list")
-        self.assertIn("No `Touch` line yet", touch)
-        self.assertRegex(old, r"\n## Touch list\n- [^\n]*\n\n## Sessions\n")  # one line, just above Sessions
-        self.assertEqual(old.replace(touch, "\n"), SAMPLE.with_name("brief-before.txt").read_text())
+        self.assertEqual(old, SAMPLE.with_name("brief-before.txt").read_text())
         self.assertEqual(added.split("\n")[1:],
                          ["- No Serves line (4): Example paper (L7), Example service (L20), Example app (L28), "
                           "Example garden (L37)", ""])
@@ -359,58 +358,13 @@ class Parked(unittest.TestCase):
         self.assertIn("No `Parked:` line", part(run("# Board\n\n## P\n- Where: x\n"), "Parked list"))
 
 
-class Touch(unittest.TestCase):
-    def touch(self, line, today=TODAY):
-        return part(run(f"# Board\n\nParked: weekly none · monthly none\n{line}\n\n## P\n- Where: x\n", today=today),
-                    "Touch list")
-
-    def test_a_board_without_the_line_is_the_days_first_start(self):
-        self.assertIn("the day's first start", self.touch(""))
-
-    def test_a_list_from_an_earlier_day_is_the_first_start_and_asks_what_got_checked(self):
-        out = self.touch("Touch 2026-12-07: Example paper · Example service")
-        self.assertIn("The day's first start", out)
-        self.assertIn("Last list, Mon Dec 7: Example paper · Example service. Not closed: ask once", out)
-        self.assertIn("rewrite L4", out)
-
-    def test_a_closed_list_is_not_asked_about(self):
-        out = self.touch("Touch 2026-12-07: Example paper · Example service · closed")
-        self.assertIn("Last list, Mon Dec 7: Example paper · Example service.\n", out)
-        self.assertNotIn("Not closed", out)
-
-    def test_todays_list_makes_the_start_a_return(self):
-        out = self.touch("Touch 2026-12-08: Example paper · Example service")
-        self.assertIn("Today's list (L4): Example paper · Example service. A return", out)
-        self.assertNotIn("first start", out)
-
-    def test_a_date_still_to_come_is_a_first_start_not_a_return(self):
-        out = self.touch("Touch 2026-12-18: Example paper")
-        self.assertIn("The day's first start", out)
-        self.assertIn("a day still to come", out)
-        self.assertNotIn("A return", out)
-
-    def test_an_empty_list_asks_about_nothing(self):
-        out = self.touch("Touch 2026-12-07:   ")
-        self.assertIn("named no topics", out)
-        self.assertNotIn("ask once", out)
-
-    def test_closed_is_a_mark_only_after_a_spaced_dot(self):
-        self.assertIn("Last list, Mon Dec 7: Closed deals · A·closed. Not closed", self.touch("Touch 2026-12-07: Closed deals · A·closed  "))
-
-    def test_a_touch_line_that_isnt_used_is_flagged(self):
-        board = "# Board\n\n{}\n\n## P\n- Where: x\n"
-        bad = run(board.format("Touch 2026-13-40: P"))
-        self.assertIn("No `Touch` line yet", part(bad, "Touch list"))
-        self.assertIn("L3: Touch 2026-13-40", part(bad, "Lines this script can't read"))
-        two = run(board.format("Touch 2026-12-07: P\nTouch 2026-12-08: P"))
-        self.assertIn("Last list, Mon Dec 7", part(two, "Touch list"))
-        self.assertIn("L4: Touch 2026-12-08", part(two, "Lines this script can't read"))
-        after = run("# Board\n\n## P\n- Where: x\nTouch 2026-12-08: P\n")
-        self.assertIn("L5: Touch 2026-12-08", part(after, "Lines this script can't read"))
-
-    def test_the_line_is_not_a_topic_line_or_a_flag(self):
-        out = run("# Board\n\nTouch 2026-12-08: P\n\n## P\n- Where: x\n")
-        self.assertNotIn("can't read", out)
+class LeftoverTouch(unittest.TestCase):
+    def test_a_leftover_touch_line_is_reported_as_unreadable(self):
+        for board in ("# Board\n\nTouch 2026-12-08: P\n\n## P\n- Where: x\n",
+                      "# Board\n\n## P\n- Where: x\nTouch 2026-12-08: P\n"):
+            out = run(board)
+            self.assertIn("Touch 2026-12-08", part(out, "Lines this script can't read"))
+            self.assertNotIn("## Touch list", out)
 
 
 class Sessions(unittest.TestCase):
@@ -551,7 +505,7 @@ class OldFolder(unittest.TestCase):
             (old / name).write_text(SAMPLE.read_text())
         if new_dir:
             new.mkdir(parents=True)
-        env = {k: v for k, v in os.environ.items() if k not in ("COS_BOARD", "COS_PROJECTS")}
+        env = {k: v for k, v in os.environ.items() if k not in ("COS_BOARD", "COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS")}
         env["HOME"] = str(h)
         r = subprocess.run([sys.executable, "-I", str(SCRIPTS / "projects.py"), "--no-sessions"],
                            env=env, capture_output=True, text=True)

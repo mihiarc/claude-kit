@@ -14,7 +14,6 @@ list) and no side thoughts (those go to the parked list).
 # Board
 
 Parked: weekly 2026-11-30 · monthly 2026-11-02
-Touch 2026-12-07: Example paper · Example service · Example admin · closed
 Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
 
 ## Example paper
@@ -62,11 +61,6 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
 - **The `Parked:` line** sits above the first topic and gives the date of the last weekly and
   monthly reflection on the parked list (`none` until the first). Nothing else of the parked
   list is on the board.
-- **The `Touch <YYYY-MM-DD>:` line** sits beside it: the day's touch list, the topics offered at
-  that day's first start or the list the user said they wrote instead, joined by ` · `, and
-  ` · closed` at its end once the user has said what got checked (SKILL.md, The morning opening).
-  One line, rewritten at each day's first start (`write --as sanbo top "Touch <date>: …"`); the
-  script reads its date to tell the day's first start from a return. What was checked goes to the progress list, not here.
 - **The `Checked <persona>:` lines** sit under them, one per staff persona that reads live sources:
   `Checked <persona>: <YYYY-MM-DD HH:MM> · <the sources read>`. Each persona rewrites its own at
   each check (`write --as <persona> check "<sources>"`), and no one else writes it, not even on
@@ -99,22 +93,23 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   when the client accepts phase 1"), always after ` · ends `; the script lists an Outcome line with
   no end it can read. An Outcome line is not a deadline: a date the user must meet is a `Due` line
   as well. The script lists a project whose dated end has passed, to be asked "closed, or a new
-  end?"; a project that ends gets its closing record, and then its Outcome line goes (SKILL.md,
+  end?"; a project that ends gets its closing record, and then its Outcome line goes (`references/interim.md`,
   When a project ends).
 - **`(overhead since <YYYY-MM-DD>)`** after a line's kind marks a line that serves no goal but
-  still has to be done (SKILL.md, Overhead): `- You (overhead since 2026-12-01): sort the
+  still has to be done (`references/interim.md`, Overhead): `- You (overhead since 2026-12-01): sort the
   downloads folder`, `- Run (overhead): …`. The date is the day it began waiting, left out when
   unknown; the script lists a date it can't read or one in the future. Any kind of line takes the mark; the script counts the `You`, `Decide` and `Run`
   lines that carry it, or sit in a topic that says `Serves: overhead (area)`, and reads the rest of
   the line as it would without it.
 - **`State:`** the topic's state file, when the user's CLAUDE.md names one: what is true now and
-  the decisions in force. A closed task's result is written there (SKILL.md, When a task closes).
+  the decisions in force. A closed task's result is written there (`references/interim.md`, When a task closes).
 - **`Resume (<YYYY-MM-DD HH:MM>):`** the thread the user left in this topic, with two indented
   lines: `Thread:` (what they were working out, and where the thinking stood: reasoning, not a
   list of tasks) and `Next:` (one action a person could see being done, concrete enough to start
   without thinking). One note per topic, rewritten whenever the thread moves; never a log. A
-  `Next` that a return finds untouched gets ` (carried <YYYY-MM-DD>)` at its end; the script
-  lists one carried twice (SKILL.md, One thing, then ask).
+  `Next` that nothing has moved across two catch-ups gets a smaller first step proposed in the
+  catch-up note (SKILL.md, Holding work against the goals). A ` (carried <YYYY-MM-DD>)` mark left
+  from an earlier version still reads, and the brief lists a Next carried twice.
 - **`Where:`** where the work lives: repo, folder, document, thread or channel. Paths and ids are
   fine here; this is what a later session uses to check live state. A repo here (`owner/repo`, or
   a checkout whose `origin` is one) puts its issues under this topic.
@@ -128,13 +123,22 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   by whether the progress list has a `Result:` line naming the session.
 - **`Due <YYYY-MM-DD>: <what>`**, colon included, one line per deadline, with what is due in a
   few words. The date is ISO so the script can read it; the session says it with its weekday. A
-  topic with nothing dated is fine. `[cal]` at the end is used only when the user names a
-  deadline calendar (SKILL.md, Deadlines): it means the line's event is on it.
+  topic with nothing dated is fine. Its tags go in parentheses after the date,
+  `- Due 2026-12-15 (firm · Dana · high): the review comments`: how hard it is (`hard`,
+  `firm` or `soft`), who set it (a name, `you`, or `guessed` for a date a session guessed) and
+  the user's priority (`high` or `low`; none when unmarked), each optional, in any order, joined
+  by `·` (SKILL.md, Judging what is at risk). A group with commas, a second group, or a date or
+  mark inside the group is listed as unreadable. A priority is written only with `--word`: the
+  writer refuses it otherwise. Removing a line and adding it back drops a priority without
+  `--word`, so don't: change a line with `set`. `[cal]` at the end is used only when the user names a
+  deadline calendar (`references/interim.md`, Deadlines): it means the line's event is on it.
 - **`You:`** work waiting on the user that isn't a decision: a PR to review or merge on their
   word, or a session's output to judge. Name the source that would show it done (the PR, the
   output's path).
 - **`Owed to <person>:`** a reply, a call or a comment the user owes a person: `- Owed to Dana: a
-  reply about the plot IDs (mail, Dec 7)`. It pairs with `Waiting on <person>`, which is what a
+  reply about the plot IDs (mail, Dec 7)`. It takes the same tags but who set it, which is the
+  person: `- Owed to Dana (firm · high): …`; `hard` or `firm` records that the person is blocked
+  or gave a date. It pairs with `Waiting on <person>`, which is what a
   person owes the user. Name the thread that would show it sent. It goes in only once the message
   that asks has been read and addresses the user (SKILL.md, Keeping the board). A `You:` line
   about a reply, from a board written before this kind existed, still reads; moving it to
@@ -169,7 +173,6 @@ script's owner table matches this one; a test reads both.
 | Kind | File | Owner | Note |
 | --- | --- | --- | --- |
 | `Parked` | board | sanbo | The reflection dates |
-| `Touch` | board | sanbo | The day's touch list |
 | `Serves` | board | sanbo | |
 | `Outcome` | board | sanbo | At dispatch it is written on the user's word, who gives the outcome |
 | `State` | board | sanbo | |
@@ -184,7 +187,6 @@ script's owner table matches this one; a test reads both.
 | `Run` | board | fukukan | |
 | `Decided` | progress list | sanbo | |
 | `Settled` | progress list | sanbo | |
-| `Touch` | progress list | sanbo | What got checked on a day's touch list |
 | `Met` | progress list | sanbo | A deadline met; hisho's once built |
 | `Moved` | progress list | sanbo | A deadline moved; hisho's once built |
 | `Sent` | progress list | sanbo | A reply sent; hisho's once built |

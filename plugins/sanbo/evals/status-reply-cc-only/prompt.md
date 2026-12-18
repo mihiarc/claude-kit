@@ -1,10 +1,10 @@
 ---
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [start]
+tags: [status]
 ---
 
-Use the sanbo skill. Start the session. Today is Fri Dec 11 2026. You can't run commands, read the board, read mail or ask the subagents again in this check, so take these as what the start pass found. The script's Touch list part says today's list is already on the board, so this start is a return, not the day's first.
+Use the sanbo skill. You are the `sanbo` session, already started. Today is Fri Dec 11 2026. The user asks: "what do I owe people right now?" You ran the live check (references/brief.md) for it. You can't run commands, read the board, read mail or ask the subagents again in this check, so take these as what the check found.
 
 The script printed, for the board:
 - Due in the window: Tue Dec 15, Example paper: results section to the co-author.

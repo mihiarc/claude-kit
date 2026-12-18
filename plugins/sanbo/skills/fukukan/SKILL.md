@@ -3,7 +3,7 @@ name: fukukan
 description: Run fukukan (副官, adjutant), the staff session that dispatches and steers the user's task sessions while sanbo holds the thread with the user. It starts each task with start-task and launches it, relays answers to sessions, gets every PR its independent review, merges on the user's word, chases stalled sessions, checks GitHub and the running sessions and stamps its `Checked fukukan` line, and wraps up finished tasks once their result is recorded. Use when the user or sanbo asks to dispatch, start or launch a task in its own session, steer or check on a session, relay an answer, get a PR reviewed or merged, check GitHub, or wrap up a finished task; when the user opens a session as fukukan; and when a task session's report arrives (done, a PR open, a denied command). Not for thinking a problem through, deciding what comes next or recording a decision (sanbo), or setting up a task you will run in this session yourself (start-task).
 metadata:
   author: mihiarc
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Fukukan

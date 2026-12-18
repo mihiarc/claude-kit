@@ -19,6 +19,10 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/sanbo/scripts"
 SAMPLE = Path(__file__).resolve().parent / "sample/board.md"
 BOARD_MD = SCRIPTS.parent / "references/board.md"
+# Isolation: a test never reads the user's real board. The shell may export these, so force them.
+os.environ["COS_BOARD"] = os.path.join(tempfile.mkdtemp(), "board.md")
+for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS"):
+    os.environ.pop(_k, None)
 sys.path.insert(0, str(SCRIPTS))
 import projects  # noqa: E402
 
@@ -314,16 +318,29 @@ class Lists(Scratch):
         self.assertEqual(call(["--as", "sanbo", "unpark", "another"])[0], 0)
         self.assertEqual((self.dir / "parked.md").read_text(), "- 2026-12-08 · an idea\n")
 
-    def test_the_lines_above_the_topics_are_set_with_top(self):
-        self.assertEqual(call(["--as", "fukukan", "top", "Touch 2026-12-08: Example paper"])[0], 3)
+    def test_the_line_above_the_topics_is_set_with_top(self):
+        self.assertEqual(call(["--as", "fukukan", "top", "Parked: weekly 2026-12-08 · monthly 2026-12-01"])[0], 3)
         self.assertEqual(call(["--as", "sanbo", "top", "- You: x"])[0], 3)
-        self.assertEqual(call(["--as", "sanbo", "top", "Touch 2026-12-08: Example paper · Example app"])[0], 0)
         self.assertEqual(call(["--as", "sanbo", "top", "Parked: weekly 2026-12-08 · monthly 2026-12-01"])[0], 0)
-        self.assertEqual(call(["--as", "sanbo", "top", "Touch 2026-12-08: Example paper · closed"])[0], 0)
+        self.assertEqual(call(["--as", "sanbo", "top", "Parked: weekly 2026-12-09 · monthly 2026-12-01"])[0], 0)
         head = self.text().split("## ")[0]
-        self.assertIn("Parked: weekly 2026-12-08 · monthly 2026-12-01\nTouch 2026-12-08: Example paper · closed\n", head)
-        self.assertEqual(head.count("Touch"), 1)
-        self.assertEqual(projects.parse(self.text())["touch"][2], "Example paper")
+        self.assertIn("Parked: weekly 2026-12-09 · monthly 2026-12-01\n", head)
+        self.assertEqual(head.count("Parked"), 1)
+
+    def test_a_touch_line_is_refused(self):
+        before = self.text()
+        self.assertEqual(call(["--as", "sanbo", "top", "Touch 2026-12-08: Example paper"])[0], 3)
+        self.assertEqual(call(["--as", "sanbo", "log", "P", "x", "--kind", "Touch"])[0], 3)
+        self.assertEqual(self.text(), before)
+
+    def test_sanbo_removes_a_leftover_touch_line(self):
+        self.board.write_text(self.text().replace("## ", "Touch 2026-12-07: Example paper\n\n## ", 1))
+        before = self.text()
+        self.assertEqual(call(["--as", "fukukan", "remove", "Touch 2026-12-07"])[0], 3)
+        self.assertEqual(call(["--as", "sanbo", "set", "Touch 2026-12-07", "Touch 2026-12-08: P"])[0], 3)
+        self.assertEqual(self.text(), before)
+        self.assertEqual(call(["--as", "sanbo", "remove", "Touch 2026-12-07"])[0], 0)
+        self.assertNotIn("Touch", self.text())
 
     def test_the_lists_can_live_elsewhere(self):
         other = self.dir / "elsewhere"
@@ -348,7 +365,7 @@ class OwnerTable(unittest.TestCase):
 
     def test_every_kind_the_reader_knows_has_an_owner(self):
         kinds = set(re.search(r"\(\?:\\\*\\\*\)\?\(([^)]+)\)", projects.ITEM.pattern).group(1).split("|"))
-        self.assertEqual(kinds | {"Parked", "Touch"}, set(projects.OWNER))
+        self.assertEqual(kinds | {"Parked"}, set(projects.OWNER))
 
 
 class Reads(Scratch):

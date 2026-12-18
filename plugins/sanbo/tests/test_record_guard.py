@@ -21,7 +21,8 @@ class Guard(unittest.TestCase):
         (cls.dir / "elsewhere").mkdir()
         cls.env = {**os.environ, "COS_BOARD": str(cls.dir / "board.md"),
                    "COS_PARKED": str(cls.dir / "elsewhere" / "ideas.md")}
-        cls.env.pop("COS_PROGRESS", None)
+        for k in ("COS_PROJECTS", "COS_PROGRESS", "COS_CATCHUP", "COS_TRANSCRIPTS"):
+            cls.env.pop(k, None)
 
     def run_guard(self, event, raw: str = "") -> "tuple[int, str]":
         p = subprocess.run([sys.executable, "-I", str(GUARD)], input=raw or json.dumps(event),
