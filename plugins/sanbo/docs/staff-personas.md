@@ -1,6 +1,6 @@
 # Staff personas beside sanbo: design
 
-Approved 2026-12-17. Four sessions share one record. Each kind of line in it has one writer: the persona that checks the line against its source, since that persona rewrites the line when the source moves and removes it when it is done. A line with no live source (`Serves`, `Outcome`, `State`, `Resume`, `Decide`, `Parked`) records what the user said, so sanbo, which holds the thread with the user, writes it. Two writers stand outside the personas: any session acting on the user's word, and a task session writing its own task's lines (Sharing one record).
+Approved 2026-12-17. Four sessions share one record. Each kind of line in it has one writer: the persona that checks the line against its source, since that persona rewrites the line when the source moves and removes it when it is done. A line with no live source (`Serves`, `Outcome`, `State`, `Resume`, `Decide`, `Parked`) records what the user said, so sanbo, which holds the thread with the user, writes it. Two writers stand outside the personas: any session acting on the user's word, and a session writing its own lines: a task session its `Session` line, and any session its progress line (Sharing one record).
 
 This is a design only. Each persona is built as its own task, in the order under "Build order".
 
@@ -32,7 +32,7 @@ The first row is a **lost update** (Berenson et al. 1995, phenomenon P4): two wr
 - **One writer per kind of line.** This applies the single-writer principle (Thompson 2011), stated for threads of execution, to kinds of line: each item of data is changed by one owner. Line ownership prevents two personas from writing the same line, and the lock prevents two writes to the same file from colliding.
 - **Two exceptions, both outside the personas.** These are the only writers besides a line's owner, and neither is a persona acting on its own.
     - **The user's word writes anywhere.** Any session acting on the user's word may write any kind of line, citing the words: `(<user>, "<words>")`. A rule changed in a project session then takes effect at once, with no persona running. An `Outcome` line written at dispatch is one such write, since the user gives the outcome.
-    - **A task session writes its own task's lines**: its `Session` line and its progress line, under the owner's rules, so its report waits on no persona.
+    - **A task session writes its own task's lines**: its `Session` line and its progress line, under the owner's rules, so its report waits on no persona. Any other session writes its own progress line the same way.
 
   The owner reads such a line at its next run and keeps to it.
 - **Every write goes through the writer script.** It locks the file, asserts that the anchor it replaces occurs exactly once, refuses a kind of line that the writer doesn't own (unless it cites the user's word or is the task's own line), writes a temporary file and renames it over the original, and keeps a backup. The Edit and Write tools don't take the lock, so a hook refuses them on the record's files.
