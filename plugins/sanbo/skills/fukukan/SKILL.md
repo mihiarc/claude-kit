@@ -81,6 +81,6 @@ open, a denied command), asking the user for a merge, or wrapping up a session. 
 - **Every PR gets an independent review before the user is asked to merge it.**
 - **Merges, sends, deploys, applies, deletions and spending wait for the user's explicit word
   in this session**, per action. Tidying up after a finished task is the exception.
-- **A task's record is cleared only once its result is recorded.** Until shoki is built, sanbo
-  records a closed task's result: mark the task's `Session:` line `(closed <date>)`, tell sanbo,
-  and finish the wrap-up once the brief lists it under "Closed tasks whose result is recorded".
+- **A task's record is cleared only once its result is recorded.** Shoki records a closed
+  task's result: mark the task's `Session:` line `(closed <date>)`, hand it to shoki, and finish
+  the wrap-up once the brief lists it under "Closed tasks whose result is recorded".

@@ -68,8 +68,8 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   the user's word. A check is **fresh** until its **freshness lifetime** runs out, then
   **stale**: the terms of HTTP caching (RFC 9111, §4.2,
   https://www.rfc-editor.org/rfc/rfc9111.html#section-4.2), applied to a persona's check. The
-  lifetime is 6 hours unless the user's CLAUDE.md sets one for the persona; pass it as
-  `COS_FRESH=<persona>=<hours>`. The brief shows each check's age and marks a stale one.
+  lifetime is 6 hours (168 for shoki, whose sweep is weekly) unless the user's CLAUDE.md sets one
+  for the persona; pass it as `COS_FRESH=<persona>=<hours>`. The brief shows each check's age and marks a stale one.
 
 ## Kinds of line
 
@@ -94,8 +94,8 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   when the client accepts phase 1"), always after ` · ends `; the script lists an Outcome line with
   no end it can read. An Outcome line is not a deadline: a date the user must meet is a `Due` line
   as well. The script lists a project whose dated end has passed, to be asked "closed, or a new
-  end?"; a project that ends gets its closing record, and then its Outcome line goes (`references/interim.md`,
-  When a project ends).
+  end?"; a project that ends gets its closing entry in the work log, and then its Outcome line
+  goes (the shoki skill's `references/closing.md`).
 - **`(overhead since <YYYY-MM-DD>)`** after a line's kind marks a line that serves no goal but
   still has to be done (the hisho skill's `references/deadlines.md`, Overhead): `- You (overhead since 2026-12-01): sort the
   downloads folder`, `- Run (overhead): …`. The date is the day it began waiting, left out when
@@ -103,7 +103,8 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   lines that carry it, or sit in a topic that says `Serves: overhead (area)`, and reads the rest of
   the line as it would without it.
 - **`State:`** the topic's state file, when the user's CLAUDE.md names one: what is true now and
-  the decisions in force. A closed task's result is written there (`references/interim.md`, When a task closes).
+  the decisions in force. Shoki writes what is true now there when a task closes (the shoki
+  skill's `references/results.md`); sanbo writes the decisions in force.
 - **`Resume (<YYYY-MM-DD HH:MM>):`** the thread the user left in this topic, with two indented
   lines: `Thread:` (what they were working out, and where the thinking stood: reasoning, not a
   list of tasks) and `Next:` (one action a person could see being done, concrete enough to start
@@ -163,13 +164,12 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
 ## Who writes each line
 
 The board, the progress list and the parked list are shared by the staff sessions (sanbo,
-fukukan, hisho, and shoki still to be built: `docs/staff-personas.md`). Each kind of line has
+fukukan, hisho and shoki: `docs/staff-personas.md`). Each kind of line has
 one owner, the persona that checks it against its source: it rewrites the line when the source
 moves and removes it when it is done. This applies the single-writer principle (Thompson, M.
 (2011). Single Writer Principle. Mechanical Sympathy,
 https://mechanical-sympathy.blogspot.com/2011/09/single-writer-principle.html) to kinds of line.
-A kind the design gives to shoki stays with sanbo until shoki is built. The
-script's owner table matches this one; a test reads both.
+The script's owner table matches this one; a test reads both.
 
 | Kind | File | Owner | Note |
 | --- | --- | --- | --- |
@@ -192,8 +192,7 @@ script's owner table matches this one; a test reads both.
 | `Moved` | progress list | hisho | A deadline moved |
 | `Sent` | progress list | hisho | A reply sent |
 | `Arrived` | progress list | hisho | What a person owed arrived |
-| `Result` | progress list | sanbo | A closed task's result; shoki's once built |
-| `Closed` | progress list | sanbo | A project's closing record; shoki's once built |
+| `Result` | progress list | shoki | A closed task's result |
 | `Started` | progress list | fukukan | A task dispatched |
 | `Merged` | progress list | fukukan | A PR merged |
 | `Done` | progress list | fukukan | A `You` or `Run` line done: a review given, a command run |
@@ -247,6 +246,8 @@ $W --as hisho log "Example paper" "Dana sent the plot IDs (Gmail <id>)" --kind A
 $W --as hisho --word "yes, that one" --user Ana rule "label Newsletters and archive: mail from news@example.org"
 $W --as sanbo log "Example paper" "canopy baseline → the 2024 layer (Ana, \"a\")" --kind Decided
 $W --as sanbo park "a thought off the thread"
+$W --as shoki log "Example paper" "example-paper--methods: methods section merged as PR #7" --kind Result
+$W --as shoki --word "drop the garden line, it's a test" unlog "Example garden"
 $W --word "move the methods deadline to Friday" --user Ana set "Due 2026-12-10" "- Due 2026-12-11: methods section to the co-author"
 $W --task example-paper--methods log "Example paper" "PR #7 open, review asked"
 ```
@@ -256,10 +257,15 @@ $W --task example-paper--methods log "Example paper" "PR #7 open, review asked"
   `remove` change. Give more of the line when it is refused for occurring twice.
 - **The progress list** gets `- <YYYY-MM-DD> · <topic> · <Kind>: <what happened> (<source>)`,
   under the topic's `## ` heading, newest first, when the list has one, and at its end
-  otherwise. A task session's own line has no kind and ends ` · <its name>`.
+  otherwise. A task session's own line has no kind and ends ` · <its name>`. Its format is
+  shoki's to keep: a stray or malformed line is removed with `unlog "<text from the line>"`, on the
+  user's word only (the writer refuses it without `--word`). The `Closed` kind is retired: a
+  project's closing is a work-log entry (the shoki skill's `references/closing.md`).
 - **The paths**: the board is `$COS_BOARD`, else `~/.claude/sanbo/board.md`; the progress and
-  parked lists are `$COS_PROGRESS` and `$COS_PARKED`, and hisho's mail rules `$COS_MAIL_RULES`,
-  else `progress.md`, `parked.md` and `mail-rules.md` beside the board. When the user's CLAUDE.md names other paths, set these variables in the
+  parked lists are `$COS_PROGRESS` and `$COS_PARKED`, hisho's mail rules `$COS_MAIL_RULES` and
+  shoki's work log `$COS_WORKLOG`, else `progress.md`, `parked.md`, `mail-rules.md` and
+  `work-log.md` beside the board. The work log has its own writer, the shoki skill's
+  `scripts/worklog.py`, and the hook guards it too. When the user's CLAUDE.md names other paths, set these variables in the
   environment Claude Code starts with, so the script and the hook find the same files.
 
 ## Rules

@@ -53,13 +53,12 @@ class Owners(tw.Scratch):
         self.assertEqual(code, 3)
         self.assertIn("a priority is the user's own word", err)
 
-    def test_hisho_owns_its_progress_kinds_and_sanbo_keeps_result_and_closed(self):
+    def test_hisho_owns_its_progress_kinds_and_shoki_keeps_result(self):
         for kind in ("Met", "Moved", "Sent", "Arrived"):
             self.assertEqual(tw.call(["--as", "hisho", "log", "Example paper", "x", "--kind", kind])[0], 0, kind)
             self.assertEqual(tw.call(["--as", "sanbo", "log", "Example paper", "x", "--kind", kind])[0], 3, kind)
-        for kind in ("Result", "Closed"):
-            self.assertEqual(tw.call(["--as", "sanbo", "log", "Example paper", "x", "--kind", kind])[0], 0, kind)
-            self.assertEqual(tw.call(["--as", "hisho", "log", "Example paper", "x", "--kind", kind])[0], 3, kind)
+        for who in ("sanbo", "hisho"):  # Result is shoki's (tests/test_shoki.py)
+            self.assertEqual(tw.call(["--as", who, "log", "Example paper", "x", "--kind", "Result"])[0], 3, who)
 
     def test_checked_hisho_is_written_by_hisho_only(self):
         code, out, _ = tw.call(["--as", "hisho", "check", "mail, Slack, calendar"])
