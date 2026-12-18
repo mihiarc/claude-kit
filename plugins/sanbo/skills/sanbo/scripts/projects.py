@@ -1038,7 +1038,7 @@ def write_list(paths: dict, writer: Writer, op: str, args: argparse.Namespace) -
             if kind or re.match(r"^\s*(" + "|".join(map(re.escape, LOG_OWNER)) + r")\s*:", text, re.I):
                 raise Refused("a task session's own progress line carries no kind: a kind is its owner's "
                               "(references/board.md, Who writes each line)")
-        body =f"{kind}: {text}" if kind else text
+        body = f"{kind}: {text}" if kind else text
         line = f"- {today().isoformat()} · {args.topic} · {body}" + (f" · {writer.task}" if writer.task else "")
         line = cite(line, writer.word)
         path = paths["progress"]
@@ -1067,7 +1067,8 @@ def write(argv: list) -> int:
         "Change the record. Each write locks the record, checks its anchor occurs once and that its writer "
         "owns the kind of line, keeps a backup, and replaces the file whole. A LINE of `-` is read from stdin."))
     ap.add_argument("--as", dest="persona", default="", help="the persona writing: " + ", ".join(PERSONAS))
-    ap.add_argument("--task", default="", help="a task session writing its own Session or progress line")
+    ap.add_argument("--task", default="", help="the session writing its own line, by its name: a task session's Session line, "
+                    "or any session's progress line")
     ap.add_argument("--word", default="", help="the user's words that ask for this write; cited on the line")
     ap.add_argument("--user", default="user", help="how to name the user in the citation (default: user)")
     ops = ap.add_subparsers(dest="op", required=True)

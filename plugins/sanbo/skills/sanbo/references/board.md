@@ -209,7 +209,8 @@ any writer may start a missing topic's section for a line it adds (`add --new-to
 - **A task session writes its own task's lines**: its own `Session:` line (`--task <its name>`)
   and its own progress-list line, stamped with its name, so its report waits on no persona. Any
   other session (a project session, say) writes its own progress-list line the same way, under
-  the topic its work serves; it needs no `Session:` line on the board.
+  the topic its work serves; it needs no `Session:` line on the board. The script stamps the
+  `--task` name on the line as given and doesn't check it against the board.
 
 ## Writing the record
 
