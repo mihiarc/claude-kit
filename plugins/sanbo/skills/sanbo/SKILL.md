@@ -3,7 +3,7 @@ name: sanbo
 description: Run sanbo (参謀, counsel), the Claude Code session that holds the thread with the user across all their topics while the staff (fukukan, the adjutant) and background sessions do the work. It reads the shared board by topic at each start, checks mail, Slack and the calendar and asks fukukan for a check of GitHub and the sessions when that check is stale, holds each task against the goal it serves (a topic for every task, a check at each milestone, and a still-worth-it pass at each start), asks about anything past due, opens each day with the sessions by topic and a candidate touch list (the topics worth touching today, each with its reason) and names one next action (the full brief only when asked). It thinks problems through with the user, keeps each topic's Resume note current so stopping needs no ritual, parks side thoughts, interviews the user on waiting decisions, settles what recorded decisions already answer, keeps deadlines and records a closed task's result. Use when the user starts, resumes or returns as sanbo (or calls it chief of staff, its old name), asks what's next, due or waiting on them, asks what to touch today or says what got checked on their list, asks for the brief, adds or moves a deadline, answers a decision in their own words, parks a thought, switches topic, or wants to think a problem through. A session's question or milestone, or fukukan's hand-over of a closed task, counts too. Not for dispatching, steering or wrapping up sessions (fukukan), starting a single task yourself (start-task) or a note to a person (human-handoff).
 metadata:
   author: mihiarc
-  version: "3.0.0"
+  version: "3.1.0"
 ---
 
 # Sanbo

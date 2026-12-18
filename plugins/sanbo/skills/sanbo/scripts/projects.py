@@ -1038,14 +1038,7 @@ def write_list(paths: dict, writer: Writer, op: str, args: argparse.Namespace) -
             if kind or re.match(r"^\s*(" + "|".join(map(re.escape, LOG_OWNER)) + r")\s*:", text, re.I):
                 raise Refused("a task session's own progress line carries no kind: a kind is its owner's "
                               "(references/board.md, Who writes each line)")
-            board = paths["board"].read_text().split("\n") if paths["board"].is_file() else []
-            t = topic_at(board, args.topic)
-            fence = in_fence(board)
-            mine = t is not None and any(session_name(l) == writer.task for l in board[t:bounds(board, fence, t)])
-            if not mine:
-                raise Refused(f"no `Session: {writer.task}` line under the topic {args.topic!r} on the board: a task "
-                              "session writes the lines of its own task, under the topic that holds its Session line")
-        body = f"{kind}: {text}" if kind else text
+        body =f"{kind}: {text}" if kind else text
         line = f"- {today().isoformat()} · {args.topic} · {body}" + (f" · {writer.task}" if writer.task else "")
         line = cite(line, writer.word)
         path = paths["progress"]

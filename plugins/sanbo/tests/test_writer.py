@@ -174,10 +174,9 @@ class TaskLines(Scratch):
             code, _, err = call(argv)
             self.assertEqual(code, 3, argv)
 
-    def test_a_tasks_own_progress_line_has_no_kind_and_stays_under_its_topic(self):
+    def test_a_tasks_own_progress_line_has_no_kind(self):
         for argv in (["--task", "photo-sort", "log", "Example photo sort", "x", "--kind", "Decided"],
-                     ["--task", "photo-sort", "log", "Example photo sort", "Result: photo-sort: done"],
-                     ["--task", "photo-sort", "log", "Example garden", "first pass done"]):
+                     ["--task", "photo-sort", "log", "Example photo sort", "Result: photo-sort: done"]):
             code, _, err = call(argv)
             self.assertEqual(code, 3, argv)
         self.assertFalse((self.dir / "progress.md").exists())
@@ -187,9 +186,13 @@ class TaskLines(Scratch):
         self.assertEqual(code, 0, err)
         self.assertEqual((self.dir / "progress.md").read_text(),
                          "- 2026-12-08 · Example photo sort · first pass done · photo-sort\n")
-        code, _, err = call(["--task", "not-on-the-board", "log", "Example photo sort", "x"])
-        self.assertEqual(code, 3)
-        self.assertIn("no `Session: not-on-the-board` line", err)
+
+    def test_any_session_logs_its_own_progress_line_under_any_topic(self):
+        # A project session with no Session line on the board still reports its own milestones.
+        code, _, err = call(["--task", "not-on-the-board", "log", "Example garden", "beds turned"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual((self.dir / "progress.md").read_text(),
+                         "- 2026-12-08 · Example garden · beds turned · not-on-the-board\n")
 
 
 class Guards(Scratch):
