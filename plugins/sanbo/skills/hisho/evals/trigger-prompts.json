@@ -1,0 +1,38 @@
+[
+  {
+    "query": "Start as hisho.",
+    "should_trigger": true
+  },
+  {
+    "query": "what do I owe people right now?",
+    "should_trigger": true
+  },
+  {
+    "query": "brief me on the week",
+    "should_trigger": true
+  },
+  {
+    "query": "move the methods deadline to next Friday, Dana said that's fine",
+    "should_trigger": true
+  },
+  {
+    "query": "clean up my inbox: the newsletters can all go to a folder",
+    "should_trigger": true
+  },
+  {
+    "query": "did anything come out of yesterday's lab meeting that I'm on the hook for?",
+    "should_trigger": true
+  },
+  {
+    "query": "help me think through whether to split the paper into two",
+    "should_trigger": false
+  },
+  {
+    "query": "start a background session on the export retry bug",
+    "should_trigger": false
+  },
+  {
+    "query": "send Dana the revised methods section with a short note",
+    "should_trigger": false
+  }
+]

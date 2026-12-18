@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parents[0] / "skills/sanbo/scripts"
 os.environ["COS_BOARD"] = os.path.join(tempfile.mkdtemp(), "board.md")
-for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_RISK_WINDOW"):
+for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES", "COS_RISK_WINDOW"):
     os.environ.pop(_k, None)
 os.environ["TZ"] = "UTC"
 time.tzset()
@@ -335,13 +335,13 @@ class Priority(tw.Scratch):
             self.assertIn("a priority is the user's own word", err)
         self.assertEqual(self.text(), before)
         self.assertEqual(self.add("- Due 2026-12-20 (soft; high): x", "--word", "w")[0], 0)
-        code, _, _ = tw.call(["--as", "sanbo", "set", "(soft; high)", "- Due 2026-12-20 (soft; low): x"])
+        code, _, _ = tw.call(["--as", "hisho", "set", "(soft; high)", "- Due 2026-12-20 (soft; low): x"])
         self.assertEqual(code, 3)
-        self.assertEqual(tw.call(["--as", "sanbo", "set", "(soft; high)", "- Due 2026-12-21 (soft; high): x"])[0], 0)
+        self.assertEqual(tw.call(["--as", "hisho", "set", "(soft; high)", "- Due 2026-12-21 (soft; high): x"])[0], 0)
         self.assertEqual(self.add("- Due 2026-12-20 (firm) (Dana): z")[0], 0)
 
     def add(self, line, *extra):
-        return tw.call(["--as", "sanbo", *extra, "add", "Example garden", line])
+        return tw.call(["--as", "hisho", *extra, "add", "Example garden", line])
 
     def test_adding_a_priority_needs_the_users_word(self):
         before = self.text()
@@ -359,7 +359,7 @@ class Priority(tw.Scratch):
 
     def test_set_refuses_a_changed_priority_but_not_hardness_or_setter(self):
         self.assertEqual(self.add("- Due 2026-12-20 (firm · Dana · high): x", "--word", "w")[0], 0)
-        base = ["--as", "sanbo", "set", "(firm · Dana · high)"]
+        base = ["--as", "hisho", "set", "(firm · Dana · high)"]
         before = self.text()
         for new in ("- Due 2026-12-20 (firm · Dana · low): x", "- Due 2026-12-20 (firm · Dana): x"):
             code, _, err = tw.call(base + [new])
@@ -368,12 +368,12 @@ class Priority(tw.Scratch):
             self.assertEqual(self.text(), before)
         code, _, err = tw.call(base + ["- Due 2026-12-21 (hard · you · high): x"])
         self.assertEqual(code, 0, err)
-        code, _, err = tw.call(["--as", "sanbo", "--word", "drop it", "set", "(hard · you · high)", "- Due 2026-12-21 (hard · you · low): x"])
+        code, _, err = tw.call(["--as", "hisho", "--word", "drop it", "set", "(hard · you · high)", "- Due 2026-12-21 (hard · you · low): x"])
         self.assertEqual(code, 0, err)
 
     def test_set_adding_a_priority_to_an_untagged_line_is_refused(self):
         self.add("- Owed to Sam: y")
-        code, _, _ = tw.call(["--as", "sanbo", "set", "Owed to Sam", "- Owed to Sam (soft · high): y"])
+        code, _, _ = tw.call(["--as", "hisho", "set", "Owed to Sam", "- Owed to Sam (soft · high): y"])
         self.assertEqual(code, 3)
 
 

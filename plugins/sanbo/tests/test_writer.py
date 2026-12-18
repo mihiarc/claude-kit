@@ -21,7 +21,7 @@ SAMPLE = Path(__file__).resolve().parent / "sample/board.md"
 BOARD_MD = SCRIPTS.parent / "references/board.md"
 # Isolation: a test never reads the user's real board. The shell may export these, so force them.
 os.environ["COS_BOARD"] = os.path.join(tempfile.mkdtemp(), "board.md")
-for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS"):
+for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES"):
     os.environ.pop(_k, None)
 sys.path.insert(0, str(SCRIPTS))
 import projects  # noqa: E402
@@ -110,7 +110,7 @@ class Owners(Scratch):
         self.assertFalse((self.dir / ".record-backups").exists())
         code, _, err = call(["--as", "fukukan", "add", "Example paper", "- Due 2026-12-30: the poster"])
         self.assertEqual(code, 3)
-        self.assertIn("fukukan doesn't own `Due` lines; sanbo does", err)
+        self.assertIn("fukukan doesn't own `Due` lines; hisho does", err)
         self.assertEqual(self.text(), before)
 
     def test_changing_a_line_into_a_kind_the_writer_doesnt_own_is_refused(self):
@@ -383,7 +383,7 @@ class Reads(Scratch):
         self.assertIn("fresh (lifetime 12 h)", self.brief(at="2026-12-08 16:30"))
 
     def test_owed_to_waits_on_the_user(self):
-        call(["--as", "sanbo", "add", "Example paper", "- Owed to Dana: a reply about the plot IDs (mail, Dec 7)"])
+        call(["--as", "hisho", "add", "Example paper", "- Owed to Dana: a reply about the plot IDs (mail, Dec 7)"])
         self.assertIn("- Example paper · Owed to Dana: a reply about the plot IDs (mail, Dec 7) (L21)", self.brief())
 
     def test_a_closed_task_waits_for_its_result_then_is_finished(self):

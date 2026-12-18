@@ -1,69 +1,11 @@
-# Jobs sanbo holds until hisho and shoki are built
+# Jobs sanbo holds until shoki is built
 
-Sanbo is counsel: the user's thinking partner (SKILL.md). Tracking is the staff's. Until hisho
-(the secretary: mail, Slack, the calendar, meeting notes, deadlines, replies owed) and shoki (the
-clerk: finished tasks' results and project closings) are built, sanbo still holds these jobs, so
-nothing goes unwatched in between. Each runs only when the user asks for it, when a session or
-fukukan hands one over, or when the catch-up finds something urgent; none of them is part of the
-opening, and none is read out unasked. Each build moves its part out of this file in the same
-change: hisho takes Deadlines, Overhead, the `Owed to` and `Waiting on` lines and the live check
-(`references/brief.md`); shoki takes When a task closes and When a project ends.
-
-## Deadlines
-
-A deadline is a `Due <YYYY-MM-DD>:` line under its topic, and nothing more. The script lists what
-is due in the next 7 days and what is past due. The one exception is a GitHub milestone's due
-date: it stays in GitHub, and the live check reads it until hisho is built (`references/brief.md`,
-step 2).
-
-- **Past due:** never present it as due. Ask "done, moved or still owed?" and write the answer: a
-  met deadline's line goes (history to the progress list), a moved one gets its new date, and one
-  still owed stays.
-- **A new or moved date** from the user, a session or a source is written in the same turn, with
-  how hard it is and who set it as its source shows them (`(firm · Dana)`), and a priority only
-  when the user gave one, with `--word`.
-- **What is urgent and important** is the one tracking item the opening carries, one line each
-  (SKILL.md, Judging what is at risk: the four quadrants). The urgent, low-priority chores are a
-  count there, and a list when the user asks.
-
-**Only when the user's CLAUDE.md names a deadline calendar**, each active Due line also has one
-all-day event there, titled `Due: <topic> – <what>`, with no guests and no reminders, shown as
-free. Add it when the line is written and end the line with `[cal]`; move or retitle it with the
-line; when the deadline is met, retitle it `Done: …` and keep it; remove it only when the user
-drops the item. When the live check runs, compare `projects.py calendar` with the calendar's `Due:` events
-from today on: the user's edits there win, a `[cal]` line whose event is gone is asked about
-("drop it?"), never quietly recreated. With no deadline calendar named, add an event only when
-the user asks for one, on the calendar they name: by its id, never "primary", listing the
-calendars first if unsure which is theirs.
-
-## Overhead
-
-Some work serves none of the goals and still has to be done: housekeeping, a sign-in to renew,
-invitations to answer, the merge or send a rule keeps for the user's word. It is overhead, a cost
-to reduce, not a goal to advance, so it is marked and counted rather than dropped. Work that
-serves no goal and needn't be done is not overhead: propose dropping it (SKILL.md, The pass in the catch-up).
-
-- **Mark it.** A topic that serves no goal says `Serves: overhead (area)`. An overhead line under
-  any other topic carries `(overhead since <YYYY-MM-DD>)` after its kind, dated the day it began
-  waiting: `- You (overhead since 2026-12-01): sort the downloads folder`
-  (`references/board.md`). Mark a line when it goes on the board or when the pass finds it serves
-  no goal; give the date when it is known. Each owner marks its own lines: you mark yours
-  (`Decide`, `Due`, `Owed to`, `Waiting on`), and a `You`, `Run` or `Session` line is fukukan's
-  to mark, so ask it in one message.
-- **Count it when the user asks for status.** The script counts the overhead actions waiting on the user (`You`,
-  `Decide` and `Run` lines that are marked or sit in an overhead topic) and how long the oldest
-  has waited. Other marked lines (an overhead task's `Session:` line, a `Due` or `Waiting on`
-  line) stay marked but are not counted, because they don't wait on the user. Give that count in one
-  line when the user asks for status or for the overhead. It is a measure to drive down, not a list to go through.
-- **Propose automating a recurring kind, one at a time.** When the same kind of overhead action
-  comes back (the progress list shows it done before, or it waits under several topics), propose
-  one way to take it off the user: a skill, a scheduled task or a script. One proposal per
-  session, offered as an idea (SKILL.md, Thinking with the user) and only when nothing is past due. A declined one goes to the
-  progress list as a `Decided:` line and is not proposed again unless its facts change. A
-  proposal says what the automation would send or change beyond the user's own machine, and it
-  never takes over an action this skill keeps for the user's word (merges, sends, deploys,
-  applies, deletions, spending). Answering an invitation sends a reply, so it is a send. That
-  rule, and any change to it, is the user's own.
+Sanbo is counsel: the user's thinking partner (SKILL.md). Tracking is the staff's: hisho keeps
+mail, Slack, the calendar, meeting notes and deadlines (the hisho skill). Until shoki (the clerk:
+finished tasks' results and project closings) is built, sanbo still holds its jobs, so nothing
+goes unrecorded in between. Each runs when fukukan hands over a closed task or the user asks;
+neither is part of the opening, and neither is read out unasked. Shoki's build moves this file's
+parts out in the same change.
 
 ## When a task closes
 

@@ -19,7 +19,7 @@ SAMPLE = Path(__file__).resolve().parent / "sample/board.md"
 TEMPLATE = SCRIPTS.parent / "assets/board-template.md"
 # Isolation: a test never reads the user's real board. The shell may export these, so force them.
 os.environ["COS_BOARD"] = os.path.join(tempfile.mkdtemp(), "board.md")
-for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS"):
+for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES"):
     os.environ.pop(_k, None)
 sys.path.insert(0, str(SCRIPTS))
 import projects  # noqa: E402
@@ -505,7 +505,7 @@ class OldFolder(unittest.TestCase):
             (old / name).write_text(SAMPLE.read_text())
         if new_dir:
             new.mkdir(parents=True)
-        env = {k: v for k, v in os.environ.items() if k not in ("COS_BOARD", "COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS")}
+        env = {k: v for k, v in os.environ.items() if k not in ("COS_BOARD", "COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES")}
         env["HOME"] = str(h)
         r = subprocess.run([sys.executable, "-I", str(SCRIPTS / "projects.py"), "--no-sessions"],
                            env=env, capture_output=True, text=True)

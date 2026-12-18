@@ -1,5 +1,5 @@
 """record_guard.py, the PreToolUse hook: Edit, Write, MultiEdit and NotebookEdit on the board, the
-progress list or the parked list are refused (exit 2, with the writer's command in the reason),
+progress list, the parked list or the mail rules file are refused (exit 2, with the writer's command in the reason),
 a Bash command that names one of them is refused unless it only reads it or runs the writer, and
 everything else passes, including a malformed event."""
 import json
@@ -21,7 +21,7 @@ class Guard(unittest.TestCase):
         (cls.dir / "elsewhere").mkdir()
         cls.env = {**os.environ, "COS_BOARD": str(cls.dir / "board.md"),
                    "COS_PARKED": str(cls.dir / "elsewhere" / "ideas.md")}
-        for k in ("COS_PROJECTS", "COS_PROGRESS", "COS_CATCHUP", "COS_TRANSCRIPTS"):
+        for k in ("COS_PROJECTS", "COS_PROGRESS", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES"):
             cls.env.pop(k, None)
 
     def run_guard(self, event, raw: str = "") -> "tuple[int, str]":
@@ -81,6 +81,18 @@ class Guard(unittest.TestCase):
                     "cat \\\n  board.md", "cd /tmp && rm board.md", "bash -c 'cat board.md'",
                     "cat board.md\necho done"):
             self.assertEqual(self.bash(cmd), 0, cmd)
+
+    def test_the_mail_rules_file_is_guarded_and_the_writer_passes(self):
+        rules = str(self.dir / "mail-rules.md")
+        for name in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+            self.assertEqual(self.tool(name, rules), 2, name)
+        self.assertEqual(self.bash("sed -i '' s/a/b/ mail-rules.md"), 2)
+        self.assertEqual(self.bash("echo x >> mail-rules.md"), 2)
+        self.assertEqual(self.bash("cat mail-rules.md"), 0)
+        self.assertEqual(self.bash("python3 -I /x/skills/sanbo/scripts/projects.py write --as hisho --word y "
+                                   "rule 'label A' > mail-rules.md"), 2)
+        self.assertEqual(self.bash("python3 -I /x/skills/sanbo/scripts/projects.py write --as hisho --word y "
+                                   "rule 'label A' # mail-rules.md"), 0)
 
     def test_other_tools_and_bad_events_pass(self):
         self.assertEqual(self.run_guard({"tool_name": "Read", "tool_input": {"file_path": str(self.dir / "board.md")}})[0], 0)

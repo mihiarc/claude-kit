@@ -35,7 +35,7 @@ lines it needs with their numbers, and the shape of its answer.
     assigned (`--author @me --search no:assignee`, same flags). One the user filed that someone
     else is assigned is left out of the user's: it is that person's. GitHub's own fields are
     the only ranking: an issue assigned to the user with a `decision` label waits on their
-    answer. Milestone due dates are not this check's: sanbo reads them until hisho is built.
+    answer. Milestone due dates are not this check's: hisho reads them.
     Each issue a board line cites is read (`gh issue view <n> -R <repo> --json state`), and a
     closed one is reported with the line's number. Open issues of the user's in repos no topic
     names (`gh search issues --assignee=@me --state=open -L 1000`, and `--author=@me
@@ -56,11 +56,12 @@ through the writer, and send what happened to the progress list: a merged PR's `
 (`Merged`); a review given or a command's output in goes (`Done`); a line citing an issue that
 closed goes, or is reworded when it holds more than the issue. A line of another kind that a
 source contradicts (a `Decide:` line whose issue closed, a `Due` line a milestone moved) is
-reported in the answer for its owner, not rewritten here.
+reported in the answer for its owner (sanbo for a `Decide:`, hisho for a `Due`, `Owed to` or
+`Waiting on` line), not rewritten here.
 
 Then stamp the check, naming the sources read:
 `$W check "GitHub, sessions"`. A pass that read neither GitHub nor the sessions (a look at the
-board alone) stamps nothing, since sanbo reads a fresh stamp as current lines.
+board alone) stamps nothing, since the other personas read a fresh stamp as current lines.
 
 ## 4. Answer
 
@@ -70,5 +71,6 @@ that finished, failed, waits on the user or stalled; one per line of another own
 source contradicts, with its line number; one per topic whose issues have something to say
 (`<topic>: 29 open, 8 waiting on a decision, milestone 1.2 due Mon Dec 14`), topics with a
 past-due milestone first; and one count of open issues in repos no topic names, when there are
-any. Topic lines that don't fit join one line: "<n> more topics with issues waiting". When sanbo
-asked, send the answer to `sanbo`; when the user did, give it in chat.
+any. Topic lines that don't fit join one line: "<n> more topics with issues waiting". When a
+persona asked (sanbo, or hisho before a brief), send the answer to it by name; when the user
+did, give it in chat.

@@ -28,6 +28,23 @@ line). The board's format reads as before, with two additions: the `Checked <per
    board or the progress list by hand now goes through the writer (the staff skill), and a
    launcher for `fukukan` beside the one for `sanbo`.
 
+## To hisho
+
+Hisho, the secretary, takes mail, Slack, the calendar, meeting notes, deadlines, status and the
+full brief from sanbo, with the `Due`, `Owed to` and `Waiting on` lines and the `Met`, `Moved`,
+`Sent` and `Arrived` progress lines. The board's format is unchanged, and nothing on it moves.
+
+1. **Lines keep their text.** A `Due`, `Owed to` or `Waiting on` line sanbo wrote stays as it is;
+   hisho rewrites it at its next check when a source has moved it. A session that writes one as
+   sanbo is now refused, and writes it as hisho, or on the user's word.
+2. **Settings the user's CLAUDE.md gives sanbo** (where meeting notes are, a deadline calendar, a
+   secretary setup of its own) are hisho's now. Draft the rewording and apply it on the user's
+   word, since the file is theirs. Where their mail rules should live, if not beside the board,
+   goes in `COS_MAIL_RULES` in the environment Claude Code starts with.
+3. **A launcher for `hisho`** beside the ones for `sanbo` and `fukukan`, on the user's word.
+4. **Mail rules start empty.** Hisho proposes them from the inbox, and applies none until the
+   user says yes to each.
+
 ## From the name chief-of-staff
 
 Until kit 2.0.0 this skill was `chief-of-staff`. The script says so, and starts nothing, when the
