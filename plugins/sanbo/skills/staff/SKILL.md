@@ -3,7 +3,7 @@ name: staff
 description: How any session reaches the user's staff sessions (sanbo, the counsel who holds the thread with the user, and fukukan, the adjutant who dispatches and steers task sessions) and their shared record (the board, the progress list and the parked list). Gives each persona's jobs, the one way to change the record (the writer script, never Edit or Write), and how to read it or ask a persona for work. Use before writing a line to the board, the progress list or the parked list from any session; when the user names sanbo or fukukan, or asks a project session for one of their jobs ("what's due on this project", "move the deadline to Friday", "have fukukan start a task for the rerun", "park this"); and when a hook refuses an edit to the board. Not for running sanbo or fukukan themselves (their own skills) or for starting a task in this session (start-task).
 metadata:
   author: mihiarc
-  version: "1.1.0"
+  version: "1.0.1"
 ---
 
 # The staff
