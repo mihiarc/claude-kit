@@ -22,7 +22,7 @@ is the writer, `python3 -I "${CLAUDE_SKILL_DIR}/../sanbo/scripts/projects.py" wr
    line on the user's word), so read the board and confirm the one line names it; the writer
    refuses a second `Session:` line for one name. Then log the start:
    `$W log "<topic>" "<name>: <the task in a few words>" --kind Started`. A `Due`
-   line for the task, when the user gave a date, is sanbo's kind, written on their word:
+   line for the task, when the user gave a date, is hisho's kind, written on their word:
    `$W --word "<their words>" add "<topic>" "- Due <YYYY-MM-DD>: <what>"`. Work that recurs on a
    schedule is not dispatched as a task: it becomes a skill or a scheduled task.
 

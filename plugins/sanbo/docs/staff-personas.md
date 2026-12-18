@@ -2,7 +2,7 @@
 
 Approved 2026-12-17, and revised 2026-12-18 when sanbo became counsel only (the user: "its my thinking partner and the place where i brainstorm and a sounding board"). Four sessions share one record. Each kind of line in it has one writer: the persona that checks the line against its source, since that persona rewrites the line when the source moves and removes it when it is done. A line with no live source (`Serves`, `Outcome`, `State`, `Resume`, `Decide`, `Parked`) records what the user said, so sanbo, which holds the thread with the user, writes it. Two writers stand outside the personas: any session acting on the user's word, and a session writing its own lines: a task session its `Session` line, and any session its progress line (Sharing one record).
 
-This is a design only. Each persona is built as its own task, in the order under "Build order".
+Fukukan, sanbo as counsel and hisho are built; shoki and the board view are not yet. Each persona is built as its own task, in the order under "Build order".
 
 ## The four personas
 
@@ -10,14 +10,14 @@ This is a design only. Each persona is built as its own task, in the order under
 | --- | --- | --- | --- | --- |
 | **sanbo** 参謀, counsel, the user's thinking and brainstorming partner | Thinks problems through with the user: brainstorming, weighing options, synthesis, a view of its own and ideas offered unasked. Catches up on what the user did and decided elsewhere, at each start and at each return, and opens with where they left off. Holds each task against its goal. Keeps each topic's Resume note. Weighs the decisions waiting on the user, records answers, and settles from recorded decisions. Parks side thoughts. | Board: `Serves`, `Outcome`, `State`, `Resume`, `Decide`, `Parked` · progress: `Decided`, `Settled` · the parked list · a state file's decisions in force | None. It reads the record and the user's own words in their Claude Code sessions (the catch-up). | `sanbo` · the staff report milestones and questions to it |
 | **fukukan** 副官, adjutant | Dispatches tasks (start-task). Steers sessions and relays answers to them. Gets each PR its independent review. Merges on the user's word. Chases stalled sessions. Wraps up finished tasks (wrap-up-task) and hands each to shoki. | Board: `Session`, `Where`, `You`, `Run`, `Checked fukukan` · progress: started, merged, wrapped up | GitHub PRs and issues; running sessions and their logs; task records | `fukukan` · the task sessions it launches |
-| **hisho** 秘書, secretary | Keeps deadlines and the optional deadline calendar. Finds replies owed. Follows up what others owe. Reads meeting notes for asks and dates. Drafts messages to people (human-handoff), sent on the user's word. Answers status and gives the full brief. These are the parts of the work the user least enjoys, so they reach the user when they open hisho, done as far as hisho can take them; it reaches out on its own only for what is urgent and important and hard (a hard deadline in its window, or a reply owed tagged hard), as "What is at risk" below says. | Board: `Due`, `Owed to <person>`, `Waiting on <person>`, `Checked hisho` · progress: met, moved, sent, arrived | Mail, Slack, calendar and the deadline calendar, the meeting notes the user's CLAUDE.md names, GitHub milestone due dates | `hisho` · none |
+| **hisho** 秘書, secretary | Keeps deadlines and the optional deadline calendar. Finds replies owed. Follows up what others owe. Reads meeting notes for asks and dates. Drafts messages to people (human-handoff), sent on the user's word. Answers status and gives the full brief. These are the parts of the work the user least enjoys, so they reach the user when they open hisho, done as far as hisho can take them; it will reach out on its own only for what is urgent and important and hard (a hard deadline in its window, or a reply owed tagged hard), as "What is at risk" below says; that outreach is a later build (the user, 2026-12-18: "Later PR"), and until it lands the at-risk items reach the user at sanbo's start and when they open hisho. | Board: `Due`, `Owed to <person>`, `Waiting on <person>`, `Checked hisho` · progress: met, moved, sent, arrived | Mail, Slack, calendar and the deadline calendar, the meeting notes the user's CLAUDE.md names, GitHub milestone due dates | `hisho` · none |
 | **shoki** 書記, clerk | Records each task fukukan hands over as it closes: its result, outputs and evidence. Writes a project's closing record. Keeps the progress list's format. Draws the view of finished work, on request. | Board: `Checked shoki` · progress: `Result`, `Closed <project>` · a state file's "what is true now" · the view of finished work, regenerated and never edited | Fukukan's hand-over of each closed task. The record: the progress list, task records before they are cleared, the `Serves` and `Outcome` lines. Merged PRs, releases and documents, as evidence. | `shoki` · fukukan, with each task it closes |
 
 `Owed to <person>` and `Checked <persona>` are new kinds of line. `You` keeps its name and narrows to work waiting on the user: a PR to review or merge, or a session's output to judge. A reply, a call or a comment owed to a person becomes `Owed to <person>`, which pairs with `Waiting on <person>`. `Waiting on <person>` covers what a person owes by mail, Slack or a meeting. A PR review or an issue answer someone else owes stays in GitHub, where fukukan reads it, with no board line.
 
-The user's day starts from what they want to work on, not from chores, so no persona ranks chores into a next action. Sanbo opens with where the user left off and asks what's on their mind; what is urgent and important is the one tracking item that reaches them unasked, from hisho (from sanbo's start until hisho is built).
+The user's day starts from what they want to work on, not from chores, so no persona ranks chores into a next action. Sanbo opens with where the user left off and asks what's on their mind; what is urgent and important is the one tracking item that reaches them unasked, in sanbo's opening, with hisho's start check reading the threads its lines name first (the user, 2026-12-18: "Yes, those threads").
 
-**What is at risk: the four quadrants** (the user's word, 2026-12-18: "great idea. lets implement the 4 quadrants"). Something is at risk when it may slip and slipping costs someone. Urgency comes from a deadline's date, how hard it is (hard, firm or soft, by what lateness costs, in real-time computing's terms) and who set it (who can move it, and so what a flag asks). Importance is the user's own priority, `high` or `low`, which only the user sets: the writer refuses a priority without `--word`. The urgent and important reaches the user; urgent and low priority is a chore, handed off; important and not urgent is sanbo's ground; neither is proposed for dropping (Covey's urgent and important matrix, 1989, after Eisenhower). The rule is in sanbo's SKILL.md, Judging what is at risk; hisho takes it over with deadlines and reaches out on its own only for an urgent and important item whose deadline is hard, or an `Owed to` line tagged hard; everything else urgent reaches the user when they open hisho or start sanbo.
+**What is at risk: the four quadrants** (the user's word, 2026-12-18: "great idea. lets implement the 4 quadrants"). Something is at risk when it may slip and slipping costs someone. Urgency comes from a deadline's date, how hard it is (hard, firm or soft, by what lateness costs, in real-time computing's terms) and who set it (who can move it, and so what a flag asks). Importance is the user's own priority, `high` or `low`, which only the user sets: the writer refuses a priority without `--word`. The urgent and important reaches the user; urgent and low priority is a chore, handed off; important and not urgent is sanbo's ground; neither is proposed for dropping (Covey's urgent and important matrix, 1989, after Eisenhower). The rule is in sanbo's SKILL.md, Judging what is at risk; hisho keeps the deadlines and their tags, and, once its outreach is built, will reach out on its own only for an urgent and important item whose deadline is hard, or an `Owed to` line tagged hard; everything else urgent reaches the user when they open hisho or start sanbo.
 
 ## Sharing one record
 
@@ -45,7 +45,7 @@ The two views, the board and finished work, are drawn from the record, regenerat
 
 ## Freshness
 
-Sanbo reads no live source and asks for no check at its start. Status comes from the persona that owns it when the user asks for it (from sanbo, on request, until hisho is built).
+Sanbo reads no live source and asks for no check at its start. Status comes from the persona that owns it when the user asks for it: hisho, which asks fukukan for its part. The one live read at sanbo's start is hisho's start check, run by a helper on the threads the urgent lines name.
 
 - **Each staff persona stamps its own check.** When it reads its sources, it rewrites its own line: `Checked <persona>: <YYYY-MM-DD HH:MM> · <the sources read>`. In the same pass it fixes its own lines that the sources contradict and sends the history to the progress list.
 - **A check is fresh until its freshness lifetime runs out, then stale.** These are the terms of HTTP caching (RFC 9111, §4.2), applied here to a persona's check in place of a cached response. The freshness lifetime is a setting in the user's CLAUDE.md, one per persona. With no setting, the freshness lifetime is 6 hours: a check more than 6 hours old is stale.
@@ -89,7 +89,7 @@ Sanbo's jobs (SKILL.md, its opening paragraph and its sections) become the rows 
 | Checking GitHub and the sessions | fukukan | |
 | Checking mail, Slack, calendar and meeting notes | hisho | GitHub milestone due dates too |
 | Opening with where the user left off | sanbo | No status report; the urgent and important quadrant is the one exception |
-| Judging what is at risk (the four quadrants) | sanbo, then hisho | gather sorts the board's deadlines and replies; the catch-up adds what the dates can't show; priority is the user's word only |
+| Judging what is at risk (the four quadrants) | sanbo and hisho | gather sorts the board's deadlines and replies; the catch-up adds what the dates can't show; priority is the user's word only |
 | Giving status and the full brief, on request | hisho | Chores reach the user when they open hisho |
 | Holding each task against its goal | sanbo | start-task applies the topic gate wherever a task starts; sanbo reads milestones from the records |
 | Keeping each topic's Resume note | sanbo | |
@@ -106,8 +106,10 @@ Sanbo's jobs (SKILL.md, its opening paragraph and its sections) become the rows 
 | Drawing the board view | any session | A read command of the shared script; writes nothing |
 | Drawing the view of finished work | shoki | |
 | Parking side thoughts, and the reflections | sanbo | |
-| Counting overhead, proposing automation | sanbo | Each owner marks its own lines `(overhead since …)` |
-| The opening and the full brief | sanbo | Built from the board and the checks |
+| Counting overhead | hisho | Each owner marks its own lines `(overhead since …)`; the count comes with status |
+| Proposing automation for recurring overhead | sanbo | As an idea |
+| The opening | sanbo | From the catch-up, the board and hisho's start check |
+| The full brief | hisho | From its check and fukukan's |
 
 | Line kind | File | Owner | Note |
 | --- | --- | --- | --- |
@@ -138,7 +140,7 @@ Sanbo's jobs (SKILL.md, its opening paragraph and its sections) become the rows 
 
 Sanbo keeps the user's thinking: thinking things through, the catch-up, goals, Resume notes, decisions and parking. Reading the live sources, deadlines, overhead, status and the brief, sessions and closing records leave it.
 
-| Part of sanbo today | Goes to | What stays in sanbo |
+| Part of sanbo before the staff builds | Goes to | What stays in sanbo |
 | --- | --- | --- |
 | SKILL.md, Starting a session, step 3 (check the live sources), and brief.md §2 | hisho (calendar, mail, Slack, meeting notes); fukukan (GitHub, sessions) | Nothing |
 | brief.md §3, Fix the board | Each owner, for its own lines, during its check | Rewriting Resume notes; the pass, now in the catch-up |
@@ -156,11 +158,11 @@ The board's reader, `scripts/projects.py`, stays in the sanbo plugin and gains t
 
 ## Build order
 
-The order is fukukan (built, kit 2.2.0), then sanbo as counsel, then hisho, then shoki, then the board view. Hisho and shoki are built next, one after the other, on the user's word of 2026-12-18; the board view follows them. Each build is its own task with its own PR and review. Each removes its part from sanbo in the same PR, so no job has two owners between builds: a job a later build moves stays with sanbo until then.
+The order is fukukan (built), then sanbo as counsel (built), then hisho (built), then shoki, then the board view. Shoki is built next, on the user's word of 2026-12-18; the board view follows it. Each build is its own task with its own PR and review. Each removes its part from sanbo in the same PR, so no job has two owners between builds: a job a later build moves stays with sanbo until then.
 
 1. **fukukan, with the shared writer script.** It moves dispatching, steering and wrap-up (references/sessions.md) out of sanbo. It also adds the writer script (the lock, the owner check per kind, the two exceptions), the owner per kind in board.md, the `Checked` lines in `projects.py`, the hook that refuses Edit and Write on the record's files, and the staff skill that project sessions load. It comes first because it is mostly a move onto start-task and wrap-up-task, so it is the lowest-risk place to prove the shared writer. It likely raises sanbo's major version, since an install that dispatches through sanbo would change.
 2. **sanbo as counsel.** It gives sanbo its section on thinking with the user, the catch-up (the `gather` read command, the helper and its note) and the opening from where the user left off, and it removes the morning opening and the touch list. The live check, deadlines, overhead and the closing records stay in sanbo only on request, in `references/interim.md`, until hisho and shoki take them.
-3. **hisho.** It moves mail, Slack, calendar, meeting notes and deadlines out of sanbo, adds `Owed to <person>`, narrows `You`, and takes status and the full brief, with the at-risk dates it raises on its own. It replaces any earlier secretary setup the user keeps.
+3. **hisho** (built). It moves mail, Slack, calendar, meeting notes and deadlines out of sanbo, owns `Owed to <person>`, and takes status and the full brief, with the start check at sanbo's start, the four mail jobs (replies owed, what others owe, what arrived, triage by the user's rules) and the meeting setup the user chose on 2026-12-18. It replaces any earlier secretary setup the user keeps. Its outreach when it isn't open is a later build.
 4. **shoki.** It moves recording a closed task's result and the closing records out of sanbo, owns the `Result` lines, and draws the view of finished work. From then on fukukan's wrap-up hands each closed task to shoki and waits on its `Result` line.
 5. **The board view**: the read command that draws the board as an artifact page, with the `Checked` times. Split from build 1 so each session stays small (the user, 2026-12-17).
 

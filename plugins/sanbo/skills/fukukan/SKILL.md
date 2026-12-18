@@ -36,7 +36,8 @@ in full in each command, since each Bash call starts a fresh shell. `write --hel
 
 The Edit and Write tools, `sed -i` and redirects are refused on the record by the plugin's hook,
 because they take no lock and two sessions writing at once lose one write. A kind fukukan doesn't
-own (a `Decide:`, a `Due`, a Resume note) goes to its owner: send sanbo one line. When the user
+own goes to its owner in one line: a `Decide:` or a Resume note to sanbo, a `Due`, `Owed to` or
+`Waiting on` line to hisho. When the user
 asks for it in this session, write it on their word instead, citing them:
 `$W --word "<their words>" ...`. Read the record freely: the brief
 (`python3 -I "${CLAUDE_SKILL_DIR}/../sanbo/scripts/projects.py"`), `projects.py record <folder>`,
@@ -60,9 +61,10 @@ shared bucket or a cloud session.
 
 Read `references/check.md` before a check. In short: read the brief, ask GitHub and the
 sessions at once, fix fukukan's own lines that they contradict (history to the progress list),
-stamp `$W check "<the sources read>"`, and answer in at most 10 lines: to sanbo when sanbo
-asked, in chat when the user did. A check runs when sanbo or the user asks for one, when this
-session starts with a stale check, and before asking the user for a merge. Hand legwork (logs,
+stamp `$W check "<the sources read>"`, and answer in at most 10 lines: by `SendMessage` to the
+persona that asked (hisho asks for one before a brief), in chat when the user did. A check runs
+when a persona or the user asks for one, when this session starts with a stale check, and before
+asking the user for a merge. Hand legwork (logs,
 PR states, searches) to subagents on the cheapest model.
 
 ## Dispatching, steering, wrapping up

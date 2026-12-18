@@ -1,6 +1,6 @@
 ---
 name: staff
-description: How any session reaches the user's staff sessions (sanbo, the counsel who holds the thread with the user, and fukukan, the adjutant who dispatches and steers task sessions) and their shared record (the board, the progress list and the parked list). Gives each persona's jobs, the one way to change the record (the writer script, never Edit or Write), and how to read it or ask a persona for work. Use before writing a line to the board, the progress list or the parked list from any session; when the user names sanbo or fukukan, or asks a project session for one of their jobs ("what's due on this project", "move the deadline to Friday", "have fukukan start a task for the rerun", "park this"); and when a hook refuses an edit to the board. Not for running sanbo or fukukan themselves (their own skills) or for starting a task in this session (start-task).
+description: How any session reaches the user's staff sessions (sanbo, the counsel who holds the thread with the user; fukukan, the adjutant who dispatches and steers task sessions; and hisho, the secretary who keeps mail, Slack, the calendar, meeting notes and deadlines) and their shared record (the board, the progress list and the parked list). Gives each persona's jobs, the one way to change the record (the writer script, never Edit or Write), and how to read it or ask a persona for work. Use before writing a line to the board, the progress list or the parked list from any session; when the user names sanbo, fukukan or hisho, or asks a project session for one of their jobs ("what's due on this project", "move the deadline to Friday", "have fukukan start a task for the rerun", "ask hisho to draft a reply to the co-author", "park this"); and when a hook refuses an edit to the board. Not for running sanbo, fukukan or hisho themselves (their own skills) or for starting a task in this session (start-task).
 metadata:
   author: mihiarc
 ---
@@ -10,15 +10,16 @@ metadata:
 The user's work is coordinated by staff sessions that share one record: the board (open work by
 topic), the progress list (what happened) and the parked list (side thoughts). Each persona owns
 some kinds of line in it and does some jobs; a project session reaches them in one of three
-ways (below). The design, with the personas still to be built, is in the plugin's
-`docs/staff-personas.md`.
+ways (below). The design, with the persona still to be built (shoki, the clerk), is in the
+plugin's `docs/staff-personas.md`.
 
 ## The personas
 
 | Persona | Jobs | Session name |
 | --- | --- | --- |
-| **sanbo** 参謀, counsel | The user's thinking partner: thinks problems through with them, brings a view and offers ideas, holds each task against its goal, keeps each topic's Resume note, weighs the decisions waiting on the user and records them, parks side thoughts. Caught up by a helper at each start, it opens with where the user left off, with no status report. Until hisho and shoki are built, it also answers status on request (mail, Slack, the calendar, deadlines) and records each closed task's result and each project's closing record. | `sanbo` |
+| **sanbo** 参謀, counsel | The user's thinking partner: thinks problems through with them, brings a view and offers ideas, holds each task against its goal, keeps each topic's Resume note, weighs the decisions waiting on the user and records them, parks side thoughts. Caught up by a helper at each start, it opens with where the user left off, with no status report. Until shoki is built, it also records each closed task's result and each project's closing record. | `sanbo` |
 | **fukukan** 副官, adjutant | Dispatches tasks with start-task, steers sessions and relays answers, gets each PR its independent review, merges on the user's word, chases stalled sessions, checks GitHub and the sessions, wraps up finished tasks. | `fukukan` |
+| **hisho** 秘書, secretary | Keeps deadlines and the deadline calendar, finds the replies the user owes and drafts them, tracks what others owe and drafts nudges, logs what arrived, triages the inbox by the user's rules, reads meeting notes for asks and promises, answers status and gives the full brief. Sends nothing without the user's word. | `hisho` |
 
 Each kind of line has one owner, listed in
 `${CLAUDE_SKILL_DIR}/../sanbo/references/board.md`, Who writes each line.
@@ -27,9 +28,9 @@ Each kind of line has one owner, listed in
 
 | Need | How | Example |
 | --- | --- | --- |
-| Information from the record | Read it through the script, which writes nothing (below). | "What's due on this project, and what waits on me?" |
+| Information from the record | Read it through the script, which writes nothing (below). Status from live sources (mail, the calendar) is hisho's. | "What's due on this project, and what waits on me?" |
 | A change the user asks for | Write the line through the writer, citing the user's words. No persona needs to be running. | "Move the methods deadline to Friday." |
-| Work that only a persona does | Message the persona by name. When it isn't running, launch it in the background with the request. It replies to this session's name. | "Have fukukan start a task for the rerun." "Ask sanbo to think the rerun through with me." |
+| Work that only a persona does | Message the persona by name. When it isn't running, launch it in the background with the request. It replies to this session's name. | "Have fukukan start a task for the rerun." "Ask hisho to draft a reply to the co-author." "Ask sanbo to think the rerun through with me." |
 
 **Reading.** `python3 -I "${CLAUDE_SKILL_DIR}/../sanbo/scripts/projects.py" --no-sessions` prints
 the board's deadlines, what waits on the user, each topic's Resume note and each persona's last

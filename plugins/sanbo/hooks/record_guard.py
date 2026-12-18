@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A PreToolUse hook: refuse Edit, Write, MultiEdit and NotebookEdit on the record the staff share
-(the board, the progress list and the parked list), and refuse a Bash command that names one of
+(the board, the progress list, the parked list and the mail rules file), and refuse a Bash command that names one of
 those files unless it only reads it or runs the writer script.
 
 The writer script (skills/sanbo/scripts/projects.py write) takes the record's lock; these tools
@@ -43,7 +43,7 @@ def projects():
 
 def guarded() -> list:
     paths = projects().record_paths()
-    return [paths["board"], paths["progress"], paths["parked"]]
+    return [paths["board"], paths["progress"], paths["parked"], paths["rules"]]
 
 
 def same(a: Path, b: Path) -> bool:
@@ -171,7 +171,7 @@ def main() -> int:
         return 0
     if not why:
         return 0
-    print(f"Refused: {why}. The board, the progress list and the parked list are shared by the staff sessions, "
+    print(f"Refused: {why}. The board, the progress list, the parked list and the mail rules are shared by the staff sessions, "
           f"so every change goes through the writer script, which locks the record: "
           f"python3 -I {SCRIPT} write --help. Reading them is fine (cat, grep, sed -n, the script's brief). "
           "The staff skill says which persona writes each kind of line.", file=sys.stderr)

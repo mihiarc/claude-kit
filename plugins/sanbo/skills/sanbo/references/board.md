@@ -53,8 +53,9 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
 - **A task that fits none of the topics** in the user's index waits under a `# No topic` heading,
   added after the rest when the first such task comes, as a `## <the task in a few words>` section
   with its lines, until the user places it (SKILL.md, Holding work against the goals). The script
-  lists each one at every start, with its Due, You, Decide and Run lines, and keeps them off the
-  rest of the pass. Once placed, its
+  lists each one at every start, with its Due, Owed to, Waiting on, You, Decide and Run lines, and
+  keeps them off the rest of the pass, except that its Due and Owed to lines count in the
+  quadrants, marked `(no topic)`, so a date or a reply owed still reaches the user. Once placed, its
   lines move under the topic's section and the empty section goes.
 - **Each fact is one top-level `- ` line** that starts with its kind. Indented lines belong to the
   line above (a Resume note's Thread and Next). Any other top-level line is flagged by the script.
@@ -96,7 +97,7 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   end?"; a project that ends gets its closing record, and then its Outcome line goes (`references/interim.md`,
   When a project ends).
 - **`(overhead since <YYYY-MM-DD>)`** after a line's kind marks a line that serves no goal but
-  still has to be done (`references/interim.md`, Overhead): `- You (overhead since 2026-12-01): sort the
+  still has to be done (the hisho skill's `references/deadlines.md`, Overhead): `- You (overhead since 2026-12-01): sort the
   downloads folder`, `- Run (overhead): …`. The date is the day it began waiting, left out when
   unknown; the script lists a date it can't read or one in the future. Any kind of line takes the mark; the script counts the `You`, `Decide` and `Run`
   lines that carry it, or sit in a topic that says `Serves: overhead (area)`, and reads the rest of
@@ -131,7 +132,7 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   mark inside the group is listed as unreadable. A priority is written only with `--word`: the
   writer refuses it otherwise. Removing a line and adding it back drops a priority without
   `--word`, so don't: change a line with `set`. `[cal]` at the end is used only when the user names a
-  deadline calendar (`references/interim.md`, Deadlines): it means the line's event is on it.
+  deadline calendar (the hisho skill's `references/deadlines.md`, The deadline calendar): it means the line's event is on it.
 - **`You:`** work waiting on the user that isn't a decision: a PR to review or merge on their
   word, or a session's output to judge. Name the source that would show it done (the PR, the
   output's path).
@@ -162,12 +163,12 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
 ## Who writes each line
 
 The board, the progress list and the parked list are shared by the staff sessions (sanbo,
-fukukan, and the personas still to be built: `docs/staff-personas.md`). Each kind of line has
+fukukan, hisho, and shoki still to be built: `docs/staff-personas.md`). Each kind of line has
 one owner, the persona that checks it against its source: it rewrites the line when the source
 moves and removes it when it is done. This applies the single-writer principle (Thompson, M.
 (2011). Single Writer Principle. Mechanical Sympathy,
 https://mechanical-sympathy.blogspot.com/2011/09/single-writer-principle.html) to kinds of line.
-A kind the design gives to hisho or shoki stays with sanbo until that persona is built. The
+A kind the design gives to shoki stays with sanbo until shoki is built. The
 script's owner table matches this one; a test reads both.
 
 | Kind | File | Owner | Note |
@@ -178,19 +179,19 @@ script's owner table matches this one; a test reads both.
 | `State` | board | sanbo | |
 | `Resume` | board | sanbo | With its Thread and Next lines |
 | `Decide` | board | sanbo | The full question stays in the task's record |
-| `Due` | board | sanbo | hisho's once hisho is built |
-| `Owed to` | board | sanbo | hisho's once hisho is built |
-| `Waiting on` | board | sanbo | hisho's once hisho is built |
+| `Due` | board | hisho | |
+| `Owed to` | board | hisho | |
+| `Waiting on` | board | hisho | |
 | `Where` | board | fukukan | |
 | `Session` | board | fukukan | A task session may write its own |
 | `You` | board | fukukan | Work: reviews, merges, outputs to judge |
 | `Run` | board | fukukan | |
 | `Decided` | progress list | sanbo | |
 | `Settled` | progress list | sanbo | |
-| `Met` | progress list | sanbo | A deadline met; hisho's once built |
-| `Moved` | progress list | sanbo | A deadline moved; hisho's once built |
-| `Sent` | progress list | sanbo | A reply sent; hisho's once built |
-| `Arrived` | progress list | sanbo | What a person owed arrived; hisho's once built |
+| `Met` | progress list | hisho | A deadline met |
+| `Moved` | progress list | hisho | A deadline moved |
+| `Sent` | progress list | hisho | A reply sent |
+| `Arrived` | progress list | hisho | What a person owed arrived |
 | `Result` | progress list | sanbo | A closed task's result; shoki's once built |
 | `Closed` | progress list | sanbo | A project's closing record; shoki's once built |
 | `Started` | progress list | fukukan | A task dispatched |
@@ -242,6 +243,8 @@ $W --as sanbo set "Resume (2026-12-07" - <<'NOTE'
 NOTE
 $W --as fukukan remove "example-service#12"
 $W --as fukukan check "GitHub, sessions"
+$W --as hisho log "Example paper" "Dana sent the plot IDs (Gmail <id>)" --kind Arrived
+$W --as hisho --word "yes, that one" --user Ana rule "label Newsletters and archive: mail from news@example.org"
 $W --as sanbo log "Example paper" "canopy baseline → the 2024 layer (Ana, \"a\")" --kind Decided
 $W --as sanbo park "a thought off the thread"
 $W --word "move the methods deadline to Friday" --user Ana set "Due 2026-12-10" "- Due 2026-12-11: methods section to the co-author"
@@ -255,8 +258,8 @@ $W --task example-paper--methods log "Example paper" "PR #7 open, review asked"
   under the topic's `## ` heading, newest first, when the list has one, and at its end
   otherwise. A task session's own line has no kind and ends ` · <its name>`.
 - **The paths**: the board is `$COS_BOARD`, else `~/.claude/sanbo/board.md`; the progress and
-  parked lists are `$COS_PROGRESS` and `$COS_PARKED`, else `progress.md` and `parked.md`
-  beside the board. When the user's CLAUDE.md names other paths, set these variables in the
+  parked lists are `$COS_PROGRESS` and `$COS_PARKED`, and hisho's mail rules `$COS_MAIL_RULES`,
+  else `progress.md`, `parked.md` and `mail-rules.md` beside the board. When the user's CLAUDE.md names other paths, set these variables in the
   environment Claude Code starts with, so the script and the hook find the same files.
 
 ## Rules

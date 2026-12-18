@@ -15,7 +15,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/sanbo/scripts"
 # Isolation: a test never reads the user's real board. The shell may export these, so force them.
 os.environ["COS_BOARD"] = os.path.join(tempfile.mkdtemp(), "board.md")
-for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS"):
+for _k in ("COS_PROJECTS", "COS_PROGRESS", "COS_PARKED", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES"):
     os.environ.pop(_k, None)
 os.environ["TZ"] = "UTC"
 time.tzset()
@@ -70,7 +70,7 @@ class Gather(unittest.TestCase):
 
     def tearDown(self):
         projects.SOURCE = self.old
-        for k in ("COS_PROGRESS", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_NOW"):
+        for k in ("COS_PROGRESS", "COS_CATCHUP", "COS_TRANSCRIPTS", "COS_MAIL_RULES", "COS_NOW"):
             os.environ.pop(k, None)
 
     def gather(self, *args) -> str:

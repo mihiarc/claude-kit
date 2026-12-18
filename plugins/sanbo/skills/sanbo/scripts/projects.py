@@ -24,10 +24,14 @@ reads only the lines it needs; the rest of a check comes from live sources (GitH
                                         tasks. With no board (or one still in the old folder) it
                                         says so, prints the board parts as not read, and exits 1
                                         (read-only; writes nothing)
+    python3 -I projects.py urgent       each line in the urgent and important quadrant (as `gather` computes it),
+                                        whole, with the mail and Slack threads it names: hisho's start check
+                                        (read-only; with no board it says so and exits 1)
+    python3 -I projects.py rules        the mail rules the user approved, with line numbers
     python3 -I projects.py write --as <persona> [--word "<the user's words>"] <op> ...
     python3 -I projects.py write --task <session> <op> ...    the only way to change the record:
                                         `write --help` lists the ops (add, set, remove, top,
-                                        topic, move-topic, remove-topic, check, log, park, unpark)
+                                        topic, move-topic, remove-topic, check, log, park, unpark, rule, unrule)
 
 Every write takes one lock for the whole record, asserts that its anchor occurs exactly once,
 refuses a kind of line its writer doesn't own (unless it cites the user's word, or is a task
@@ -40,6 +44,8 @@ transcripts, $COS_TRANSCRIPTS or ~/.claude/projects (`<session-id>.jsonl` files,
 The board is $COS_BOARD (or the older $COS_PROJECTS), else ~/.claude/sanbo/board.md. The progress
 and parked lists are $COS_PROGRESS and $COS_PARKED, else progress.md and parked.md beside it.
 A board still in the folder of the skill's old name is named for the user to move, never read.
+The mail rules hisho applies are $COS_MAIL_RULES, else mail-rules.md beside the board; `write rule` and
+`write unrule` change them, on the user's word only, and a rule may only label or archive mail.
 $COS_TODAY (YYYY-MM-DD) pins today and $COS_NOW (YYYY-MM-DD HH:MM) the time, for checks.
 $COS_FRESH (`fukukan=3,hisho=12`) sets a persona's freshness lifetime in hours; the default is 6.
 $COS_RISK_WINDOW (`hard=5,firm=3`) sets the working days of warning before a Due line is urgent.
@@ -422,9 +428,10 @@ def waiting_for_topic(unplaced: list, today: dt.date, always: bool = False) -> l
                        + (f" · session: {clip(sess['text'], 80)}" if sess else "")
                        + (f" · record: {sess['record']}" if sess and sess["record"] else ""))
             out += [f"  - {i['kind']}{' ' + i['date'].isoformat() if i['kind'] == 'Due' and i['date'] else ''}"
+                    + (f" {i['who']}" if i['kind'] in ('Owed to', 'Waiting on') and i.get('who') else '')
                     + (" (past due)" if i["kind"] == "Due" and i["date"] and i["date"] < today else "")
                     + f": {clip(i['text'], 160)} ({span(i)})"
-                    for i in p["items"] if i["kind"] in ("Due", "You", "Decide", "Run")]
+                    for i in p["items"] if i["kind"] in ("Due", "Owed to", "Waiting on", "You", "Decide", "Run")]
     return out
 
 
@@ -780,19 +787,23 @@ RISK_TITLES = {
 RISK_RANK = {"high": 0, None: 1, "low": 2}
 
 
-def at_risk(topics: list, today: dt.date) -> list:
-    """The Eisenhower/Covey quadrants of the Due and Owed to lines of the topics the brief reads
-    (Someday and set-aside topics left out). Urgent: a hard or firm Due line past due or within its
+def classify(topics: list, today: dt.date, full: bool = False) -> tuple:
+    """The quadrants' rows: (parts, notes, window), each part a list of (sort key, row, topic, item).
+    `full` leaves each line's text unclipped. The Eisenhower/Covey quadrants of the Due and Owed to lines of the topics the brief reads
+    (Someday and set-aside topics left out; the lines of a task waiting for a topic counted, its
+    name marked `(no topic)`, since a date or a reply owed is no less urgent for lacking a topic). Urgent: a hard or firm Due line past due or within its
     window of working days ($COS_RISK_WINDOW), or a hard or firm Owed to line; a Due line with no
     hardness tag counts as firm, an Owed one as soft, and a high priority lifts soft to firm. Important:
     the user's own priority, never judged here. A soft Due line passed is asked about, not counted
     as urgent. Untagged lines are listed so their hardness and setter can be proposed."""
+    cut = (lambda t, n: re.sub(r"\s+", " ", t.replace("**", "")).strip()) if full else clip
     notes = []
     window = risk_window(notes)
     parts = {k: [] for k in RISK_PARTS}
     for kind in ("Due", "Owed to"):
-        for p, i in items(topics, kind):
+        for p, i in [(p, i) for p in topics if not p["aside"] or p["unplaced"] for i in p["items"] if i["kind"] == kind]:
             d, prio = i["date"], i["priority"]
+            name = p["name"] + (" (no topic)" if p["unplaced"] else "")
             if kind == "Due" and d is None:
                 continue
             eff = base = i["hard"] or ("firm" if kind == "Due" else "soft")
@@ -813,31 +824,81 @@ def at_risk(topics: list, today: dt.date) -> list:
                         else f"in {left} working day{'s' if left != 1 else ''}")
                 tag = [base if i["hard"] else f"{base}, untagged"] + lift + [
                     i["setter"] or "setter unknown", prio or "priority unmarked"]
-                row = f"- {p['name']} · Due {day(d)} ({when}) [{', '.join(tag)}]: {clip(i['text'], 90)} ({span(i)})"
+                row = f"- {name} · Due {day(d)} ({when}) [{', '.join(tag)}]: {cut(i['text'], 90)} ({span(i)})"
             else:
                 urgent = eff in ("hard", "firm")
                 tag = [i["hard"] or "soft, untagged"] + lift + [prio or "priority unmarked"]
                 who = " " + i["who"] if i["who"] else ""
-                row = f"- {p['name']} · Owed to{who} [{', '.join(tag)}]: {clip(i['text'], 120)} ({span(i)})"
+                row = f"- {name} · Owed to{who} [{', '.join(tag)}]: {cut(i['text'], 120)} ({span(i)})"
             key = (RISK_RANK[prio], d or dt.date.max, p["name"], i["line"])
             if urgent is None:
-                parts["soft_passed"].append((key, row))
+                parts["soft_passed"].append((key, row, p, i))
             elif urgent:
-                parts["urgent_not_important" if prio == "low" else "urgent_important"].append((key, row))
+                parts["urgent_not_important" if prio == "low" else "urgent_important"].append((key, row, p, i))
             elif prio == "high":
-                parts["important_not_urgent"].append((key, row))
+                parts["important_not_urgent"].append((key, row, p, i))
             elif prio == "low":
-                parts["neither"].append((key, row))
+                parts["neither"].append((key, row, p, i))
             if not i["hard"]:
-                parts["untagged"].append((key, row))
+                parts["untagged"].append((key, row, p, i))
+    return parts, notes, window
+
+
+def at_risk(topics: list, today: dt.date) -> list:
+    """The quadrants as the `gather` and brief parts: a heading and the rows of each (see classify)."""
+    parts, notes, window = classify(topics, today)
     out = []
     for k in RISK_PARTS:
         out.append(RISK_TITLES[k].format(windows=f"; windows: hard {window['hard']}, firm {window['firm']} "
                                                  "working days" if k == "urgent_important" else ""))
         if k == "urgent_important":
             out += notes
-        out += [r for _, r in sorted(parts[k], key=lambda x: x[0])] or ["- None."]
+        out += [x[1] for x in sorted(parts[k], key=lambda x: x[0])] or ["- None."]
     return out
+
+
+HEX16 = r"[0-9a-f]{16}"
+# `Gmail <id>`, `Gmail: <id>`, `Gmail thread <id>`, and the ids listed after it (`Gmail <a>, <b> and <c>`)
+GMAIL = re.compile(rf"\bGmail(?:\s+(?:thread|message))?:?\s+({HEX16}(?:\s*(?:,|and)\s*{HEX16})*)\b")
+SLACK_ID = re.compile(r"\b(C(?=[0-9A-Z]*[0-9])[0-9A-Z]{8,11})\b")  # a channel id holds at least one digit
+SLACK_NAME = re.compile(r"(?<![\w&/#])#(?=[a-z0-9_-]*[a-z])([a-z0-9][a-z0-9_-]+)")  # a letter in it: `PR #13` is no channel
+SLACK_URL = re.compile(r"https?://[\w.-]*slack\.com/[^\s)>\]\"']*")
+
+
+def threads_named(text: str) -> list:
+    """The mail and Slack threads a board line names, in the order they appear, once each: Gmail ids
+    (each 16-hex id after `Gmail`, `Gmail:` or `Gmail thread`), Slack channel ids, `#channel-name`s
+    (a `#` followed by digits alone is a PR or an issue) and slack.com URLs."""
+    found = []
+    for m in sorted([(m.start(1) + k.start(), "Gmail " + k.group()) for m in GMAIL.finditer(text)
+                     for k in re.finditer(HEX16, m.group(1))]
+                    + [(m.start(), m.group(1)) for m in SLACK_ID.finditer(text)]
+                    + [(m.start(), "#" + m.group(1)) for m in SLACK_NAME.finditer(text)]
+                    + [(m.start(), m.group().rstrip(".,;:")) for m in SLACK_URL.finditer(text)]):
+        if m[1] not in found:
+            found.append(m[1])
+    return found
+
+
+def urgent(text: str, today: dt.date, unread: "str | None" = None) -> str:
+    """Each line of the urgent and important quadrant (the one `gather` prints), whole, with its topic and
+    line number, and under it the mail and Slack threads it names: hisho's start check reads these.
+    Reads only; writes nothing."""
+    window = risk_window([])
+    title = RISK_TITLES["urgent_important"].format(windows="").strip()
+    head = (f"Urgent and important as of {today.isoformat()} · windows: hard {window['hard']}, "
+            f"firm {window['firm']} working days")
+    if unread:
+        return "\n".join([unread, "", head, "", title, NOT_READ]) + "\n"
+    rows = text.split("\n")
+    parts, notes, window = classify(parse(text)["topics"], today, full=True)
+    out = [f"Urgent and important as of {today.isoformat()} · windows: hard {window['hard']}, "
+           f"firm {window['firm']} working days", ""] + notes + [title]
+    got = sorted(parts["urgent_important"], key=lambda x: x[0])
+    for _, row, p, i in got:
+        named = threads_named("\n".join(rows[i["line"] - 1:i["end"]]))
+        out += [row, "  threads: " + ("; ".join(named) if named else "none named")]
+    return "\n".join(out + ([] if got else ["- None."])) + "\n"
 
 
 def checks(checked: dict, at: dt.datetime) -> list:
@@ -896,7 +957,7 @@ def overhead(waits: list, today: dt.date) -> list:
     dated = [i["since"] for _, i in marked if i["since"]]
     oldest = min(dated) if dated else None
     undated = len(marked) - len(dated)
-    return ["\n## Overhead waiting on the user (say this in one line when the user asks for status: references/interim.md, Overhead)",
+    return ["\n## Overhead waiting on the user (hisho gives this in one line when the user asks for status: hisho's references/deadlines.md, Overhead)",
             f"- {len(marked)} action{'s' if len(marked) != 1 else ''} at "
             + ", ".join(span(i) for _, i in sorted(marked, key=lambda pi: pi[1]["line"]))
             + (f"; the oldest waiting since {day(oldest)}, {(today - oldest).days} days" if oldest else "")
@@ -984,19 +1045,19 @@ def record(path: Path) -> str:
 # once silently loses one of them (docs/staff-personas.md, Sharing one record).
 
 PERSONAS = ("sanbo", "fukukan", "hisho", "shoki")
-STAFF = ("fukukan",)  # the built personas that read live sources and stamp a `Checked` line
+STAFF = ("fukukan", "hisho")  # the built personas that read live sources and stamp a `Checked` line
 FRESH_HOURS = 6  # a check's default freshness lifetime (RFC 9111's term), per persona
 # Who may write each kind of board line now (references/board.md, Who writes each line). A kind
-# the design gives to a persona not yet built stays with sanbo until that persona's build.
+# the design gives to shoki, not yet built, stays with sanbo until its build.
 OWNER = {
     "Parked": "sanbo", "Serves": "sanbo", "Outcome": "sanbo", "State": "sanbo", "Resume": "sanbo",
-    "Decide": "sanbo", "Due": "sanbo", "Owed to": "sanbo", "Waiting on": "sanbo",
+    "Decide": "sanbo", "Due": "hisho", "Owed to": "hisho", "Waiting on": "hisho",
     "Where": "fukukan", "Session": "fukukan", "You": "fukukan", "Run": "fukukan",
 }
 # Who may write each kind of progress-list line now.
 LOG_OWNER = {
     "Decided": "sanbo", "Settled": "sanbo",
-    "Met": "sanbo", "Moved": "sanbo", "Sent": "sanbo", "Arrived": "sanbo",
+    "Met": "hisho", "Moved": "hisho", "Sent": "hisho", "Arrived": "hisho",
     "Result": "sanbo", "Closed": "sanbo",
     "Started": "fukukan", "Merged": "fukukan", "Done": "fukukan", "Wrapped up": "fukukan",
 }
@@ -1017,12 +1078,13 @@ def now() -> dt.datetime:
 
 
 def record_paths(board: "Path | None" = None) -> dict:
-    """The record's three files and its one lock, from the board's path."""
+    """The record's three files, the mail rules file, the catch-up note and its one lock, from the board's path."""
     board = Path(board or SOURCE).expanduser()
     near = board.parent
     return {"board": board,
             "progress": Path(os.environ.get("COS_PROGRESS") or near / "progress.md").expanduser(),
             "parked": Path(os.environ.get("COS_PARKED") or near / "parked.md").expanduser(),
+            "rules": Path(os.environ.get("COS_MAIL_RULES") or near / "mail-rules.md").expanduser(),
             "catchup": Path(os.environ.get("COS_CATCHUP") or near / "catch-up.md").expanduser(),
             "lock": near / ".record.lock"}
 
@@ -1444,6 +1506,57 @@ def write_list(paths: dict, writer: Writer, op: str, args: argparse.Namespace) -
     return f"{home(path)}: {clip(line, 140)}"
 
 
+RULES_HEAD = ("# Mail rules\n\nhisho applies only these rules to the inbox, and each was set on the user's word "
+              "(the hisho skill's references/mail.md, Triage).\n\n")
+# A rule's action, the part before its first colon, is one of three forms; what follows the colon says
+# which mail, and may name anything (`archive: mail from no-reply@example.org`).
+RULE_FORM = re.compile(r"(?:label\s+(?P<name>[^:]+?)(?:\s+and\s+archive)?|archive)\s*:\s*\S", re.I)
+RULE_FORMS = "`label <name>: <which mail>`, `label <name> and archive: <which mail>` or `archive: <which mail>`"
+SYSTEM_LABELS = {"trash", "spam", "bin", "junk"}  # applying Gmail's TRASH or SPAM label trashes or marks spam
+
+
+def write_rules(paths: dict, writer: Writer, op: str, args: argparse.Namespace) -> str:
+    """Add or remove one mail rule, a dated line in the rules file. Only on the user's word, from any writer."""
+    if not writer.word:
+        raise Refused("a mail rule is the user's own word: write it with --word \"<their words>\"")
+    text = args.text.strip()
+    if "\n" in text or not text:
+        raise Refused("one line of text")
+    path = paths["rules"]
+    lines = path.read_text().split("\n") if path.is_file() else []
+    if op == "rule":
+        form = RULE_FORM.match(text.strip())
+        name = (form.group("name") or "").strip().lower() if form else ""
+        if not form or name in SYSTEM_LABELS:
+            raise Refused(f"a mail rule only labels or archives, and reads {RULE_FORMS}, with no system label "
+                          "such as Trash or Spam (hisho's references/mail.md, Triage)")
+        line = cite(f"- {today().isoformat()} · {text}", writer.word)
+        if len(line) > CAP:
+            raise Refused(f"a rule line holds at most {CAP} characters; this one has {len(line)}")
+        if not lines:
+            lines = RULES_HEAD.rstrip("\n").split("\n") + [""]
+        while len(lines) > 4 and not lines[-1].strip():
+            lines.pop()
+        lines += [line, ""]
+        done = f"{home(path)}: {clip(line, 140)}"
+    else:
+        at = [n for n, l in enumerate(lines) if l.startswith("- ") and text in l]
+        times = max(len(at), "\n".join(lines).count(text))
+        if len(at) != 1 or times != 1:
+            raise Refused(f"the anchor {clip(text, 60)!r} occurs {times} times in the mail rules; "
+                          "it must occur once, in one rule line")
+        done = f"{home(path)}: removed {clip(lines.pop(at[0]), 140)}"
+    commit(path, "\n".join(lines))
+    return done
+
+
+def rules(path: Path) -> str:
+    """The mail rules with their line numbers, or `- None.`. Reads only."""
+    got = [f"L{n}: {l[2:]}" for n, l in enumerate(path.read_text().split("\n"), 1) if l.startswith("- ")] \
+        if path.is_file() else []
+    return "\n".join(["## Mail rules (hisho applies only these)"] + (got or ["- None."])) + "\n"
+
+
 def write(argv: list) -> int:
     ap = argparse.ArgumentParser(prog="projects.py write", description=(
         "Change the record. Each write locks the record, checks its anchor occurs once and that its writer "
@@ -1480,6 +1593,10 @@ def write(argv: list) -> int:
     o.add_argument("text")
     o = ops.add_parser("unpark", help="remove the one parked-list line holding TEXT (sanbo)")
     o.add_argument("text")
+    o = ops.add_parser("rule", help="add a mail rule, on the user's word only (--word): it may only label or archive")
+    o.add_argument("text")
+    o = ops.add_parser("unrule", help="remove the one mail rule holding TEXT, on the user's word only (--word)")
+    o.add_argument("text")
     args = ap.parse_args(argv)
     for key in ("line", "text"):
         if getattr(args, key, None) == "-":
@@ -1492,7 +1609,9 @@ def write(argv: list) -> int:
         if not paths["lock"].parent.is_dir():
             raise Refused(f"no folder {home(paths['lock'].parent)} for the record: set COS_BOARD to the board")
         with locked(paths["lock"]):
-            if args.op in ("log", "park", "unpark"):
+            if args.op in ("rule", "unrule"):
+                done = write_rules(paths, writer, args.op, args)
+            elif args.op in ("log", "park", "unpark"):
                 done = write_list(paths, writer, args.op, args)
             else:
                 done = write_board(paths, writer, args.op, args)
@@ -1550,6 +1669,20 @@ def main(argv: list) -> int:
         unread = unmoved(SOURCE) or (None if board.is_file() else f"No board was read at {home(SOURCE)}.")
         sys.stdout.write(gather(SOURCE, board.read_text() if board.is_file() and not unread else "", since,
                                 head=head, unread=unread))
+        return 1 if unread else 0
+    if argv[:1] == ["rules"]:
+        if len(argv) != 1:
+            print("usage: projects.py rules", file=sys.stderr)
+            return 2
+        sys.stdout.write(rules(record_paths(SOURCE)["rules"]))
+        return 0
+    if argv[:1] == ["urgent"]:
+        if len(argv) != 1:
+            print("usage: projects.py urgent", file=sys.stderr)
+            return 2
+        board = SOURCE if SOURCE.is_file() or not (SOURCE.parent / OLD).is_file() else SOURCE.parent / OLD
+        unread = unmoved(SOURCE) or (None if board.is_file() else f"No board was read at {home(SOURCE)}.")
+        sys.stdout.write(urgent(board.read_text() if board.is_file() and not unread else "", today(), unread))
         return 1 if unread else 0
     source, note = SOURCE, ""
     move = unmoved(source)
