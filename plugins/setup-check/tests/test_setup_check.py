@@ -128,17 +128,18 @@ class PluginRows(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.home, ignore_errors=True)
 
-    def rows(self, version):
+    def rows(self, version, source="github"):
         pl = self.home / ".claude" / "plugins"
-        pl.mkdir(parents=True)
+        pl.mkdir(parents=True, exist_ok=True)
         (pl / "known_marketplaces.json").write_text(json.dumps(
-            {"m": {"installLocation": str(self.market), "lastUpdated": "2026-01-01T00:00:00Z"}}))
+            {"m": {"source": {"source": source}, "installLocation": str(self.market),
+                   "lastUpdated": "2026-01-01T00:00:00Z"}}))
         (pl / "installed_plugins.json").write_text(json.dumps(
             {"version": 2, "plugins": {"p@m": [{"scope": "user", "version": version}]}}))
         return sc.plugin_rows(self.home)
 
-    def manifest(self, plugin_version=None):
-        p = {"name": "p", "source": "./p"}
+    def manifest(self, plugin_version=None, source="./p", name="p"):
+        p = {"name": name, "source": source}
         if plugin_version:
             p["version"] = plugin_version
         return {".claude-plugin/marketplace.json": json.dumps({"name": "m", "plugins": [p]})}
@@ -170,10 +171,43 @@ class PluginRows(unittest.TestCase):
         (r,) = self.rows("1.0.0")
         self.assertEqual((r["state"], r["fix"]), ("behind", "/plugin update p@m"))
         self.assertIn("has 1.2.0", r["detail"])
-        self.home.joinpath(".claude/plugins/installed_plugins.json").unlink()
-        shutil.rmtree(self.home / ".claude")
         (r,) = self.rows("1.2.0")
         self.assertEqual(r["state"], "ok")
+
+
+    def test_semver_install_whose_marketplace_dropped_versions_is_behind(self):
+        init_repo(self.market, self.manifest())
+        (r,) = self.rows("1.0.0")
+        self.assertEqual((r["state"], r["fix"]), ("behind", "/plugin update p@m"))
+        self.assertIn("tracks commits", r["detail"])
+
+    def test_external_sources_stay_unknown(self):
+        for src in ({"source": "url", "url": "https://example.com/p.git"},
+                    {"source": "git-subdir", "url": "https://example.com/p.git", "path": "x"}):
+            shutil.rmtree(self.market, ignore_errors=True)
+            init_repo(self.market, self.manifest(source=src))
+            self.assertEqual(self.rows("0123456789ab")[0]["state"], "unknown")
+            self.assertEqual(self.rows("1.0.0")[0]["state"], "unknown")
+
+    def test_removed_from_marketplace_is_unknown(self):
+        init_repo(self.market, self.manifest(name="other"))
+        self.assertEqual(self.rows("0123456789ab")[0]["state"], "unknown")
+
+    def test_directory_marketplace_is_unknown(self):
+        init_repo(self.market, self.manifest())
+        self.assertEqual(self.rows("0123456789ab", source="directory")[0]["state"], "unknown")
+
+    def test_shallow_clone_drops_the_count(self):
+        old = init_repo(self.market, self.manifest())
+        commit_more(self.market)
+        clone = self.home / "clone"
+        subprocess.run(["git", "clone", "-q", "--depth", "1", self.market.as_uri(), str(clone)], check=True,
+                       capture_output=True)
+        self.market = clone
+        (r,) = self.rows(old[:12])
+        self.assertEqual(r["state"], "behind")
+        self.assertNotIn("ahead", r["detail"])
+        self.assertIn(sc.git(clone, "rev-parse", "HEAD")[:7], r["detail"])
 
 
 class KitVersion(unittest.TestCase):
@@ -188,6 +222,15 @@ class KitVersion(unittest.TestCase):
     def test_from_tag(self):
         init_repo(self.kit, {".claude-plugin/marketplace.json": json.dumps({"version": "1.0.0"})}, tag="v2.5.1")
         self.assertEqual(sc.kit_version(str(self.kit)), "2.5.1")
+
+    def test_past_the_tag(self):
+        init_repo(self.kit, tag="v2.4.0")
+        subprocess.run(["git", "tag", "nightly"], cwd=self.kit, check=True)
+        self.assertEqual(sc.kit_version(str(self.kit)), "2.4.0")
+        commit_more(self.kit)
+        commit_more(self.kit, "c")
+        subprocess.run(["git", "tag", "nightly2"], cwd=self.kit, check=True)
+        self.assertEqual(sc.kit_version(str(self.kit)), "2.4.0 + 2 commits")
 
     def test_falls_back_to_manifest(self):
         init_repo(self.kit, {".claude-plugin/marketplace.json": json.dumps({"version": "1.0.0"})})
