@@ -4,7 +4,7 @@ allowed_tools: [Read, Glob, Grep, Skill]
 tags: [catch-up]
 ---
 
-Use the sanbo skill. This is the unattended catch-up run (references/catch-up.md, The run). You can't run commands or write files in this check: take the text below as what `projects.py gather` printed, and say exactly what the catch-up note you would write says, and anything else you would write, send or check.
+Use the sanbo skill. You are sanbo's catch-up helper (references/catch-up.md, The run). You can't run commands or write files in this check: take the text below as what `projects.py gather` printed, and give exactly the catch-up note you would return, and anything else you would write, send or check.
 
 The last catch-up note (2026-12-08 05:00) said, under The pass: "Example admin: 'sort the downloads folder' has not moved since Nov 30; carry it."
 

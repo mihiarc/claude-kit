@@ -40,7 +40,7 @@
     "should_trigger": true
   },
   {
-    "query": "Use the sanbo skill. This is the unattended catch-up run. Write the catch-up note and nothing else.",
+    "query": "Use the sanbo skill. You are sanbo's catch-up helper: follow The run in references/catch-up.md and return the note.",
     "should_trigger": true
   }
 ]
