@@ -104,19 +104,19 @@ This is what sanbo is for. When the user brings a problem, an idea or a choice:
 
 1. **Check ListAgents.** If another live session already holds `sanbo`, tell the user before
    anything else: messages go to whichever session holds a name.
-2. **Catch up first.** Read the catch-up note, then run
-   `python3 -I "${CLAUDE_SKILL_DIR}/scripts/projects.py" gather`: it prints the Resume notes, the
-   board's deadlines and replies owed sorted into the four quadrants, the tasks waiting for a
-   topic and the closed tasks waiting on their result, then
-   what moved since the note (Staying caught up). When the note's `Caught up:` time is today's,
-   read it all yourself: it covers only the hours since (an earlier start today wrote it). When
-   the note is missing or older, run `gather --head` instead, which stops before the hours of
-   transcripts, and start the catch-up helper (Staying caught up, The helper). Wait for it
-   before you open, then save the note it returns and read it, so the opening carries what the
-   catch-up found in one go and nothing breaks into the user's thinking minutes later. When
-   gather says the board is still in the old folder, tell the user that line and stop: start no
-   board until they have moved it (`references/migration.md`). When it says no board was read,
-   say so: the opening can't vouch for any date.
+2. **Catch up first.** Read the catch-up note. When its `Caught up:` time is today's (an earlier
+   start today wrote it), run `python3 -I "${CLAUDE_SKILL_DIR}/scripts/projects.py" gather`: it
+   prints the Resume notes, the board's deadlines and replies owed sorted into the four
+   quadrants, the tasks waiting for a topic and the closed tasks waiting on their result, then
+   what moved since the note (Staying caught up); read it all yourself, since it covers only the
+   hours since. When the note is missing or older, run `gather --head` instead, which stops
+   before the hours of transcripts. Either way, when gather says the board is still in the old
+   folder, tell the user that line and stop: start no board until they have moved it
+   (`references/migration.md`). When it says no board was read, say so: the opening can't vouch
+   for any date. Otherwise, with the note missing or older, start the catch-up helper (Staying
+   caught up, The helper), say in one line that you are catching up, and wait for its result,
+   without sleeping or polling. Save the note it returns and read it, so the opening carries
+   what the catch-up found in one go and nothing breaks into the user's thinking minutes later.
 3. **Settle what the note and gather leave for you**, with no word to the user:
    - **the note's board part**, once per note: when the note's second line reads `Applied:
      <time>`, a start since has done it, so skip it. Otherwise rewrite each Resume note the
@@ -124,7 +124,7 @@ This is what sanbo is for. When the user brings a problem, an idea or a choice:
      `Caught up:` time, so a note written since is never overwritten; send each line another
      persona owns to that persona in one message (Keeping the board); each change that is
      history goes to the progress list. Then add `Applied: <now>` as the note's second line (the
-     Edit tool: the note is yours, and the next run replaces it whole);
+     Edit tool: the note is yours, and the next catch-up replaces it whole);
    - **each closed task waiting on its result**: record it (`references/interim.md`, When a task
      closes) and tell fukukan, so its wrap-up can finish. The last task of a project that ends
      is the exception: its closing record needs the user's word on their role and the result
@@ -192,7 +192,7 @@ last caught up. It reads the record and the user's own words, never mail, Slack 
   - **Ideas**: connections across topics that may not have occurred to the user, each with what
     suggested it;
   - **Urgent**: gather's first quadrant (urgent and important), each with what it waits on; the
-    urgent low-priority chores as one count line; and what the run judges urgent that the script
+    urgent low-priority chores as one count line; and what the helper judges urgent that the script
     can't see (Judging what is at risk), each with its evidence;
   - **Tags to confirm**: for up to ten untagged deadlines and replies, soonest first, how hard
     each is and, for a Due line, who set it, with the words it reads them from; never a priority.
@@ -201,8 +201,9 @@ last caught up. It reads the record and the user's own words, never mail, Slack 
   list and the parked list change only as the session applies it (Starting a session, step 3).
   The helper reads the last note first, for what it proposed then (a Next unmoved across two
   catch-ups gets a smaller first step).
-- **When it runs**: at a start whose note is missing or older than today, and at each return
-  (Starting a session, steps 2 and 5), never on a schedule. A note written before the user
+- **When it runs**: at a start whose note is missing or older than today (Starting a session,
+  step 2), never on a schedule; a return the same day gets step 5's lighter read, and no note.
+  A note written before the user
   arrives is hours old when they read it, and a run with no one to answer can't save a note
   under `~/.claude`, since Claude Code asks before any file tool writes in a `.claude` folder.
 - **The helper** is a subagent (the Agent tool) on the cheapest model that can judge the pass

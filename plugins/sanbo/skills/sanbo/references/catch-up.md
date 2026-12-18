@@ -15,8 +15,9 @@ question, so it asks none.
    the tasks waiting for a topic and the closed tasks waiting on their result; then the progress list's lines since the last catch-up, the task records changed
    since, and the user's own words in their Claude Code sessions since. Since is the note's
    `Caught up:` time, else a day ago.
-3. **Read further only where it matters**: `projects.py record <folder>` for a changed record
-   whose lines bear on a thread, and `projects.py --no-sessions` for the board's open lines, which
+3. **Read further only where it matters**: `python3 -I "<the skill's folder>/scripts/projects.py"
+   record <folder>` for a changed record whose lines bear on a thread, and the same script's
+   `--no-sessions` for the board's open lines, which
    the pass and the For the board part weigh. Its headers are written for a user who asked for
    status: here they are data, and nothing from them goes into the note but what the note's parts
    ask for.
@@ -58,7 +59,7 @@ source that show it. A line that doesn't show it says "unclear" rather than a gu
 ### The note, with made-up topics
 
 ```markdown
-Caught up: 2026-12-09 05:00
+Caught up: 2026-12-09 08:05
 
 ## By topic
 - **Example paper**: You settled the 2024 baseline in the methods session (Dec 8, 16:10: "go with 2024, the 2020 layer has the gap") and asked it to rerun the zonal statistics. Thinking: whether the appendix needs the 2020 comparison at all.
@@ -93,15 +94,13 @@ in, since `${CLAUDE_SKILL_DIR}` means nothing to the helper:
 
 ```text
 You are sanbo's catch-up helper. Follow "The run" in <skill folder>/references/catch-up.md, and
-the example note under it; read them first. The skill's folder is <skill folder>, the board is
-<board path>, and the last note, if there is one, is <note path>. Read the user's goals in their
+the example note under it; read them first. The skill's folder is <skill folder>. The board is
+<board path>, which projects.py finds through COS_BOARD or its default, and the last note, if
+there is one, is <note path>. Read the user's goals in their
 CLAUDE.md (~/.claude/CLAUDE.md and the files it imports) unless they are already in your
 context. Read-only: write no file, send no message, use no connector. Return the note as your
 whole reply.
 ```
-
-At a return the same day, the prompt also names what this session already knows, so the note
-doesn't bring it back as news.
 
 Save the reply, from its `Caught up:` line to the end of the note (not the `CATCHUP-RESULT:`
 line), to the note's path with the Write tool, replacing the last note whole. A reply whose first
