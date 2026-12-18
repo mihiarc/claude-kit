@@ -15,6 +15,15 @@ reads only the lines it needs; the rest of a check comes from live sources (GitH
     python3 -I projects.py record <folder|file>   a task's progress record: its why and task, Next,
                                                   what waits on the user, its latest checks against
                                                   the why, Branch and the end of Done
+    python3 -I projects.py gather [--since "YYYY-MM-DD HH:MM"] [--head]   what happened since a time,
+                                        for the catch-up, in order: Resume notes, the four
+                                        quadrants of urgent and important (with Soft dates passed
+                                        and Untagged), Waiting for a topic, Closed tasks waiting on their result, the
+                                        progress list, changed task records, the user's own words
+                                        in the session transcripts. --head stops after the closed
+                                        tasks. With no board (or one still in the old folder) it
+                                        says so, prints the board parts as not read, and exits 1
+                                        (read-only; writes nothing)
     python3 -I projects.py write --as <persona> [--word "<the user's words>"] <op> ...
     python3 -I projects.py write --task <session> <op> ...    the only way to change the record:
                                         `write --help` lists the ops (add, set, remove, top,
@@ -24,11 +33,23 @@ Every write takes one lock for the whole record, asserts that its anchor occurs 
 refuses a kind of line its writer doesn't own (unless it cites the user's word, or is a task
 session's own line), writes a temporary file and renames it over the original, and keeps a backup.
 
+`gather` reads the catch-up note, $COS_CATCHUP or catch-up.md beside the board (its first line,
+`Caught up: YYYY-MM-DD HH:MM`, sets the default --since; else 24 hours before now), and the session
+transcripts, $COS_TRANSCRIPTS or ~/.claude/projects (`<session-id>.jsonl` files, one JSON object a line).
+
 The board is $COS_BOARD (or the older $COS_PROJECTS), else ~/.claude/sanbo/board.md. The progress
 and parked lists are $COS_PROGRESS and $COS_PARKED, else progress.md and parked.md beside it.
 A board still in the folder of the skill's old name is named for the user to move, never read.
 $COS_TODAY (YYYY-MM-DD) pins today and $COS_NOW (YYYY-MM-DD HH:MM) the time, for checks.
 $COS_FRESH (`fukukan=3,hisho=12`) sets a persona's freshness lifetime in hours; the default is 6.
+$COS_RISK_WINDOW (`hard=5,firm=3`) sets the working days of warning before a Due line is urgent.
+
+Risk is the Eisenhower/Covey matrix. A Due or Owed to line may carry one tag group between its kind
+and the colon: `Due 2026-12-22 (firm · Dana · high): ...`, tokens separated by `·`: how hard
+(hard = lateness does damage beyond the late work; firm = the late work is worthless; soft = late
+work still helps), a priority (high | low; absent = unmarked; the user's own word, so the writer
+refuses a changed priority without --word) and, on Due lines, who set the date. gather's
+urgent parts come from the date and hardness; important is the priority alone.
 """
 import argparse
 import contextlib
@@ -65,8 +86,6 @@ SET_ASIDE = ("someday", "set aside", "parked")  # a `# ` heading holding topics 
 UNPLACED = ("no topic",)  # a `# ` heading holding tasks that wait for the user to give them a topic
 STAMP = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}:\d{2}))?")  # a Resume note's date and time
 PARKED = re.compile(r"^Parked:\s*(.*)$")  # `Parked: weekly <date|none> · monthly <date|none>`
-# `Touch <date>: <topic> · <topic>[ · closed]`: the day's touch list as last offered or told
-TOUCH = re.compile(r"^Touch\s+(\d{4}-\d{2}-\d{2}):\s*(.*?)((?:^|\s+)·\s*closed)?\s*$")
 RECORD = re.compile(r"\s*\bRecord:\s*(\S+)\s*$")  # a Decide line's pointer to the full record
 WEEK = 7  # days between weekly reflections on the parked list
 ON_CAL = re.compile(r"\s*\[cal\]\s*$")  # a Due line whose event is on the deadline calendar ends `[cal]`
@@ -82,6 +101,9 @@ CHECKED = re.compile(r"^Checked\s+(\w+):\s*(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2}
 CLOSED = re.compile(r"\s*\(closed(?:\s+(\d{4}-\d{2}-\d{2}))?\)", re.I)
 # ` (Ana, "move it to Friday")` at a line's end: a line written on the user's word
 WORD = re.compile(r'\s+\(([^(),"]+), "([^"]*)"\)\s*$')
+HARDNESS = ("hard", "firm", "soft")  # what lateness costs: damage beyond the work, the work worthless, the work still helps
+PRIORITY = ("high", "low")  # the user's own judgement of how much a deadline matters; absent = unmarked
+TAGS = re.compile(r"\s*\(([^()]*)\)")
 ENDS = re.compile(r"\s*·\s*ends?:?\s+(.+)$", re.I)  # an Outcome line's end: a date or the event that ends it
 
 
@@ -120,8 +142,51 @@ def in_fence(lines: list) -> list:
     return out
 
 
+WORDS = re.compile(r"\b(hard|firm|soft|high|low)\b", re.I)
+PRIO_WORD = re.compile(r"\b(high|low)\b", re.I)
+MARKS = ("overhead", "closed", "check")  # parentheticals the board already uses; never a tag group
+
+
+def tags(extra: str, kind: str) -> tuple:
+    """Read the tag group `( … )` of a Due or Owed line's text between its kind and the colon.
+    A clean group separates its tokens with `·`: a hardness word, a priority word and (Due only)
+    who set the deadline; a group of one token that is a name, `you` or `guessed` sets only that.
+    An `(overhead …)`, `(closed …)` or `(check …)` parenthetical is not a group. A parenthetical
+    with a hardness or priority word that is not a clean group (commas, semicolons, slashes), a
+    second group, a date or a mark as a token, or a second setter makes the line unreadable.
+    Returns (extra without the group, hard, setter, priority, readable)."""
+    found, ok, rest = None, True, extra
+    for m in TAGS.finditer(extra):
+        text = m.group(1).strip()
+        if text.lower().startswith(MARKS):
+            continue
+        toks = [t.strip() for t in text.split("·") if t.strip()]
+        low = [t.lower() for t in toks]
+        words = any(t in HARDNESS or t in PRIORITY for t in low)
+        if re.search(r"[,;/]", text) and WORDS.search(text):
+            ok = False  # a malformed group: left in place, never read
+            continue
+        if not words and not (kind == "Due" and len(toks) == 1 and not re.search(r"[,;/]", text)):
+            continue
+        if found is not None:
+            ok = False  # a second tag group
+            continue
+        found = (m, toks, low)
+    if found is None:
+        return extra, None, "", None, ok
+    m, toks, low = found
+    rest = (extra[: m.start()] + extra[m.end():]).strip()
+    hard = [t for t in low if t in HARDNESS]
+    prio = [t for t in low if t in PRIORITY]
+    other = [t for t, l in zip(toks, low) if l not in HARDNESS and l not in PRIORITY]
+    ok = ok and len(hard) <= 1 and len(prio) <= 1 and len(other) <= (1 if kind == "Due" else 0)
+    if any(ISO.search(t) or t.lower().startswith(MARKS) for t in other):
+        ok = False
+    return (rest, hard[0] if hard else None, other[0] if other and ok else "", prio[0] if prio else None, ok)
+
+
 def parse(text: str) -> dict:
-    """The board as {topics: [...], parked: (line, text) or None, touch: (line, date, text, closed) or None,
+    """The board as {topics: [...], parked: (line, text) or None,
     checked: {persona: {...}}, over_cap: [(n, len)], unread: [(n, line)]}.
 
     A topic is a `## ` heading. Its items are top-level `- ` lines that start with a known kind
@@ -134,7 +199,7 @@ def parse(text: str) -> dict:
     which is read off before the rest of the line, so a Record or a `[cal]` before it still ends
     the line."""
     lines = text.split("\n")
-    topics, over, unread, parked, touch, checked = [], [], [], None, None, {}
+    topics, over, unread, parked, checked = [], [], [], None, {}
     cur, item, aside, unplaced = None, None, False, False
     for n, (line, code) in enumerate(zip(lines, in_fence(lines)), 1):
         if not code and len(line) > CAP:
@@ -158,12 +223,8 @@ def parse(text: str) -> dict:
         if cur is None:
             if PARKED.match(line) and parked is None:
                 parked = (n, PARKED.match(line).group(1))
-            if re.match(r"Touch\b", line):  # one line, with a date that reads: any other is flagged, never skipped
-                t = TOUCH.match(line)
-                if t and touch is None and date(t.group(1)):
-                    touch = (n, date(t.group(1)), t.group(2).strip(), bool(t.group(3)))
-                else:
-                    unread.append((n, line))
+            if re.match(r"Touch\b", line):  # the touch list is gone: a leftover line is flagged, never skipped
+                unread.append((n, line))
             c = CHECKED.match(line)
             if c and c.group(1).lower() not in checked:
                 when = stamp(c.group(2), c.group(3))
@@ -178,7 +239,7 @@ def parse(text: str) -> dict:
         if H3.match(line):
             item = None
             continue
-        if re.match(r"Touch\b", line):  # below a topic heading it is never read as the day's list
+        if re.match(r"Touch\b", line):  # a leftover touch line
             unread.append((n, line))
             continue
         m = ITEM.match(line)
@@ -196,15 +257,21 @@ def parse(text: str) -> dict:
                 extra = (extra[: o.start()] + extra[o.end():]).strip()
                 if o.group(1) and date(o.group(1)) is None:
                     unread.append((n, line))  # a date that doesn't exist
+            hard, setter, priority = None, "", None
+            if kind in ("Due", "Owed to"):
+                whole = extra
+                extra, hard, setter, priority, ok = tags(extra, kind)
+                if not ok:
+                    unread.append((n, line))  # a malformed or second group, doubled words, a date or mark as setter
             on_cal = bool(ON_CAL.search(rest))
             rest = ON_CAL.sub("", rest)
             item = {"kind": kind, "line": n, "end": n, "text": rest, "who": "", "date": None, "cal": on_cal,
                     "sub": [], "record": "", "overhead": bool(o), "since": date(o.group(1)) if o and o.group(1) else None,
-                    "word": word, "closed": closed}
+                    "word": word, "closed": closed, "hard": hard, "setter": setter, "priority": priority}
             if kind == "Due":
-                d = ISO.search(extra) or ISO.match(rest)
+                d = ISO.search(whole) or ISO.match(rest)
                 item["date"] = date(d.group(1)) if d else None
-                if not extra and d:  # `- Due: 2026-12-10, the draft`
+                if not extra and d and not ISO.search(whole):  # `- Due: 2026-12-10, the draft`
                     item["text"] = rest[d.end():].lstrip(" ,:–-")
                 if item["date"] is None:
                     unread.append((n, line))
@@ -250,7 +317,8 @@ def parse(text: str) -> dict:
         elif line.startswith("- "):
             item = None
             unread.append((n, line))
-    return {"topics": topics, "parked": parked, "touch": touch, "checked": checked, "over_cap": over, "unread": unread}
+    unread = list(dict(unread).items())  # a line can be unreadable twice (a bad tag and a bad date): list it once
+    return {"topics": topics, "parked": parked, "checked": checked, "over_cap": over, "unread": unread}
 
 
 def stamp(day_text: str, hm: str) -> "dt.datetime | None":
@@ -324,23 +392,40 @@ def reflection(parked, today: dt.date) -> list:
     return []
 
 
-def touch_list(touch, today: dt.date) -> list:
-    """Whether this is the day's first start, from the `Touch` line: the first start gives the
-    morning opening and writes the day's line; a later start the same day is a return."""
-    out = ["\n## Touch list"]
-    if touch is None:
-        return out + ["- No `Touch` line yet: the day's first start. Give the morning opening and write the "
-                      "line above the first topic (references/board.md)."]
-    n, when, text, closed = touch
-    if when == today:
-        return out + [f"- Today's list (L{n}): {clip(text, 300) or 'no topics'}. A return: the short opening."]
-    first = f"- The day's first start: give the morning opening and rewrite L{n} for today. "
-    if when > today:
-        return out + [first + f"L{n} is dated {day(when)}, a day still to come: a slip, so there is no last list."]
-    if not text:
-        return out + [first + f"The last list, {day(when)}, named no topics."]
-    return out + [first + f"Last list, {day(when)}: {clip(text, 300)}"
-                  + ("." if closed else ". Not closed: ask once what got checked, in words or a photo.")]
+def resume_notes(notes: list, title: str) -> list:
+    """The Resume-notes part: each note's topic, stamp and line numbers, and its first two lines."""
+    out = [title]
+    for p, i in notes:
+        out.append(f"- {p['name']}, {i.get('when') or 'undated'} ({span(i)})")
+        out += [f"  - {clip(s, 160)}" for s in i["sub"][:2]]
+    if not notes:
+        out.append("- None yet.")
+    return out
+
+
+WAITING_TITLE = ("\n## Waiting for a topic (ask the user to place each: one of their topics, a new topic, "
+                 "or a drop; start nothing new for it until then)")
+CLOSED_TITLE = "\n## Closed tasks waiting on their result (sanbo records each: references/interim.md, When a task closes)"
+
+
+def waiting_for_topic(unplaced: list, today: dt.date, always: bool = False) -> list:
+    """The tasks under the `# No topic` heading, each with the lines that wait on the user.
+    With `always`, the heading and "- None." when there are none."""
+    out = []
+    if not unplaced and always:
+        return [WAITING_TITLE, "- None."]
+    if unplaced:
+        out.append(WAITING_TITLE)
+        for p in unplaced:
+            sess = next((i for i in p["items"] if i["kind"] == "Session"), None)
+            out.append(f"- {p['name']} (L{p['line']}" + (f"-{p['end']}" if p["end"] != p["line"] else "") + ")"
+                       + (f" · session: {clip(sess['text'], 80)}" if sess else "")
+                       + (f" · record: {sess['record']}" if sess and sess["record"] else ""))
+            out += [f"  - {i['kind']}{' ' + i['date'].isoformat() if i['kind'] == 'Due' and i['date'] else ''}"
+                    + (" (past due)" if i["kind"] == "Due" and i["date"] and i["date"] < today else "")
+                    + f": {clip(i['text'], 160)} ({span(i)})"
+                    for i in p["items"] if i["kind"] in ("Due", "You", "Decide", "Run")]
+    return out
 
 
 def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS, progress: str = "",
@@ -363,18 +448,7 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS, pro
            + (f", {len(unplaced)} waiting for a topic" if unplaced else "")
            + f", {len(text.splitlines())} lines. Today {day(today)} {today.year}; the window ends {day(end)}."]
     out += checks(data["checked"], at or dt.datetime.combine(today, dt.time(12)))
-    if unplaced:
-        out.append("\n## Waiting for a topic (ask the user to place each: one of their topics, a new topic, "
-                   "or a drop; start nothing new for it until then)")
-        for p in unplaced:
-            sess = next((i for i in p["items"] if i["kind"] == "Session"), None)
-            out.append(f"- {p['name']} (L{p['line']}" + (f"-{p['end']}" if p["end"] != p["line"] else "") + ")"
-                       + (f" · session: {clip(sess['text'], 80)}" if sess else "")
-                       + (f" · record: {sess['record']}" if sess and sess["record"] else ""))
-            out += [f"  - {i['kind']}{' ' + i['date'].isoformat() if i['kind'] == 'Due' and i['date'] else ''}"
-                    + (" (past due)" if i["kind"] == "Due" and i["date"] and i["date"] < today else "")
-                    + f": {clip(i['text'], 160)} ({span(i)})"
-                    for i in p["items"] if i["kind"] in ("Due", "You", "Decide", "Run")]
+    out += waiting_for_topic(unplaced, today)
 
     dues = sorted(items(topics, "Due"), key=lambda pi: (pi[1]["date"] or dt.date.max, pi[0]["name"]))
     late = [(p, i) for p, i in dues if i["date"] and i["date"] < today]
@@ -392,7 +466,7 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS, pro
     ended = [(p, i) for p, i in items(topics, "Outcome") if i["date"] and i["date"] < today]
     if ended:
         out.append("\n## Projects past their end (ask the user of each: closed, or a new end? A closed one "
-                   "gets its closing record: SKILL.md, When a project ends)")
+                   "gets its closing record: references/interim.md, When a project ends)")
         out += [f"- {day(i['date'])} · {p['name']}" + (f" · {i['project']}" if i["project"] else "")
                 + f": {clip(i['text'], 90)} ({span(i)})" for p, i in ended]
     after = {}
@@ -431,12 +505,7 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS, pro
         out.append(f"({later} more waiting on others, not yet due for a check.)")
 
     notes = sorted(items(topics, "Resume"), key=lambda pi: pi[1].get("when", ""), reverse=True)
-    out.append("\n## Resume notes, newest first (the thread the user left in each topic)")
-    for p, i in notes:
-        out.append(f"- {p['name']}, {i.get('when') or 'undated'} ({span(i)})")
-        out += [f"  - {clip(s, 160)}" for s in i["sub"][:2]]
-    if not notes:
-        out.append("- None yet.")
+    out += resume_notes(notes, "\n## Resume notes, newest first (the thread the user left in each topic)")
     stalled = [(p, i) for p, i in notes for s in i["sub"] if re.match(r"Next\b.*\(carried\b.*\(carried\b", s)]
     if stalled:
         out.append("\n## Next actions carried twice (the first step is too big: propose a smaller one)")
@@ -453,7 +522,6 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS, pro
         if name and name.lower() not in ("none", "-") and not name.startswith("<"):
             named[name] = p["name"]
             records[name] = i["record"]
-    out += touch_list(data["touch"], today)
 
     out.append("\n## Sessions")
     if agents is None:
@@ -485,6 +553,293 @@ def brief(source: Path, text: str, today: dt.date, agents, days: int = DAYS, pro
     return "\n".join(out) + "\n"
 
 
+LEFT_OUT = 30_000  # characters of the user's own words that `gather` prints
+CLIP_WORDS = 500  # characters of one message of the user's
+REMINDER = re.compile(r"<system-reminder\b[^>]*>.*?</system-reminder[^>]*>", re.S)
+ARTIFACT = re.compile(r"<artifact-view-context\b[^>]*>.*?</artifact-view-context>|<artifact-content-authored-by-others\s*/>", re.S)
+PASTED = re.compile(r"<pasted_content\b[^>]*>.*?</pasted_content>", re.S)
+NOT_TYPED = ("Base directory for this skill:", "This session is being continued from a previous conversation",
+             "The summarized conversation included", "[Request interrupted", "Caveat:",
+             "Another Claude session sent a message", "Start on the task in CLAUDE.local.md",
+             "Use the fukukan skill. sanbo asks:")  # a session wrote these
+SKILL_OPENERS = ("Use the sanbo skill.", "Use the fukukan skill.")  # the launcher's opening sentence, then the user's words
+IDE_BLOCK = re.compile(r"<(ide_\w+)\b[^>]*>.*?</\1>|<ide_\w+\b[^>]*/>", re.S)
+COMMAND_MESSAGE = re.compile(r"<command-message>.*?</command-message>", re.S)
+COMMAND = re.compile(r"<command-name>\s*(.*?)\s*</command-name>\s*(?:<command-args>(.*?)</command-args>)?", re.S)
+
+
+def utc_local(stamp_text: str) -> "dt.datetime | None":
+    """An ISO timestamp in UTC (`...Z`) as naive local time."""
+    try:
+        t = dt.datetime.fromisoformat(stamp_text.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return None
+    return t.astimezone().replace(tzinfo=None) if t.tzinfo else t
+
+
+def typed(entry: dict) -> "str | None":
+    """What the user typed in one transcript entry, cleaned, or None when it isn't theirs."""
+    if entry.get("type") != "user" or entry.get("isMeta") or entry.get("isSidechain") or entry.get("entrypoint") == "sdk-cli":
+        return None
+    msg = entry.get("message")
+    content = msg.get("content") if isinstance(msg, dict) else None
+    if isinstance(content, list):
+        if any(isinstance(c, dict) and c.get("type") == "tool_result" for c in content):
+            return None
+        content = "\n".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text"
+                            and isinstance(c.get("text"), str))
+    if not isinstance(content, str):
+        return None
+    text = PASTED.sub("[pasted text]", ARTIFACT.sub("", REMINDER.sub("", content)))
+    text = COMMAND.sub(lambda m: (m.group(1) + " " + (m.group(2) or "").strip()).strip(),
+                       COMMAND_MESSAGE.sub("", IDE_BLOCK.sub("", text))).strip()
+    if not text or text.startswith("<") or text.startswith(NOT_TYPED):
+        return None
+    for opener in SKILL_OPENERS:
+        if text.startswith(opener):
+            text = text[len(opener):].strip()
+            break
+    if not text or re.fullmatch(r"/[\w:.-]+", text):  # nothing left, or a slash command with no arguments
+        return None
+    return text
+
+
+def own_words(root: Path, since: dt.datetime) -> list:
+    """The user's typed messages since `since`, one entry per transcript, oldest first:
+    [(folder label, session id, [(time, text)] in time order)]."""
+    sessions = []
+    for f in sorted(root.rglob("*.jsonl")) if root.is_dir() else []:
+        try:
+            if dt.datetime.fromtimestamp(f.stat().st_mtime) <= since:
+                continue
+            cwd, rows = "", []
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                for raw in fh:
+                    try:
+                        e = json.loads(raw)
+                    except ValueError:
+                        continue
+                    if not isinstance(e, dict):
+                        continue
+                    if not cwd and isinstance(e.get("cwd"), str):
+                        cwd = e["cwd"]
+                    t, text = utc_local(e.get("timestamp")), typed(e)
+                    if text is not None and t is not None and t >= since:
+                        rows.append((t, clip(text, CLIP_WORDS)))
+        except OSError:
+            continue
+        if rows:
+            rows.sort(key=lambda r: r[0])
+            sessions.append((home(cwd) if cwd else "(no folder)", f.stem[:8], rows))
+    return sorted(sessions, key=lambda s: s[2][0][0])
+
+
+def own_words_part(sessions: list, since: dt.datetime, at: dt.datetime) -> list:
+    """The lines of the user's-words part: the newest messages across all sessions up to the
+    character budget (oldest dropped first, inside sessions too), grouped by session in order of
+    their first kept message, with the time as `MM-DD HH:MM` when the window spans days."""
+    fmt = "%m-%d %H:%M" if since.date() != at.date() else "%H:%M"
+    flat = sorted(((t, k, x) for k, (_, _, rows) in enumerate(sessions) for t, x in rows),
+                  key=lambda r: (r[0], r[1]), reverse=True)
+    def header(k: int) -> str:
+        label, sid, rows = sessions[k]
+        return f"### {label} · {sid} · {rows[0][0]:{fmt}}–{rows[-1][0]:{fmt}}"
+
+    kept, used, seen = [], 0, set()
+    for t, k, x in flat:
+        cost = len(f"- {t:{fmt}} {x}") + 1 + (0 if k in seen else len(header(k)) + 1)
+        if used + cost > LEFT_OUT:
+            break
+        used += cost
+        seen.add(k)
+        kept.append((t, k, x))
+    out = []
+    by = {}
+    for t, k, x in sorted(kept):
+        by.setdefault(k, []).append((t, x))
+    for k in sorted(by, key=lambda k: by[k][0][0]):
+        label, sid, _ = sessions[k]
+        rows = by[k]
+        out.append(f"### {label} · {sid} · {rows[0][0]:{fmt}}–{rows[-1][0]:{fmt}}")
+        out += [f"- {t:{fmt}} {x}" for t, x in rows]
+    if len(kept) < len(flat):
+        out.append(f"- ({len(flat) - len(kept)} older messages left out: over the {LEFT_OUT:,}-character budget)")
+    return out
+
+
+NOT_READ = "- Not read: no board."
+
+
+def gather(board: Path, text: str, since: "dt.datetime | None" = None, at: "dt.datetime | None" = None,
+           head: bool = False, unread: "str | None" = None) -> str:
+    """What happened since the last catch-up, for the next one, in order: the Gathered line, Resume
+    notes, the six risk parts (Urgent and important, Urgent not important, Important not urgent, Not
+    urgent not important, Soft dates passed, Untagged), Waiting for a topic, Closed tasks waiting on their result (each prints "- None."
+    when empty), then Progress list since, Task records changed since and The user's own words since.
+    `head` stops after the closed tasks. `unread` is the line saying no board was read (none at the
+    path, or still in the old folder): it comes first, the board parts say "not read", and the rest
+    prints. Reads only; writes nothing."""
+    paths = record_paths(board)
+    at = at or now()
+    if since is None:
+        first = (paths["catchup"].read_text().split("\n")[0:1] or [""])[0] if paths["catchup"].is_file() else ""
+        m = re.match(r"^Caught up:\s*(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})\s*$", first)
+        since = (m and stamp(m.group(1), m.group(2))) or at - dt.timedelta(hours=24)
+    out = [f"Gathered: {at:%Y-%m-%d %H:%M} · since {since:%Y-%m-%d %H:%M}", ""]
+    data = parse(text)
+    if unread:
+        out += [unread, "", "## Resume notes, newest first", NOT_READ]
+        for k in RISK_PARTS:
+            out += [RISK_TITLES[k].format(windows=""), NOT_READ]
+        out += [WAITING_TITLE, NOT_READ, CLOSED_TITLE, NOT_READ]
+        data = parse("")
+    else:
+        notes = sorted(items(data["topics"], "Resume"), key=lambda pi: pi[1].get("when", ""), reverse=True)
+        out += resume_notes(notes, "## Resume notes, newest first")
+        day_now = date(os.environ.get("COS_TODAY", "")) or at.date()
+        out += at_risk(data["topics"], day_now)
+        out += waiting_for_topic([p for p in data["topics"] if p["unplaced"]], day_now, always=True)
+        out += closed(data["topics"], paths["progress"].read_text() if paths["progress"].is_file() else "", always=True)
+    if head:
+        return "\n".join(out) + "\n"
+    out.append(f"\n## Progress list since {since:%Y-%m-%d}")
+    prog = paths["progress"]
+    if not prog.is_file():
+        out.append(f"- The progress list is missing ({home(prog)}).")
+    else:
+        got = [l for l in prog.read_text().split("\n")
+               if (m := re.match(r"^- (\d{4}-\d{2}-\d{2}) · ", l)) and (d := date(m.group(1))) and d >= since.date()]
+        out += got or ["- None."]
+    out.append(f"\n## Task records changed since {since:%Y-%m-%d %H:%M}")
+    sessions = items(data["topics"], "Session") + [(p, i) for p in data["topics"] if p["unplaced"]
+                                                  for i in p["items"] if i["kind"] == "Session"]
+    seen, rows = set(), []
+    for p, i in sessions:
+        name = (i["text"].split() or [""])[0].strip("`*,.;()")
+        if not i["record"] or not name or name in seen:
+            continue
+        seen.add(name)
+        path = Path(i["record"]).expanduser()
+        file = path / "CLAUDE.local.md" if path.is_dir() else path
+        try:
+            if not file.is_file() or dt.datetime.fromtimestamp(file.stat().st_mtime) <= since:
+                continue
+            digest = record(path)
+        except (OSError, UnicodeDecodeError):
+            continue
+        rows += [f"### {name} · {p['name']}", digest[:1200].rstrip()]
+    out += rows or ["- None."]
+    out.append(f"\n## The user's own words since {since:%Y-%m-%d %H:%M}")
+    blocks = own_words(Path(os.environ.get("COS_TRANSCRIPTS") or "~/.claude/projects").expanduser(), since)
+    if not blocks:
+        out.append("- None.")
+    else:
+        out += own_words_part(blocks, since, at)
+    return "\n".join(out) + "\n"
+
+
+def workdays(today: dt.date, due: dt.date) -> int:
+    """The Mon-Fri dates after `today` up to and including `due`; 0 when due is today or past."""
+    if due <= today:
+        return 0
+    n = (due - today).days
+    full, rest = divmod(n, 7)
+    return full * 5 + sum(1 for k in range(1, rest + 1) if (today + dt.timedelta(days=full * 7 + k)).weekday() < 5)
+
+
+def risk_window(notes: "list | None" = None) -> dict:
+    """Working days of warning per hardness: $COS_RISK_WINDOW (`hard=5,firm=3` or `hard 5, firm 3`),
+    else hard 5, firm 3. A value that is not a positive whole number, or an unknown key, keeps the
+    default and adds a warning line to `notes`."""
+    out = {"hard": 5, "firm": 3}
+    for part in os.environ.get("COS_RISK_WINDOW", "").split(","):
+        toks = [t for t in re.split(r"[=\s]+", part.strip()) if t]
+        for k in range(0, len(toks), 2):
+            name, val = toks[k].lower(), toks[k + 1] if k + 1 < len(toks) else ""
+            if name not in out:
+                if notes is not None:
+                    notes.append(f'- Note: COS_RISK_WINDOW "{val}" not read for {toks[k]}; using the defaults '
+                                 f"(hard {out['hard']}, firm {out['firm']}).")
+            elif val.isascii() and val.isdigit() and int(val) > 0:
+                out[name] = int(val)
+            elif notes is not None:
+                notes.append(f'- Note: COS_RISK_WINDOW "{val}" not read for {name}; using {out[name]}.')
+    return out
+
+
+RISK_PARTS = ("urgent_important", "urgent_not_important", "important_not_urgent", "neither", "soft_passed",
+              "untagged")
+RISK_TITLES = {
+    "urgent_important": "\n## Urgent and important (reaches the user{windows})",
+    "urgent_not_important": "\n## Urgent, not important (low priority: chores to hand off)",
+    "important_not_urgent": "\n## Important, not urgent (high priority, with time to spare)",
+    "neither": "\n## Not urgent, not important (low priority: propose dropping)",
+    "soft_passed": "\n## Soft dates passed (done, moved or dropped?)",
+    "untagged": "\n## Untagged (propose how hard and, for a Due line, who set it; never a priority)",
+}
+RISK_RANK = {"high": 0, None: 1, "low": 2}
+
+
+def at_risk(topics: list, today: dt.date) -> list:
+    """The Eisenhower/Covey quadrants of the Due and Owed to lines of the topics the brief reads
+    (Someday and set-aside topics left out). Urgent: a hard or firm Due line past due or within its
+    window of working days ($COS_RISK_WINDOW), or a hard or firm Owed to line; a Due line with no
+    hardness tag counts as firm, an Owed one as soft, and a high priority lifts soft to firm. Important:
+    the user's own priority, never judged here. A soft Due line passed is asked about, not counted
+    as urgent. Untagged lines are listed so their hardness and setter can be proposed."""
+    notes = []
+    window = risk_window(notes)
+    parts = {k: [] for k in RISK_PARTS}
+    for kind in ("Due", "Owed to"):
+        for p, i in items(topics, kind):
+            d, prio = i["date"], i["priority"]
+            if kind == "Due" and d is None:
+                continue
+            eff = base = i["hard"] or ("firm" if kind == "Due" else "soft")
+            if eff == "soft" and prio == "high":
+                eff = "firm"
+            lift = ["counted as firm (high)"] if eff != base else []
+            left = workdays(today, d) if d else 0
+            late = bool(d and d < today)
+            if kind == "Due":
+                if eff == "soft" and not late:
+                    urgent = False
+                elif eff == "soft":
+                    urgent = None  # a soft date passed
+                else:
+                    urgent = late or left <= window[eff]
+                when = ("past due" if late else "today" if d == today else "this weekend" if left == 0
+                        else "tomorrow" if d == today + dt.timedelta(days=1)
+                        else f"in {left} working day{'s' if left != 1 else ''}")
+                tag = [base if i["hard"] else f"{base}, untagged"] + lift + [
+                    i["setter"] or "setter unknown", prio or "priority unmarked"]
+                row = f"- {p['name']} · Due {day(d)} ({when}) [{', '.join(tag)}]: {clip(i['text'], 90)} ({span(i)})"
+            else:
+                urgent = eff in ("hard", "firm")
+                tag = [i["hard"] or "soft, untagged"] + lift + [prio or "priority unmarked"]
+                who = " " + i["who"] if i["who"] else ""
+                row = f"- {p['name']} · Owed to{who} [{', '.join(tag)}]: {clip(i['text'], 120)} ({span(i)})"
+            key = (RISK_RANK[prio], d or dt.date.max, p["name"], i["line"])
+            if urgent is None:
+                parts["soft_passed"].append((key, row))
+            elif urgent:
+                parts["urgent_not_important" if prio == "low" else "urgent_important"].append((key, row))
+            elif prio == "high":
+                parts["important_not_urgent"].append((key, row))
+            elif prio == "low":
+                parts["neither"].append((key, row))
+            if not i["hard"]:
+                parts["untagged"].append((key, row))
+    out = []
+    for k in RISK_PARTS:
+        out.append(RISK_TITLES[k].format(windows=f"; windows: hard {window['hard']}, firm {window['firm']} "
+                                                 "working days" if k == "urgent_important" else ""))
+        if k == "urgent_important":
+            out += notes
+        out += [r for _, r in sorted(parts[k], key=lambda x: x[0])] or ["- None."]
+    return out
+
+
 def checks(checked: dict, at: dt.datetime) -> list:
     """Each staff persona's last check, with its age, fresh or stale against its freshness lifetime."""
     life = freshness()
@@ -500,10 +855,10 @@ def checks(checked: dict, at: dt.datetime) -> list:
         rows.append(f"- {persona}: {c['when']:%Y-%m-%d %H:%M}, {age:.0f} h ago, {state} (lifetime {hours:g} h)"
                     + (f" · {c['sources']}" if c["sources"] else "") + f" (L{c['line']})"
                     + ("" if state == "fresh" else f": ask {persona} for a check"))
-    return ["\n## Staff checks (a stale one is asked for before its part of the opening: SKILL.md, step 3)"] + rows
+    return ["\n## Staff checks (a stale one is asked for only when the user asks for status)"] + rows
 
 
-def closed(topics: list, progress: str) -> list:
+def closed(topics: list, progress: str, always: bool = False) -> list:
     """The tasks fukukan closed and holds until their result is recorded, split by whether the
     progress list has a line `- <date> · <topic> · Result: <name>…` dated on or after the close.
     Only sanbo writes that kind, and a task session's own lines carry no kind, so no other line counts."""
@@ -520,8 +875,8 @@ def closed(topics: list, progress: str) -> list:
                 f"- {p['name']} · {name} (closed {i['closed']:%a %b} {i['closed'].day})"
                 + (f" · record: {i['record']}" if i["record"] else "") + f" ({span(i)})")
     out = []
-    if rows["wait"]:
-        out += ["\n## Closed tasks waiting on their result (sanbo records each: SKILL.md, When a task closes)"] + rows["wait"]
+    if rows["wait"] or always:
+        out += [CLOSED_TITLE] + (rows["wait"] or ["- None."])
     if rows["done"]:
         out += ["\n## Closed tasks whose result is recorded (fukukan finishes each wrap-up)"] + rows["done"]
     return out
@@ -534,14 +889,14 @@ def overhead_topic(p: dict) -> bool:
 
 def overhead(waits: list, today: dt.date) -> list:
     """How many of the actions waiting on the user are overhead (marked, or in an overhead topic),
-    and how long the oldest has waited, in one line for the opening. Nothing when there are none."""
+    and how long the oldest has waited, in one line when the user asks for status. Nothing when there are none."""
     marked = [(p, i) for p, i in waits if i["overhead"] or overhead_topic(p)]
     if not marked:
         return []
     dated = [i["since"] for _, i in marked if i["since"]]
     oldest = min(dated) if dated else None
     undated = len(marked) - len(dated)
-    return ["\n## Overhead waiting on the user (give this in the opening, in one line: SKILL.md, Overhead)",
+    return ["\n## Overhead waiting on the user (say this in one line when the user asks for status: references/interim.md, Overhead)",
             f"- {len(marked)} action{'s' if len(marked) != 1 else ''} at "
             + ", ".join(span(i) for _, i in sorted(marked, key=lambda pi: pi[1]["line"]))
             + (f"; the oldest waiting since {day(oldest)}, {(today - oldest).days} days" if oldest else "")
@@ -569,8 +924,8 @@ def unstated(active: list) -> list:
                     + ", ".join(f"{p['name']} ({span(i)})" for p, i in endless))
     if not rows:
         return []
-    return ["\n## Topics that don't yet say what they serve (ask the user a few at a time, never as the "
-            "opening's next action: references/board.md, Serves and Outcome)"] + rows
+    return ["\n## Topics that don't yet say what they serve (ask the user a few at a time, none "
+            "is a ranked action: references/board.md, Serves and Outcome)"] + rows
 
 
 def calendar(text: str) -> list:
@@ -634,13 +989,13 @@ FRESH_HOURS = 6  # a check's default freshness lifetime (RFC 9111's term), per p
 # Who may write each kind of board line now (references/board.md, Who writes each line). A kind
 # the design gives to a persona not yet built stays with sanbo until that persona's build.
 OWNER = {
-    "Parked": "sanbo", "Touch": "sanbo", "Serves": "sanbo", "Outcome": "sanbo", "State": "sanbo", "Resume": "sanbo",
+    "Parked": "sanbo", "Serves": "sanbo", "Outcome": "sanbo", "State": "sanbo", "Resume": "sanbo",
     "Decide": "sanbo", "Due": "sanbo", "Owed to": "sanbo", "Waiting on": "sanbo",
     "Where": "fukukan", "Session": "fukukan", "You": "fukukan", "Run": "fukukan",
 }
 # Who may write each kind of progress-list line now.
 LOG_OWNER = {
-    "Decided": "sanbo", "Settled": "sanbo", "Touch": "sanbo",
+    "Decided": "sanbo", "Settled": "sanbo",
     "Met": "sanbo", "Moved": "sanbo", "Sent": "sanbo", "Arrived": "sanbo",
     "Result": "sanbo", "Closed": "sanbo",
     "Started": "fukukan", "Merged": "fukukan", "Done": "fukukan", "Wrapped up": "fukukan",
@@ -668,6 +1023,7 @@ def record_paths(board: "Path | None" = None) -> dict:
     return {"board": board,
             "progress": Path(os.environ.get("COS_PROGRESS") or near / "progress.md").expanduser(),
             "parked": Path(os.environ.get("COS_PARKED") or near / "parked.md").expanduser(),
+            "catchup": Path(os.environ.get("COS_CATCHUP") or near / "catch-up.md").expanduser(),
             "lock": near / ".record.lock"}
 
 
@@ -720,12 +1076,15 @@ def commit(path: Path, text: str) -> None:
         raise
 
 
+# A leftover `Touch <date>: …` line: the touch list was retired in sanbo 4.0.0. Sanbo may remove one,
+# and nothing may write one.
+RETIRED = re.compile(r"^Touch\b")
+
+
 def kind_of(line: str) -> "str | None":
     """The kind of a top-level board line: an item's kind, `Parked`, `Checked <persona>`, or None."""
     if PARKED.match(line):
         return "Parked"
-    if re.match(r"Touch\b", line):
-        return "Touch"
     c = CHECKED.match(line)
     if c or line.startswith("Checked "):
         return "Checked " + (c.group(1).lower() if c else line.split()[1].rstrip(":").lower())
@@ -833,15 +1192,32 @@ def find(lines: list, anchor: str, topic: str = "") -> "tuple[int, int]":
     n = lo + next(k for k, l in enumerate(region) if anchor in l)
     while n > lo and lines[n][:1] in (" ", "\t") and lines[n].strip():
         n -= 1
-    if kind_of(lines[n]) is None:
+    if kind_of(lines[n]) is None and not RETIRED.match(lines[n]):
         raise Refused(f"the anchor is on L{n + 1}, which is not a line the writer changes: {clip(lines[n], 80)!r}")
     return n, item_end(lines, n)
+
+
+def priority_of(line: str) -> "tuple | None":
+    """The priority words (high or low, any case) in any parenthetical before the colon of a Due or
+    Owed to line, else None: a malformed group carries a priority as well as a clean one."""
+    m = ITEM.match(line)
+    if not m or m.group(1) not in ("Due", "Owed to"):
+        return None
+    found = tuple(w.lower() for g in TAGS.finditer(m.group(2)) for w in PRIO_WORD.findall(g.group(1)))
+    return found or None
+
+
+def guard_priority(writer: Writer, old: "str | None", new: str) -> None:
+    """A priority is the user's own word: a new line whose priority differs from the old line's
+    (an added line has none to differ from) is refused unless the write cites the user."""
+    if priority_of(new) != (priority_of(old) if old is not None else None) and not writer.word:
+        raise Refused("a priority is the user's own word: write it with --word \"<their words>\"")
 
 
 def check_new(new: str) -> list:
     """The new line, and any indented lines under it, checked for the board's format."""
     rows = new.rstrip("\n").split("\n")
-    if not rows[0].startswith("- ") and not PARKED.match(rows[0]) and not TOUCH.match(rows[0]):
+    if not rows[0].startswith("- ") and not PARKED.match(rows[0]):
         raise Refused(f"a board line starts with `- <Kind>`: {clip(rows[0], 80)!r}")
     for r in rows[1:]:
         if not r[:1] in (" ", "\t") or not r.strip():
@@ -862,6 +1238,7 @@ def write_board(paths: dict, writer: Writer, op: str, args: argparse.Namespace) 
         rows = [cite(r, writer.word) if k == 0 else r for k, r in enumerate(check_new(args.line))]
         check_new("\n".join(rows))
         writer.may(kind_of(rows[0]), rows[0])
+        guard_priority(writer, None, rows[0])
         name = session_name(rows[0])
         if name and name != "none" and any(session_name(l) == name for l in lines):
             raise Refused(f"the board already has a `Session: {name}` line; change it with set, anchored on "
@@ -879,12 +1256,17 @@ def write_board(paths: dict, writer: Writer, op: str, args: argparse.Namespace) 
         done = f"added under {args.topic}: {clip(rows[0], 120)}"
     elif op in ("set", "remove"):
         a, b = find(lines, args.anchor, args.topic)
-        writer.may(kind_of(lines[a]), lines[a])
+        if RETIRED.match(lines[a]):
+            if op == "set" or (writer.persona != "sanbo" and not writer.word):
+                raise Refused("a leftover `Touch` line (the touch list was retired in sanbo 4.0.0) can only be removed, by sanbo")
+        else:
+            writer.may(kind_of(lines[a]), lines[a])
         if op == "set":
             rows = check_new(args.line)
             rows[0] = cite(rows[0], writer.word)
             check_new("\n".join(rows))
             writer.may(kind_of(rows[0]), rows[0])
+            guard_priority(writer, lines[a], rows[0])
             lines[a:b] = rows
             done = f"L{a + 1}: {clip(rows[0], 120)}"
         else:
@@ -900,7 +1282,7 @@ def write_board(paths: dict, writer: Writer, op: str, args: argparse.Namespace) 
         done = f"started topic {args.name} (L{t + 1})"
     elif op == "move-topic":
         if writer.persona != "sanbo" and not writer.word:
-            raise Refused("moving a topic is sanbo's (the pass at each start, or placing a task)")
+            raise Refused("moving a topic is sanbo's (the pass in the catch-up, or placing a task)")
         t = topic_at(lines, args.name)
         if t is None:
             raise Refused(f"no topic named {args.name!r}")
@@ -937,8 +1319,8 @@ def write_board(paths: dict, writer: Writer, op: str, args: argparse.Namespace) 
     elif op == "top":
         rows = check_new(args.line)
         kind = kind_of(rows[0])
-        if len(rows) != 1 or kind not in ("Parked", "Touch"):
-            raise Refused("`top` sets one `Parked:` or `Touch` line above the first topic")
+        if len(rows) != 1 or kind != "Parked":
+            raise Refused("`top` sets the one `Parked:` line above the first topic")
         rows[0] = cite(rows[0], writer.word)
         writer.may(kind, rows[0])
         lines = put_head(lines, fence, kind, rows[0])
@@ -959,7 +1341,7 @@ def write_board(paths: dict, writer: Writer, op: str, args: argparse.Namespace) 
 
 
 def put_head(lines: list, fence: list, kind: str, line: str) -> list:
-    """Set the one line of a kind that sits above the first topic (`Parked:`, `Touch`, `Checked
+    """Set the one line of a kind that sits above the first topic (`Parked:`, `Checked
     <persona>`): rewrite it, or add it after the others there."""
     first = next((n for n, l in enumerate(lines) if not fence[n] and H2.match(l)), len(lines))
     at = [n for n in range(first) if not fence[n] and kind_of(lines[n]) == kind]
@@ -968,7 +1350,7 @@ def put_head(lines: list, fence: list, kind: str, line: str) -> list:
     if at:
         lines[at[0]] = line
         return lines
-    last = max([n for n in range(first) if not fence[n] and kind_of(lines[n]) in ("Parked", "Touch")
+    last = max([n for n in range(first) if not fence[n] and kind_of(lines[n]) == "Parked"
                 or lines[n].startswith("Checked ")], default=None)
     if last is None:
         lines[first:first] = [line, ""]
@@ -1088,7 +1470,7 @@ def write(argv: list) -> int:
     o.add_argument("name"); o.add_argument("--to", choices=list(WHERE), default="board"); o.add_argument("--into", default="")
     o = ops.add_parser("remove-topic", help="remove a topic's empty section (sanbo)")
     o.add_argument("name")
-    o = ops.add_parser("top", help="set the `Parked:` or `Touch` line above the first topic (sanbo)")
+    o = ops.add_parser("top", help="set the `Parked:` line above the first topic (sanbo)")
     o.add_argument("line")
     o = ops.add_parser("check", help="stamp this persona's Checked line with the time and the sources read")
     o.add_argument("sources")
@@ -1154,6 +1536,21 @@ def main(argv: list) -> int:
             return 1
         sys.stdout.write(record(path))
         return 0
+    if argv[:1] == ["gather"]:
+        since, rest = None, argv[1:]
+        head = "--head" in rest
+        rest = [a for a in rest if a != "--head"]
+        if rest[:1] == ["--since"]:
+            m = re.match(r"^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})$", (rest[1:2] or [""])[0].strip())
+            since = m and stamp(m.group(1), m.group(2))
+        if (rest and (rest[:1] != ["--since"] or len(rest) != 2)) or (rest[:1] == ["--since"] and not since):
+            print('usage: projects.py gather [--since "YYYY-MM-DD HH:MM"] [--head]', file=sys.stderr)
+            return 2
+        board = SOURCE if SOURCE.is_file() or not (SOURCE.parent / OLD).is_file() else SOURCE.parent / OLD
+        unread = unmoved(SOURCE) or (None if board.is_file() else f"No board was read at {home(SOURCE)}.")
+        sys.stdout.write(gather(SOURCE, board.read_text() if board.is_file() and not unread else "", since,
+                                head=head, unread=unread))
+        return 1 if unread else 0
     source, note = SOURCE, ""
     move = unmoved(source)
     if move:

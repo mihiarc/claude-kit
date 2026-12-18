@@ -36,7 +36,7 @@ is the writer, `python3 -I "${CLAUDE_SKILL_DIR}/../sanbo/scripts/projects.py" wr
 - **A milestone** (a stage done, a PR open, ready to stop) is held against the task's why by
   sanbo (sanbo's SKILL.md, Holding work against the goals). Send sanbo one line when it is
   running: the topic, the session's name, the milestone and the record's folder. When it isn't,
-  sanbo finds the milestone in the record at its next start. Go on with the rest of the report.
+  sanbo's catch-up finds the milestone in the record (gather lists the records changed since). Go on with the rest of the report.
 - **A session's question** is written in full in its own progress record under
   `### Waiting on the user` (start-task's records have that section). Check that it reads on its
   own and that its facts hold, then send sanbo the question's one line, its lean and its record's
@@ -92,7 +92,7 @@ folder fails with `cannot change to`), or the record can't be found, report what
 nothing. A task with no repo follows "A task with no repo" below.
 
 A task's record goes with its worktree, and its result has to be written before that: until
-shoki is built, sanbo records a closed task's result (sanbo's SKILL.md, When a task closes), and
+shoki is built, sanbo records a closed task's result (sanbo's `references/interim.md`, When a task closes), and
 this session clears the record only once the progress list holds the task's `Result:` line. The
 `(closed <YYYY-MM-DD>)` mark on its `Session:` line holds it until then, and the brief lists it
 under "Closed tasks waiting on their result" or "Closed tasks whose result is recorded".
@@ -108,8 +108,8 @@ under "Closed tasks waiting on their result" or "Closed tasks whose result is re
    `$W set "<name> · Record" "- Session (closed <today>): <name> · Record: <folder>"`, or
    `- Session (overhead since <date>) (closed <today>): …` for an overhead task. Send sanbo
    one message when it is running: the topic, the session's name, merged or dropped (and why),
-   the PR or outputs, and the record's folder. When it isn't running, the brief shows it at
-   sanbo's next start. Work that is handed on, or a session that is only pausing, keeps its
+   the PR or outputs, and the record's folder. When it isn't running, sanbo's start finds
+   it (its gather lists closed tasks waiting on their result) and records it then. Work that is handed on, or a session that is only pausing, keeps its
    worktree and branches and is not marked closed.
 4. **Once the brief lists it under "Closed tasks whose result is recorded"**, tidy up: delete its
    worktree (`claude rm <id>` when the session created it, otherwise `git worktree remove
@@ -117,7 +117,7 @@ under "Closed tasks waiting on their result" or "Closed tasks whose result is re
    passed), then its remote branch (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`;
    skip it when GitHub already deleted the branch after the merge). When the task was the last of
    a project that ends, sanbo writes the project's closing record from the record first (sanbo's
-   SKILL.md, When a project ends); wait for its `Closed` lines as for the `Result:` line.
+   `references/interim.md`, When a project ends); wait for its `Closed` lines as for the `Result:` line.
 5. Say in one line what was stopped and deleted, `$W log "<topic>" "<name>" --kind "Wrapped up"`,
    and set its line to `none` (`$W set "<name> · Record" "- Session: none" --topic "<topic>"`) or
    remove it when the topic has another `Session:` line.
