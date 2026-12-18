@@ -3,7 +3,7 @@ name: staff
 description: How any session reaches the user's staff sessions (sanbo, the counsel who holds the thread with the user, and fukukan, the adjutant who dispatches and steers task sessions) and their shared record (the board, the progress list and the parked list). Gives each persona's jobs, the one way to change the record (the writer script, never Edit or Write), and how to read it or ask a persona for work. Use before writing a line to the board, the progress list or the parked list from any session; when the user names sanbo or fukukan, or asks a project session for one of their jobs ("what's due on this project", "move the deadline to Friday", "have fukukan start a task for the rerun", "park this"); and when a hook refuses an edit to the board. Not for running sanbo or fukukan themselves (their own skills) or for starting a task in this session (start-task).
 metadata:
   author: mihiarc
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # The staff
@@ -18,7 +18,7 @@ ways (below). The design, with the personas still to be built, is in the plugin'
 
 | Persona | Jobs | Session name |
 | --- | --- | --- |
-| **sanbo** 参謀, counsel | The user's thinking partner: thinks problems through with them, brings a view and offers ideas, holds each task against its goal, keeps each topic's Resume note, weighs the decisions waiting on the user and records them, parks side thoughts. Caught up each morning by a scheduled run, it opens with where the user left off, with no status report. Until hisho and shoki are built, it also answers status on request (mail, Slack, the calendar, deadlines) and records each closed task's result and each project's closing record. | `sanbo` |
+| **sanbo** 参謀, counsel | The user's thinking partner: thinks problems through with them, brings a view and offers ideas, holds each task against its goal, keeps each topic's Resume note, weighs the decisions waiting on the user and records them, parks side thoughts. Caught up by a helper at each start, it opens with where the user left off, with no status report. Until hisho and shoki are built, it also answers status on request (mail, Slack, the calendar, deadlines) and records each closed task's result and each project's closing record. | `sanbo` |
 | **fukukan** 副官, adjutant | Dispatches tasks with start-task, steers sessions and relays answers, gets each PR its independent review, merges on the user's word, chases stalled sessions, checks GitHub and the sessions, wraps up finished tasks. | `fukukan` |
 
 Each kind of line has one owner, listed in
