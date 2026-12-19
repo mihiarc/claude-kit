@@ -1,0 +1,30 @@
+[
+  {
+    "query": "use the admin as the coach would and tell me what gets in her way",
+    "should_trigger": true
+  },
+  {
+    "query": "walk through the booking app as the client, on her phone too, before you look at any code",
+    "should_trigger": true
+  },
+  {
+    "query": "the rebuild is done. redo the office manager's three jobs on it and show me before and after",
+    "should_trigger": true
+  },
+  {
+    "query": "click around the staging site and find bugs, I want repro steps for each one",
+    "should_trigger": false
+  },
+  {
+    "query": "here's a screenshot of the dashboard, critique the design",
+    "should_trigger": false
+  },
+  {
+    "query": "run an accessibility audit on the sign-up form against WCAG 2.2 AA",
+    "should_trigger": false
+  },
+  {
+    "query": "I changed the checkout button, start the app and check it still works",
+    "should_trigger": false
+  }
+]
