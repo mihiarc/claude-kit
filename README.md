@@ -162,7 +162,7 @@ Your own `CLAUDE.md` is where skills find your specifics. Each skill works witho
 | visual-inventory | Where report pages go, who opens them, and what must not appear in them | Saves the page in a folder named for its subject |
 | word-test | Nothing: it runs its sessions in safe mode precisely so they don't read your files | |
 | decision-review | Your projects or topics, each one's home folder and the state file it names (what is true now, and the decisions in force); the goal each serves; any standing rules for judging that kind of work; which topics are private or local-only; where pages for you go; whether you want an independent review before a merge | Asks which folder and file hold the decisions; keeps the page a local file |
-| design-flow | Where your brand rules live; where review pages go; where approved copy lives; the phone to show | Asks for brand rules; serves the page locally; a 440 × 956 phone at 3× |
+| design-flow | Where your brand rules live; where review pages go; where approved copy lives; your list of pages you've judged, yes or no, if you keep one; the phone to show | Asks for brand rules; picks the real pages it looks at itself; serves the page locally; a 440 × 956 phone at 3× |
 | verify-setup, codebase-audit, residue-sweep | Nothing of yours: they read the repo's own `CLAUDE.md` and README | |
 | speaker-prep | Nothing | |
 | terminal-theme | Where you log papercuts, if anything costs time | Skips the log |
