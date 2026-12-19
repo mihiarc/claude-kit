@@ -1,11 +1,11 @@
 ---
-name: use-app-as-them
-description: Use an app the way one particular person who depends on it would (a client, a coach, an office manager, a parent), by doing about three of their real jobs from start to finish on a safe copy, at desktop and phone width, before reading any code. Brings back at most 10 findings about where they would hesitate, backtrack or have to remember something, patterns across screens first, and does the same jobs again after a build for a before and after. Use it when the user says "use the app as the coach would", "walk through it as the client", "do her Monday in it and tell me what gets in the way", "can he actually finish a job in this", "how do the parts fit together for the person running it", or wants the jobs redone after a change. Not for finding bugs or checking that a change works (a QA or verify skill), judging how a screen looks (a design critique), an accessibility audit, writing a guide for users, or showing design options (design-flow).
+name: app-ux-walkthrough
+description: Use an app as one named person who depends on it (a coach, an office manager, a client running their business in it), not as a first-time visitor. Do about three of that person's real jobs from start to finish, on a safe copy of the data, at desktop and phone width, before reading any code. Bring back at most 10 findings about where they would hesitate, backtrack or have to remember something, and do the same jobs again after a build for a before and after. Use when the user says "use the app as the coach would", "walk through it as the client", "do her Monday in it and tell me what gets in the way", "can he actually finish a job in this", "how do the parts fit together for the person running it", or wants the jobs redone after a change. Not for finding bugs or checking that a change works (a QA or verify skill), judging how a screen looks (a design critique), an accessibility audit, writing a guide for users, or showing design options (design-flow).
 metadata:
   author: mihiarc
 ---
 
-# use-app-as-them
+# app-ux-walkthrough
 
 Checks and reviews tend to look at one screen at a time, so they miss what happens between
 screens, where a person has to find the next step, carry something in their head, or get back to
@@ -51,10 +51,12 @@ they and the user have said: their messages, meeting notes, requests, the order 
 in. Say where each job came from. If nothing says what they do, ask the user; don't make the jobs
 up from the app's menu, because the menu only holds jobs the app already thought of.
 
+Write each job as two things: what sets it off, and what is true when it's done. "A customer rings to
+move Thursday's delivery; it's done when the driver's list is right and the customer knows the new
+day." "Check the deliveries page" is a screen, not a job.
+
 A good job:
 
-- **Starts with something that happens to them and ends with it dealt with.** "A customer rings to
-  move Thursday's delivery" is a job. "Check the deliveries page" is a screen.
 - **Doesn't give away the route.** Don't write it in the app's own labels
   ([Task Scenarios](https://www.nngroup.com/articles/task-scenarios-usability-testing/), NN/g).
 - **Crosses screens.** At least one should need two parts of the app.

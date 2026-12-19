@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?use-app-as-them"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?app-ux-walkthrough"'
 min: 0
 max: 0
 arm: both
