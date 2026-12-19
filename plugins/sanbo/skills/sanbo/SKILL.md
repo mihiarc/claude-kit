@@ -525,6 +525,6 @@ read from the task's record, and the Decide line for a session's question.
 Read `references/migration.md` before moving anything from an earlier version of this skill, and
 when one of these turns up: a board or session under an old name, a questions file or a project
 list, a `Touch <date>: …` line above the first topic,
-`~/Library/LaunchAgents/sanbo.catch-up.plist`, a CLAUDE.md line that gives sanbo work hisho or
-shoki now owns, or a work log the user keeps outside shoki. Nothing in an old file is lost, and
+`~/Library/LaunchAgents/sanbo.catch-up.plist`, a CLAUDE.md line that sets a `sanbo catch-up:` time or
+gives sanbo work hisho or shoki now owns, or a work log the user keeps outside shoki. Nothing in an old file is lost, and
 changes to the user's own files wait for their word.

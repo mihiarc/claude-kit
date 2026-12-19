@@ -29,7 +29,8 @@ test suite, linter and any schema check the repo has.
 ## How to run it
 
 **Decide who sweeps by size.** When you can read every file yourself without crowding out the
-rest of the task, sweep it yourself with the categories and method below. For a larger repo, give
+rest of the task, sweep it yourself with the categories and method below, and still do steps 1 to 3 under "When it
+reports back", reading "the report" as your own sweep. For a larger repo, give
 the sweep to one subagent on a model strong enough to judge what is residue, and review its report
 rather than reading every file again. Use the brief in `references/agent-brief.md`, filling in the
 repo path, branch, toolchain commands and any repo-specific names that were removed in the
