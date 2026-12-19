@@ -11,9 +11,9 @@ Checks and reviews tend to look at one screen at a time, so they miss what happe
 screens, where a person has to find the next step, carry something in their head, or get back to
 where they were. This routine looks there, by doing a whole job as the person who has to do it.
 
-**How far to trust it.** It was written down from one trial on one app, then tried on one job in a
-second. Treat it as a starting point. Where a step doesn't fit the app in front of you, say so, and
-do what serves the step's reason.
+**How far to trust it.** It comes from one trial on one app, and two runs of one job on a second app
+with made-up data. The safety gate, comparing shortest routes, and planting a name to test the check
+haven't been tried on an app yet. Where a step doesn't fit yours, say so, and do what serves its reason.
 
 **What it can't tell you.** You aren't the person. You read a whole page at once, don't tire and
 don't forget, so you will miss things that stop them, and some of what you report won't bother
@@ -36,20 +36,19 @@ Read the user's CLAUDE.md and the task's record for these, and ask once for what
 
 - **The person**: who they are, what they run with the app, which device is in their hand.
 - **What data may be used**: which database may be copied, what is confidential, and where a copy
-  may live. With nothing said, ask before copying any real data.
+  may live. Copying real data needs the user's clear yes.
 - **Where pages for the user go**: with nothing said, a local file.
 - **What the user has already decided** about the app. Keep it aside until the jobs are done
   (step 5).
 
-**If the user is away**, post what you would have told them and go on, up to the findings. If a
-safety check can't be confirmed, such as whether email is off, don't do the action it protects:
-take that part of the job as far as the last button, and say so.
+**If the user is away**, post what you would have told them and go on, up to the findings. One thing
+you can't assume is permission to copy real data: with no answer, use made-up data.
 
-**Keep a running list, from step 1, of what you skip or do differently** from this routine. It goes
-in the findings. Written from memory at the end, it comes out short.
+**Keep a running list, from step 1, of what you skip or do differently.** It goes in the findings.
+Written from memory at the end, it comes out short.
 
-Change nothing in the app or its repo. Keep the copy's scripts, notes and screenshots in a folder
-of your own, outside the repo unless the user's rules put them in it.
+Change nothing in the app or its repo. Keep the copy's scripts, settings, notes and screenshots in
+a folder of your own outside it.
 
 ## 1. The person and their jobs
 
@@ -78,95 +77,111 @@ and list it with the questions in step 5. Stop and ask only when you would have 
 ## 2. A safe copy
 
 Real data teaches more than made-up data, because it has gaps, long names and half-filled records
-that nobody would think to invent. So where real data exists and the user allows it, work on a copy
-with every private detail replaced. Where there is none, or copying isn't allowed, use made-up data,
-and say in the findings that the data was made up.
+that nobody would think to invent. So where it exists and the user has said yes, work on a copy with
+every private detail replaced. Otherwise use made-up data, and say so in the findings.
 
-**Read `references/safe-copy.md` before touching a database**, with made-up data too: its last
-three sections cover running the app, what to do afterward, and making the data awkward enough. For
-a copy of real data, the short version:
+**Read `references/safe-copy.md` before touching a database.** Sections 1 to 4 are for real data, the
+rest for both kinds. With either:
 
-- Never work on the live app, or on a database someone else is using.
+- **Use a database of its own**, with its own name, that nobody else uses. Never the live one.
+- **Every script that writes checks the name of the database it's connected to first**, and refuses
+  any other. That includes filling, replacing, restoring, and planting a name to test the check.
+- Make sure each job has something to work on. If it needs an unpaid bill and there is none, add a
+  few invented rows and write down which. A finding that only shows because of one says so.
+- Save the starting state, and try the command that goes back to it.
+
+With a copy of real data as well:
+
+- Read the source through a read-only connection.
 - List every column of every table as private or safe. One that isn't on the list stops the run.
 - Private is far more than contact details: birth dates, health answers, guardians, signatures,
-  sent messages, and facts stored as a code, a yes or no, or a link.
-- A separate check, built from the real values and not from your list, passes before the app is
-  opened on the copy.
+  sent messages, photos, and facts stored as a code, a yes or no, or a link.
+- A separate check, built from the real values and not from your list, passes in all four parts.
+- Delete the copy, its dumps and any second copy when the check fails for good, when the run is
+  abandoned, and after the comparison in step 6.
 
-With either kind of data:
+### The safety gate
 
-- Switch off email, texts, payments and calendars.
-- Make sure each job has something to work on. If it needs a session today or an unpaid bill and
-  there is none, add a few invented rows and write down which. A finding that only shows because of
-  a row you invented says so.
-- Save the starting state, and try the command that goes back to it.
+Nobody opens the app for a job until this has passed. It tests the app as it is running now. A
+settings file, a page title or someone's word only says how it was meant to run. Write each result
+in the notes, and later in the findings:
+
+1. **The app is on the copy.** Request a page without looking at it, ask the database server which
+   database the running app is connected to, and write down the name it gives. The app connects to
+   that one and no other. Section 5 of `references/safe-copy.md` says how.
+2. **The copy is clean**, if it came from real data: the check passed, in all four parts, on the copy
+   as it is now.
+3. **Outgoing services are off** in the running app: email, texts, payments, calendars. Confirm it
+   from the settings the process really has, by name and never by value.
+
+If 1 or 2 fails or can't be confirmed, don't open the app. If 3 can't be confirmed for a service,
+the **last-button rule** holds: stop short of any action that could use it, and say so.
 
 ## 3. Do the jobs
 
-**Before reading any code.** Don't open the app's source, design docs, or the notes of anyone
-who reviewed it, until all the jobs are done. Once you know where something is, you can't find
-out whether they could have found it. What you may read is what it takes to run the app: the
-README's setup part, the example settings file, the database's columns. A repo's CLAUDE.md often
-describes every screen, so look up only its lines on running the app.
+### Before they start
 
-**Whoever set up the data doesn't do the jobs.** Reading the columns and inventing the rows gives
-away the answers. Give the jobs to a fresh subagent: the person, the jobs, the address and the
-sign-in, where to save, and this step and the next word for word. Leave out what you know, such as
-the right answers, which rows you added, or a hint that something may be missing. Start it outside
-the app's repo, so that the repo's CLAUDE.md isn't loaded. Afterward, check what it wrote against
-its screenshots, and mark anything you noticed and it didn't. If you can't start one, do the jobs
-yourself and say in the findings that you knew the data.
+**Read no code** until all the jobs are done: no source, design docs, or notes of anyone who
+reviewed the app. Once you know where something is, you can't find out whether they could have
+found it. You may read what it takes to run the app: the README's setup part, the example settings
+file, the database's columns, and CLAUDE.md's lines on starting it, but no more of CLAUDE.md, which
+often describes every screen.
 
-**Four checks before the first job.** Don't start until each is true:
+**Whoever set up the data doesn't do the jobs**, because they know the answers. Start a fresh
+subagent outside the app's repo, so that the repo's CLAUDE.md isn't loaded. Give it:
 
-- The user has been told the person and the jobs.
-- A test line has been saved to the notes file, and a screenshot to the folder beside it (a
-  subagent does this first, before the job). If saving is blocked, keep the notes in your messages
-  as you go, and say so in the findings.
-- The starting state has been saved and restored once.
-- Whoever does the jobs hasn't read the code or made the data, or the findings will say they did.
+- the person, the jobs, the address and the sign-in
+- the folder for its notes and screenshots
+- the command that resets the data, to run and not to read
+- which services the last-button rule holds for
+- "Doing them" below and step 4, word for word
 
-**Work in a real browser at two sizes**, with the widths the user names or 1280 wide for desktop
-and 390 × 844 for the phone. Do every job, all of it, at both, beginning with the size the person
-uses most. Reset the data in between. The second time you know the way, so it shows what fits and
-what is missing at that size, not whether they would find it. Begin where the person begins: the
-home screen, signed in as them, with the rights they have. If you don't know their rights, take the
-role that sounds like theirs and not the owner's, and ask.
+Leave out what you know: the right answers, the rows you added, any hint that something is missing.
+Afterward, check what it wrote against its screenshots, and mark anything you noticed and it didn't.
+If you can't start one, do the jobs yourself and say in the findings that you knew the data.
 
-**Look at what they would see.** Take one step at a time. Choose it from a screenshot of the
-visible part of the page, scrolling as they would, and only then take the text snapshot to click.
-A snapshot lists everything on the page, including what is far below the fold or cut off on screen.
-Don't look in the database to see whether something worked: if the screen doesn't tell you, it
-doesn't tell them.
+**Don't start until** the user has been told the person and the jobs, the starting state has been
+saved and restored once, and the safety gate has passed.
 
-**Write the notes as you go**, in a file. Written afterward, they come out smoother than it was.
-For each step:
+### Doing them
 
-- What you expected, before you clicked.
-- What happened, if it was something else.
+**First, save a test line to the notes file and a screenshot to the folder.** If saving is blocked,
+keep the notes in your messages as you go, and say so. In the notes, keep a running list of anything
+you skip or do differently. Read no code, and change nothing but what the jobs change.
+
+**Work in a real browser at two sizes**: the widths you were given, or 1280 wide for desktop and 390
+× 844 for the phone. At each, measure the page's width (`window.innerWidth`) and write it down. Some
+tools can't narrow their window (Claude in Chrome may not), and a phone run at desktop width is a
+desktop run. Use a tool that sets the page's size.
+
+**Do every job, all of it, at both**, beginning with the size the person uses most, and reset the
+data in between. The second time you know the way, so it shows what fits and what is missing at
+that size, not whether they would find it. Begin at the home screen, signed in as them. If nobody
+knows their rights, take the role that sounds like theirs and not the owner's, and ask.
+
+**Look at what they would see.** Take one step at a time. Choose it from a screenshot of the visible
+part of the page, scrolling as they would, and only then take the text snapshot to click: a snapshot
+lists everything, even what is far below the fold. Don't look in the database to see whether
+something worked. If the screen doesn't tell you, it doesn't tell them.
+
+**Write the notes as you go.** Written afterward, they come out smoother than it was. For each step:
+
+- What you expected, before you clicked, and what happened if it was something else.
 - Where you hesitated: more than one thing looked right, or nothing did.
 - Where you backtracked or lost your place.
 - What you had to remember from one screen to the next, or write down, or type again.
-- A screenshot, saved in your folder under a name that says what it shows.
+- A screenshot, under a name that says what it shows.
 
-Since you don't hesitate the way they do, count what can be counted: screens, taps, things typed,
-wrong turns, facts carried, and how far down the phone's screen the thing they came for starts.
-Count what you did. Measuring the page's code for where something sits, or working out a count from
-the data, isn't doing the job.
+You don't hesitate the way they do, so count what can be counted: screens, taps, things typed, wrong
+turns, facts carried, and how far down the phone's screen the thing they came for starts. Count what
+you did. Working a count out from the page's code or the data isn't doing the job.
 
 **When you're stuck**, write down what you tried, in order. If there is no way to do it, that is a
-finding. Take the shortest way round it and go on with the rest of the job as if it had worked.
+finding. Take the shortest way round it and go on as if it had worked.
+
+**Stop at the last button** for any service you were told isn't confirmed off.
 
 **Note bugs, don't chase them.** One line each in a list of their own.
-
-The questions come from the cognitive walkthrough, which asks at each step whether the person
-would try for the right result, notice the action, connect it to what they want, and see that it
-worked ([Evaluate Interface Learnability with Cognitive
-Walkthroughs](https://www.nngroup.com/articles/cognitive-walkthroughs/), NN/g). It differs in one
-way: a walkthrough follows a correct path written in advance, and here you find the path, because
-not finding it is the result you're after. The evidence habits (notes as you go, a screenshot per
-finding, no source code) are from the `dogfood` skill in
-[agent-browser](https://github.com/vercel-labs/agent-browser), which looks for bugs.
 
 ## 4. Three questions for each screen
 
@@ -183,8 +198,8 @@ them? The same gap on six screens is one finding, and it matters more than any o
 ## 5. At most 10 findings
 
 Now read the code, the design docs, and what the user has already decided. Use them to name each
-finding's likely cause, and to drop or mark any finding that would reopen a decision. If the
-jobs show that a decision is costing the person something, say so and leave it in force.
+finding's likely cause, and to drop or mark any finding that would reopen a decision. If a decision
+is costing the person something, say so and leave it in force.
 
 **Patterns across screens come first**, then single-screen flaws. Within each, rank by what it costs
 the person: how often the job comes up, how hard the problem is to get past, and whether they would
@@ -199,10 +214,14 @@ Each finding has:
 - Its screenshot, from the safe copy only.
 - The likely cause, and how sure you are.
 
-Beside them, put: the three jobs and whether each could be finished, what already works well
-(so a fix doesn't break it), the bug list, the questions only the person can answer, and **what
-you skipped or did differently**, from your running list. Check the list against steps 1 to 4: a
-step left out without a word makes a finding look better supported than it is.
+Beside them, put:
+
+- the jobs, and whether each could be finished
+- what already works well, so a fix doesn't break it
+- the bug list, and the questions only the person can answer
+- **the safety gate's results**, and where the copy is if it still exists
+- **what was skipped or done differently**, from both running lists, checked against steps 1 to 4: a
+  step left out without a word makes a finding look better supported than it is
 
 The biggest problem then goes to the user with 2 or 3 directions and your lean. Showing them is the
 `design-flow` skill's job: use it if it is installed and the user is there to pick. Otherwise
@@ -211,25 +230,23 @@ build from your own findings.
 
 ## 6. After the build, the same jobs
 
-Reset the copy to its saved start. Do the same jobs, at the same widths, beginning on the same
-screen. Then put before and after side by side: the screenshots in pairs, and the same counts for
-both.
+Reset the copy to its saved start. If the build changes the database, apply that, list any new
+column and rerun the check. **Then run the safety gate again**: a new build can bring its own settings.
+Do the same jobs, at the same sizes, beginning on the same screen, and put before and after side by
+side: the screenshots in pairs, and the same counts for both.
 
-- **Compare the shortest route, not your first try.** By now you know the way, so the second run
-  would look better even if nothing had changed. Count the shortest route in each version. To
-  compare finding the way, use a fresh subagent for the second run as for the first.
+- **Compare the shortest route, not the first try.** By now the way is known, so the second run would
+  look better even if nothing had changed. To compare finding the way, use a fresh subagent again.
 - **Say what got worse.** A change that helps one job often costs another a step.
-- **Say what happened to the findings you left alone.** Some matter less once the biggest is fixed.
+- **Say what happened to the findings left alone.** Some matter less once the biggest is fixed.
 - If there was no "before" run on the old version, do one on it first. Memory of it won't do.
 
-Delete the copy and its screenshots when the user is done with the comparison.
+Then delete the copy, as section 7 of `references/safe-copy.md` says. If no build is coming, do it
+when the user has read the findings.
 
-## What came from where
+## Sources
 
-From the first trial: the copy, the jobs before code, both sizes, the running notes, the cap on
-findings, and the same jobs after a build. From two runs on a second app: the four checks, keeping
-whoever made the data away from the jobs, the running list, and what to do when the user is away.
-Those runs did one job on made-up data, so they say nothing about copying real data or about step
-6. Three parts are reasoning that nothing has tested: comparing shortest routes, a fresh subagent
-for the second run, and planting a real value to test the copy's check. If a part doesn't earn its
-time, tell the user.
+The questions in step 3 follow the cognitive walkthrough
+([NN/g](https://www.nngroup.com/articles/cognitive-walkthroughs/)), except that here the right path
+isn't written in advance. The evidence habits are from
+[agent-browser](https://github.com/vercel-labs/agent-browser)'s `dogfood` skill.
