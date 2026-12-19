@@ -11,9 +11,9 @@ Checks and reviews tend to look at one screen at a time, so they miss what happe
 screens, where a person has to find the next step, carry something in their head, or get back to
 where they were. This routine looks there, by doing a whole job as the person who has to do it.
 
-**How far to trust it.** It was written down from one trial on one app, then tried once on a
-second. Treat it as a starting point. Where a step doesn't fit the app in front of you, say so,
-and do what serves the step's reason.
+**How far to trust it.** It was written down from one trial on one app, then tried on one job in a
+second. Treat it as a starting point. Where a step doesn't fit the app in front of you, say so, and
+do what serves the step's reason.
 
 **What it can't tell you.** You aren't the person. You read a whole page at once, don't tire and
 don't forget, so you will miss things that stop them, and some of what you report won't bother
@@ -41,6 +41,13 @@ Read the user's CLAUDE.md and the task's record for these, and ask once for what
 - **What the user has already decided** about the app. Keep it aside until the jobs are done
   (step 5).
 
+**If the user is away**, post what you would have told them and go on, up to the findings. If a
+safety check can't be confirmed, such as whether email is off, don't do the action it protects:
+take that part of the job as far as the last button, and say so.
+
+**Keep a running list, from step 1, of what you skip or do differently** from this routine. It goes
+in the findings. Written from memory at the end, it comes out short.
+
 Change nothing in the app or its repo. Keep the copy's scripts, notes and screenshots in a folder
 of your own, outside the repo unless the user's rules put them in it.
 
@@ -51,9 +58,9 @@ they and the user have said: their messages, meeting notes, requests, the order 
 in. Say where each job came from. If nothing says what they do, ask the user; don't make the jobs
 up from the app's menu, because the menu only holds jobs the app already thought of.
 
-Write each job as two things: what sets it off, and what is true when it's done. "A customer rings to
-move Thursday's delivery; it's done when the driver's list is right and the customer knows the new
-day." "Check the deliveries page" is a screen, not a job.
+Write each job as two things: what sets it off, and what is true when it's done. "A customer rings
+to move Thursday's delivery; it's done when the driver's list is right and the customer knows the
+new day." "Check the deliveries page" is a screen, not a job.
 
 A good job:
 
@@ -104,16 +111,17 @@ describes every screen, so look up only its lines on running the app.
 
 **Whoever set up the data doesn't do the jobs.** Reading the columns and inventing the rows gives
 away the answers. Give the jobs to a fresh subagent: the person, the jobs, the address and the
-sign-in, where to save, this step and the next, and none of what you know, such as the right
-answers or which rows you added. Start it outside the app's repo, so that the repo's CLAUDE.md
-isn't loaded. If you can't start one, do the jobs yourself and say in the findings that you knew
+sign-in, where to save, and this step and the next word for word. Leave out what you know, such as
+the right answers, which rows you added, or a hint that something may be missing. Start it outside the app's repo, so that the repo's CLAUDE.md
+isn't loaded. Afterward, check what it wrote against its screenshots, and mark anything you
+noticed and it didn't. If you can't start one, do the jobs yourself and say in the findings that you knew
 the data.
 
 **Four checks before the first job.** Don't start until each is true:
 
 - The user has been told the person and the jobs.
-- A test line has been saved to the notes file, and a screenshot to the folder beside it. If
-  saving is blocked, keep the notes in your messages as you go, and say so in the findings.
+- A test line has been saved to the notes file, and a screenshot to the folder beside it (a
+  subagent does this first, before the job). If saving is blocked, keep the notes in your messages as you go, and say so in the findings.
 - The starting state has been saved and restored once.
 - Whoever does the jobs hasn't read the code or made the data, or the findings will say they did.
 
@@ -192,12 +200,12 @@ Each finding has:
 
 Beside them, put: the three jobs and whether each could be finished, what already works well
 (so a fix doesn't break it), the bug list, the questions only the person can answer, and **what
-you skipped or did differently** from this routine. Go back through steps 1 to 4 to write that
-last one: a step left out without a word makes a finding look better supported than it is.
+you skipped or did differently**, from your running list. Check the list against steps 1 to 4: a
+step left out without a word makes a finding look better supported than it is.
 
-The biggest problem then goes to the user with 2 or 3 directions: that is the `design-flow` skill's
-job, so use it if it is installed, and otherwise describe the directions and your lean. Then stop,
-whether or not the user is there: the findings and the directions are the end of this part. Don't
+The biggest problem then goes to the user with 2 or 3 directions and your lean. Showing them is the
+`design-flow` skill's job: use it if it is installed and the user is there to pick. Otherwise
+describe each direction in a line or two and say that showing them comes next. Then stop. Don't
 build from your own findings.
 
 ## 6. After the build, the same jobs
@@ -218,8 +226,9 @@ Delete the copy and its screenshots when the user is done with the comparison.
 ## What came from where
 
 From the first trial: the copy, the jobs before code, both sizes, the running notes, the cap on
-findings, and the same jobs after a build. From the test on a second app: the four checks, keeping
-whoever made the data away from the jobs, and saying what was skipped. That test did one job on
-made-up data, so it says nothing about copying real data or about step 6. Three parts are reasoning
-that neither has tested: comparing shortest routes, a fresh subagent for the second run, and
-planting a real value to test the copy's check. If a part doesn't earn its time, tell the user.
+findings, and the same jobs after a build. From two runs on a second app: the four checks, keeping
+whoever made the data away from the jobs, the running list, and what to do when the user is away.
+Those runs did one job on made-up data, so they say nothing about copying real data or about step
+6. Three parts are reasoning that nothing has tested: comparing shortest routes, a fresh subagent
+for the second run, and planting a real value to test the copy's check. If a part doesn't earn its
+time, tell the user.
