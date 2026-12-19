@@ -57,6 +57,8 @@ day." "Check the deliveries page" is a screen, not a job.
 
 A good job:
 
+- **Is one thing.** One event and what it takes to deal with it. Three parents writing in are
+  three jobs, even in one evening.
 - **Doesn't give away the route.** Don't write it in the app's own labels
   ([Task Scenarios](https://www.nngroup.com/articles/task-scenarios-usability-testing/), NN/g).
 - **Crosses screens.** At least one should need two parts of the app.
@@ -73,7 +75,9 @@ that nobody would think to invent. So where real data exists and the user allows
 with every private detail replaced. Where there is none, or copying isn't allowed, use made-up data,
 and say in the findings that the data was made up.
 
-**Read `references/safe-copy.md` before touching a database.** The short version:
+**Read `references/safe-copy.md` before touching a database**, with made-up data too: its last
+three sections cover running the app, what to do afterward, and making the data awkward enough. For
+a copy of real data, the short version:
 
 - Never work on the live app, or on a database someone else is using.
 - List every column of every table as private or safe. One that isn't on the list stops the run.
@@ -81,11 +85,14 @@ and say in the findings that the data was made up.
   sent messages, and facts stored as a code, a yes or no, or a link.
 - A separate check, built from the real values and not from your list, passes before the app is
   opened on the copy.
-- Email, texts, payments and calendars are switched off.
-- The starting state is saved, so every run starts from the same place.
 
-Then make sure each job has something to work on. If it needs a session today or an unpaid
-bill and the copy has none, add a few invented rows, and write down which.
+With either kind of data:
+
+- Switch off email, texts, payments and calendars.
+- Make sure each job has something to work on. If it needs a session today or an unpaid bill and
+  there is none, add a few invented rows and write down which. A finding that only shows because of
+  a row you invented says so.
+- Save the starting state, and try the command that goes back to it.
 
 ## 3. Do the jobs
 
@@ -95,17 +102,33 @@ out whether they could have found it. What you may read is what it takes to run 
 README's setup part, the example settings file, the database's columns. A repo's CLAUDE.md often
 describes every screen, so look up only its lines on running the app.
 
-If this session already knows the app, or had to read a lot to run it, give the jobs to a fresh
-subagent: the person, the jobs, the address and the sign-in, this step and the next, and none of
-what you know. Start it outside the app's repo, so that the repo's CLAUDE.md isn't loaded.
+**Whoever set up the data doesn't do the jobs.** Reading the columns and inventing the rows gives
+away the answers. Give the jobs to a fresh subagent: the person, the jobs, the address and the
+sign-in, where to save, this step and the next, and none of what you know, such as the right
+answers or which rows you added. Start it outside the app's repo, so that the repo's CLAUDE.md
+isn't loaded. If you can't start one, do the jobs yourself and say in the findings that you knew
+the data.
+
+**Four checks before the first job.** Don't start until each is true:
+
+- The user has been told the person and the jobs.
+- A test line has been saved to the notes file, and a screenshot to the folder beside it. If
+  saving is blocked, keep the notes in your messages as you go, and say so in the findings.
+- The starting state has been saved and restored once.
+- Whoever does the jobs hasn't read the code or made the data, or the findings will say they did.
 
 **Work in a real browser at two sizes**, with the widths the user names or 1280 wide for desktop
-and 390 × 844 for the phone. Do each job at both. Begin where the person begins: the home screen,
-signed in as them, with their rights and not an administrator's.
+and 390 × 844 for the phone. Do every job, all of it, at both, beginning with the size the person
+uses most. Reset the data in between. The second time you know the way, so it shows what fits and what is
+missing at that size, not whether they would find it. Begin where the person begins: the home
+screen, signed in as them, with the rights they have. If you don't know their rights, take the
+role that sounds like theirs and not the owner's, and ask.
 
-**Look at what they would see.** Choose each step from a screenshot of the visible part of the
-page, scrolling as they would. A browser tool's text snapshot lists everything on the page,
-including what is far below the fold or cut off on screen; use it to click, not to decide.
+**Look at what they would see.** Take one step at a time. Choose it from a screenshot of the
+visible part of the page, scrolling as they would, and only then take the text snapshot to click.
+A snapshot lists everything on the page, including what is far below the fold or cut off on screen.
+Don't look in the database to see whether something worked: if the screen doesn't tell you, it
+doesn't tell them.
 
 **Write the notes as you go**, in a file. Written afterward, they come out smoother than it was.
 For each step:
@@ -115,10 +138,12 @@ For each step:
 - Where you hesitated: more than one thing looked right, or nothing did.
 - Where you backtracked or lost your place.
 - What you had to remember from one screen to the next, or write down, or type again.
-- A screenshot, when the screen is part of the point.
+- A screenshot, saved in your folder under a name that says what it shows.
 
 Since you don't hesitate the way they do, count what can be counted: screens, taps, things typed,
 wrong turns, facts carried, and how far down the phone's screen the thing they came for starts.
+Count what you did. Measuring the page's code for where something sits, or working out a count from
+the data, isn't doing the job.
 
 **When you're stuck**, write down what you tried, in order. If there is no way to do it, that is a
 finding. Take the shortest way round it and go on with the rest of the job as if it had worked.
@@ -136,7 +161,8 @@ finding, no source code) are from the `dogfood` skill in
 
 ## 4. Three questions for each screen
 
-When a job is done, go back over each screen it passed through:
+When a job is done, go back over each screen it passed through, and add three short answers per
+screen to the notes:
 
 1. **What is this person doing here?** In their words, not the page's title.
 2. **Where did I hesitate?** From the notes.
@@ -160,16 +186,19 @@ Stop at 10: a longer list hands the sorting back to the user. Fewer is fine.
 Each finding has:
 
 - What gets in the way, in one sentence about the person.
-- The job and the width it came from, and the counts.
+- The job it came from, the size or sizes it was really seen at, and the counts.
 - Its screenshot, from the safe copy only.
 - The likely cause, and how sure you are.
 
 Beside them, put: the three jobs and whether each could be finished, what already works well
-(so a fix doesn't break it), the bug list, and the questions only the person can answer.
+(so a fix doesn't break it), the bug list, the questions only the person can answer, and **what
+you skipped or did differently** from this routine. Go back through steps 1 to 4 to write that
+last one: a step left out without a word makes a finding look better supported than it is.
 
 The biggest problem then goes to the user with 2 or 3 directions: that is the `design-flow` skill's
-job, so use it if it is installed, and otherwise describe the directions and your lean. Wait for
-the user's pick. Don't build from your own findings.
+job, so use it if it is installed, and otherwise describe the directions and your lean. Then stop,
+whether or not the user is there: the findings and the directions are the end of this part. Don't
+build from your own findings.
 
 ## 6. After the build, the same jobs
 
@@ -188,8 +217,9 @@ Delete the copy and its screenshots when the user is done with the comparison.
 
 ## What came from where
 
-Most of this is from the first trial: the copy, the jobs before code, both widths, the running
-notes, the cap on findings, and the same jobs after. Four parts are reasoning that the trial
-didn't test: choosing steps from the screenshot and not the text snapshot, giving the jobs to a
-fresh subagent, comparing shortest routes, and planting a real value to test the copy's check. If
-one of them doesn't earn its time, tell the user.
+From the first trial: the copy, the jobs before code, both sizes, the running notes, the cap on
+findings, and the same jobs after a build. From the test on a second app: the four checks, keeping
+whoever made the data away from the jobs, and saying what was skipped. That test did one job on
+made-up data, so it says nothing about copying real data or about step 6. Three parts are reasoning
+that neither has tested: comparing shortest routes, a fresh subagent for the second run, and
+planting a real value to test the copy's check. If a part doesn't earn its time, tell the user.
