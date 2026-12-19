@@ -38,8 +38,8 @@ full brief from sanbo, with the `Due`, `Owed to` and `Waiting on` lines and the 
    hisho rewrites it at its next check when a source has moved it. A session that writes one as
    sanbo is now refused, and writes it as hisho, or on the user's word.
 2. **Settings the user's CLAUDE.md gives sanbo** (where meeting notes are, a deadline calendar, a
-   secretary setup of its own) are hisho's now. Draft the rewording and apply it on the user's
-   word, since the file is theirs. Where their mail rules should live, if not beside the board,
+   secretary setup of its own) are hisho's now. Offer once to reword them: draft the rewording and apply
+   it on the user's word, since the file is theirs. Where their mail rules should live, if not beside the board,
    goes in `COS_MAIL_RULES` in the environment Claude Code starts with.
 3. **A launcher for `hisho`** beside the ones for `sanbo` and `fukukan`, on the user's word.
 4. **Mail rules start empty.** Hisho proposes them from the inbox, and applies none until the
@@ -57,7 +57,8 @@ board's format is unchanged, and nothing on it moves.
 2. **A closed task waiting on its result** when the new skill lands goes to shoki: fukukan hands it
    over again, or sanbo's start asks shoki for it.
 3. **A work log the user already keeps** (a file of weekly entries, a skill of their own that
-   writes it): point `COS_WORKLOG` at it, in the environment Claude Code starts with. Entries in
+   writes it): offer once to move it under shoki, and on the user's word
+   point `COS_WORKLOG` at it, in the environment Claude Code starts with. Entries in
    the format `- [draft|confirmed] [public|internal] **What.** Role: … Outcome: … Evidence: …`
    read as they are; the `Serves:` part is optional, so old entries need no rewrite. Move what is
    the user's own (what the log covers, what counts as public, settled facts, link forms) into
@@ -67,6 +68,16 @@ board's format is unchanged, and nothing on it moves.
    `references/scheduled.md`), each on the user's word.
 5. **The weekly review starts with the newest week in the log when the user first confirms
    one.** Weeks before it stay drafts, and come up only when the user asks.
+
+## Leftovers from older boards and setups
+
+- **A `Touch <date>: …` line** above the first topic belongs to a touch list this skill doesn't
+  keep. It shows under the brief's "Lines this script can't read"; remove it with
+  `$W remove "Touch <date>"`.
+- **`~/Library/LaunchAgents/sanbo.catch-up.plist`** is a scheduled job for a script that isn't in
+  this skill: the catch-up runs at each start. Offer once to remove the job
+  (`launchctl bootout gui/$(id -u)/sanbo.catch-up`, then delete the file), and do it only on the
+  user's word, as with a `sanbo catch-up: <HH:MM>` line in their CLAUDE.md, since the file is theirs.
 
 ## From the name chief-of-staff
 

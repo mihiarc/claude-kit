@@ -1,8 +1,6 @@
 # Writing and trimming an opening record — detail
 
-Loaded on demand from `SKILL.md`. These sections were moved out of the main file so the skill
-costs less context each time it runs; the rules in `SKILL.md` are the short form of what is
-here.
+Loaded on demand from `SKILL.md`, whose rules are the short form of what is here.
 
 ## Contents
 
@@ -107,7 +105,7 @@ invented reference — so confirm each by grepping the heading out of the doc.
 ## The subtractive pass
 
 Re-read the saved file *as a separate step*, with the single
-purpose of deleting. This has to be its own pass, because the per-line test in Step 5 is applied
+purpose of deleting. This has to be its own pass, because the per-line test in Step 4 is applied
 while you're writing — exactly when you're most attached to the thing you just spent effort
 discovering. A finding being true, and hard-won, is not the same as it being useful to the next
 session.

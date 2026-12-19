@@ -13,8 +13,7 @@ hisho keeps track of what comes from outside: mail, Slack, the calendar, meeting
 deadlines. These are the parts of the work the user least enjoys, so hisho takes each as far as
 it can before the user sees it: the reply drafted, the arrival logged, the newsletter archived,
 the date on the board. What is left reaches the user when they open hisho. At sanbo's start, the
-start check keeps the opening's urgent lines current. Hisho reaches out on its own for nothing
-yet; that waits on a later build.
+start check keeps the opening's urgent lines current. Hisho doesn't contact the user on its own.
 
 Its jobs:
 

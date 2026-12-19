@@ -48,7 +48,7 @@ Read the user's CLAUDE.md for these before the first page:
   named in their CLAUDE.md or kept with the brand rules.
 - **The phone to show**: the device the user names. With none named, a large phone: 440 × 956
   CSS px at device scale 3.
-- **Who to report to**: the session the task's record names (often `sanbo`).
+- **Who to report to**: the session the task's record names.
 
 ## Look before drawing
 
@@ -210,8 +210,8 @@ Once they pick:
   calls for one. Merges, deploys and deletions wait for their word, given in the session they are
   talking to.
 
-How tasks are started, reviewed and closed is `start-task`'s and `sanbo`'s job. This
-skill leaves those to them.
+How tasks are started, reviewed and closed is `start-task`'s job and, when the user runs the staff
+sessions, `fukukan`'s. This skill leaves those to them.
 
 ## Words
 

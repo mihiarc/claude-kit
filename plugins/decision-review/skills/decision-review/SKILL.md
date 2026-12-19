@@ -1,6 +1,6 @@
 ---
 name: decision-review
-description: Question every decision in force in one of the user's projects or topics, in one pass, and carry it through to the user's rulings. A cheap subagent lists each decision with the reason actually written down for it (or "none recorded"); this session judges each one Keep, Change, Drop or Ask against the topic's goal and its newest direction decision; a page lets the user rule by exception; then, as they rule, peer sessions launched in parallel correct every record each batch of rulings touches, while the session that keeps the state file takes its changes. Use when the user says "review the decisions in <topic>", "question everything in <project>", "audit <topic>'s decisions", "which of these decisions still hold", after a direction change (a new market, a new goal, a dropped rule) leaves older decisions resting on the old premise, or when a state file says to sort facts from assumptions. Not for questioning one decision as it comes up: for that, the four questions in this skill's first paragraph are enough on their own.
+description: Question every decision in force in one project or topic, in one pass, and carry the user's rulings into the records. Use when the user asks to review, question or audit a topic's decisions or asks which still hold, after a direction change (a new market, a new goal, a dropped rule) leaves older decisions resting on the old premise, or when a state file says to sort facts from assumptions. Lists each decision with its recorded reason, recommends Keep, Change, Drop or Ask, gives the user a page to rule on, and has sessions correct the documents each ruling touches. Not for questioning a single decision as it comes up.
 metadata:
   author: mihiarc
 ---
@@ -215,8 +215,8 @@ session, each reviewed and merged as a PR; the last commit reads "docs match the
      `<repo>--correct-record-N` (or `<topic>--correct-record-N` with no repo). Its record gives
      the batch's rows and replacement wording, tells it to find and correct every document each
      row touches (index, docs, decisions tables, client or customer files, and the stale text in
-     those files), to cite "row N" in each change, and to report as `start-task` sets up (to
-     `sanbo` when it is live, otherwise to this session). Confirm the name registered
+     those files), to cite "row N" in each change, and to report as `start-task` sets up (to this
+     session, which launched it). Confirm the name registered
      with `claude agents --json --all`.
 4. **Keep sessions off each other's files.** Before launching a batch, check which files the
    running batches hold. If the new rows touch one, send them to that session by SendMessage

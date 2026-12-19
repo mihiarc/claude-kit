@@ -522,30 +522,9 @@ read from the task's record, and the Decide line for a session's question.
 
 ## Moving from an earlier version
 
-A user coming from an earlier version of this skill has its folder or its session under an old
-name, a questions file or a project list. Read
-`references/migration.md` before moving any of them: nothing in it is lost, and a questions file's
-answered records stay where they are as a frozen archive.
-
-From sanbo 3 or earlier: the touch list is gone. A leftover `Touch <date>: …` line above the
-first topic shows under the brief's "Lines this script can't read"; remove it with
-`$W remove "Touch <date>"`.
-
-From sanbo 4: the scheduled catch-up and `scripts/catch-up.sh` are gone; the catch-up runs at
-each start. When `~/Library/LaunchAgents/sanbo.catch-up.plist` exists, its job runs a script that
-no longer exists: offer once to remove it (`launchctl bootout gui/$(id -u)/sanbo.catch-up`, then
-delete the file), and do it only on the user's word, as with a `sanbo catch-up: <HH:MM>` line in
-their CLAUDE.md, since the file is theirs.
-
-From an install before hisho: mail, Slack, the calendar, meeting notes, deadlines, status and the
-brief moved to hisho, with the `Due`, `Owed to` and `Waiting on` lines and the `Met`, `Moved`,
-`Sent` and `Arrived` progress lines. Nothing on the board moves. When the user's CLAUDE.md tells
-sanbo to read meeting notes or keep a deadline calendar, or names a secretary setup of its own,
-offer once to reword it for hisho, and add a `hisho` launcher beside `fukukan`'s, both only on
-the user's word, since the files are theirs (`references/migration.md`).
-
-From an install before shoki: closed tasks' results, project closings and the work log are
-shoki's, with the `Result` progress lines; the `Closed` kind is retired. When the user keeps a
-work log of their own (a file, or a skill of theirs that writes one), offer once to move it under
-shoki, and add a `shoki` launcher, each only on the user's word (`references/migration.md`, To
-shoki).
+Read `references/migration.md` before moving anything from an earlier version of this skill, and
+when one of these turns up: a board or session under an old name, a questions file or a project
+list, a `Touch <date>: …` line above the first topic,
+`~/Library/LaunchAgents/sanbo.catch-up.plist`, a CLAUDE.md line that gives sanbo work hisho or
+shoki now owns, or a work log the user keeps outside shoki. Nothing in an old file is lost, and
+changes to the user's own files wait for their word.

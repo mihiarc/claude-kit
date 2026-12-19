@@ -48,7 +48,7 @@ The two views, the board and finished work, are drawn from the record, regenerat
 Sanbo reads no live source and asks for no check at its start. Status comes from the persona that owns it when the user asks for it: hisho, which asks fukukan for its part. The one live read at sanbo's start is hisho's start check, run by a helper on the threads the urgent lines name.
 
 - **Each staff persona stamps its own check.** When it reads its sources, it rewrites its own line: `Checked <persona>: <YYYY-MM-DD HH:MM> · <the sources read>`. In the same pass it fixes its own lines that the sources contradict and sends the history to the progress list.
-- **A check is fresh until its freshness lifetime runs out, then stale.** These are the terms of HTTP caching (RFC 9111, §4.2), applied here to a persona's check in place of a cached response. The freshness lifetime is a setting in the user's CLAUDE.md, one per persona. With no setting, the freshness lifetime is 6 hours: a check more than 6 hours old is stale.
+- **A check is fresh until its freshness lifetime runs out, then stale.** These are the terms of HTTP caching (RFC 9111, §4.2), applied here to a persona's check in place of a cached response. The freshness lifetime is a setting in the user's CLAUDE.md, one per persona. With no setting, the freshness lifetime is 6 hours, or 168 for shoki, whose sweep is weekly.
 - **Asking for a check.** Sanbo sends the persona a message when it is running, and otherwise launches it in the background with a check prompt. The persona fixes its own lines and replies in at most 10 lines. Sanbo goes on without a slow check and says which part is still coming, as it does today.
 - **A persona the user opens directly** checks its sources first when its own `Checked` line is stale, by the same rule.
 
@@ -128,7 +128,7 @@ Sanbo's jobs (SKILL.md, its opening paragraph and its sections) become the rows 
 | `Owed to <person>` | board | hisho | New |
 | `Waiting on <person>` | board | hisho | |
 | `Checked <persona>` | board | each persona | New; one line per persona, written only by that persona |
-| `(overhead since …)` mark | any board line | the owner of the line it marks | A mark, not a kind; sanbo counts the marked lines |
+| `(overhead since …)` mark | any board line | the owner of the line it marks | A mark, not a kind; hisho counts the marked lines |
 | `Decided`, `Settled` | progress list | sanbo | |
 | Started, merged, wrapped up | progress list | fukukan | |
 | Met, moved, sent, arrived | progress list | hisho | |
