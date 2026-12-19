@@ -112,24 +112,25 @@ describes every screen, so look up only its lines on running the app.
 **Whoever set up the data doesn't do the jobs.** Reading the columns and inventing the rows gives
 away the answers. Give the jobs to a fresh subagent: the person, the jobs, the address and the
 sign-in, where to save, and this step and the next word for word. Leave out what you know, such as
-the right answers, which rows you added, or a hint that something may be missing. Start it outside the app's repo, so that the repo's CLAUDE.md
-isn't loaded. Afterward, check what it wrote against its screenshots, and mark anything you
-noticed and it didn't. If you can't start one, do the jobs yourself and say in the findings that you knew
-the data.
+the right answers, which rows you added, or a hint that something may be missing. Start it outside
+the app's repo, so that the repo's CLAUDE.md isn't loaded. Afterward, check what it wrote against
+its screenshots, and mark anything you noticed and it didn't. If you can't start one, do the jobs
+yourself and say in the findings that you knew the data.
 
 **Four checks before the first job.** Don't start until each is true:
 
 - The user has been told the person and the jobs.
 - A test line has been saved to the notes file, and a screenshot to the folder beside it (a
-  subagent does this first, before the job). If saving is blocked, keep the notes in your messages as you go, and say so in the findings.
+  subagent does this first, before the job). If saving is blocked, keep the notes in your messages
+  as you go, and say so in the findings.
 - The starting state has been saved and restored once.
 - Whoever does the jobs hasn't read the code or made the data, or the findings will say they did.
 
 **Work in a real browser at two sizes**, with the widths the user names or 1280 wide for desktop
 and 390 × 844 for the phone. Do every job, all of it, at both, beginning with the size the person
-uses most. Reset the data in between. The second time you know the way, so it shows what fits and what is
-missing at that size, not whether they would find it. Begin where the person begins: the home
-screen, signed in as them, with the rights they have. If you don't know their rights, take the
+uses most. Reset the data in between. The second time you know the way, so it shows what fits and
+what is missing at that size, not whether they would find it. Begin where the person begins: the
+home screen, signed in as them, with the rights they have. If you don't know their rights, take the
 role that sounds like theirs and not the owner's, and ask.
 
 **Look at what they would see.** Take one step at a time. Choose it from a screenshot of the
