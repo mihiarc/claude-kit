@@ -146,16 +146,21 @@ class Scratch(unittest.TestCase):
             "SessionStart": {"source": "compact"},
         }
         ran = 0
-        for event, groups in self.settings()["hooks"].items():
-            for g in groups:
-                for h in g["hooks"]:
-                    payload = dict(events[event], hook_event_name=event, session_id="t", cwd=str(self.home))
-                    r = subprocess.run(["/bin/sh", "-c", h["command"]], input=json.dumps(payload),
-                                       env=self.env, capture_output=True, text=True, timeout=60)
-                    self.assertEqual(r.returncode, 0, (h["command"], r.stderr))
-                    if event != "SessionStart":
-                        self.assertEqual(r.stdout + r.stderr, "", h["command"])
-                    ran += 1
+        sources = [(self.settings()["hooks"], self.env)]
+        for p in self.settings()["enabledPlugins"]:
+            root = self.kit / "plugins" / p.partition("@")[0]
+            if (root / "hooks" / "hooks.json").is_file():
+                sources.append((json.loads((root / "hooks" / "hooks.json").read_text())["hooks"],
+                                dict(self.env, CLAUDE_PLUGIN_ROOT=str(root))))
+        for hooks, env in sources:
+            for event, h in ((e, h) for e, groups in hooks.items() for g in groups for h in g["hooks"]):
+                payload = dict(events[event], hook_event_name=event, session_id="t", cwd=str(self.home))
+                r = subprocess.run(["/bin/sh", "-c", h["command"]], input=json.dumps(payload),
+                                   env=env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, 0, (h["command"], r.stderr))
+                if event != "SessionStart":
+                    self.assertEqual(r.stdout + r.stderr, "", h["command"])
+                ran += 1
         self.assertGreaterEqual(ran, 4)
 
 
@@ -163,6 +168,11 @@ GIT_ANSWERS = {"plugins": ["start-task", "sanbo", "verify-setup", "papercuts"], 
                "statusline": True, "papercuts": "~/.claude/me/papercuts.md"}
 NO_GIT_ANSWERS = {"plugins": ["start-task", "sanbo", "papercuts"], "shell": "none",
                   "statusline": False, "papercuts": None}
+
+
+def on(answers: dict, *more) -> dict:
+    """The enabledPlugins an install with these answers writes."""
+    return {f"{p}@claude-kit": True for p in (*answers["plugins"], *more)}
 
 
 class TestNewcomers(Scratch):
@@ -187,8 +197,9 @@ class TestNewcomers(Scratch):
         self.assertIn("ok a second run would change nothing", out)
         c = self.home / ".claude"
         self.assertEqual((c / "me" / "CLAUDE.md").read_text(), GIT_PERSONAL)
-        self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()),
-                         ["fukukan", "hisho", "papercut-sweep", "sanbo", "shoki", "staff", "start-task", "verify-setup", "wrap-up-task"])
+        self.assertFalse((c / "skills").exists())
+        self.assertEqual(self.settings()["enabledPlugins"], on(GIT_ANSWERS))
+        self.assertEqual(info["settings"]["plugins"], sorted(on(GIT_ANSWERS)))
         self.assertIn("statusLine", self.settings())
         self.assertIn('source "$HOME/src/claude-kit/extras/zsh/claude-kit.zsh"', (self.home / ".zshrc").read_text())
         self.assertTrue((c / "me" / "papercuts.md").is_file())
@@ -212,8 +223,8 @@ class TestNewcomers(Scratch):
         self.assertEqual(json.loads((c / "me" / "settings.overrides.json").read_text()), {"statusLine": None})
         self.assertFalse((self.home / ".zshrc").exists())
         self.assertFalse((c / "me" / "papercuts.md").exists())
-        self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()),
-                         ["fukukan", "hisho", "papercut-sweep", "sanbo", "shoki", "staff", "start-task", "wrap-up-task"])
+        self.assertFalse((c / "skills").exists())
+        self.assertEqual(self.settings()["enabledPlugins"], on(NO_GIT_ANSWERS))
         self.assert_equals_render()
         self.assert_safe_defaults()
         self.assert_hooks_idle()
@@ -274,23 +285,24 @@ class TestNewcomers(Scratch):
                                                      "enabledPlugins": {"kit-setup@claude-kit": True},
                                                      "theme": "dark"}))
         info, stage = self.stage(NO_GIT_ANSWERS, NO_GIT_PERSONAL)
-        self.assertEqual(info["carried"], {"enabledPlugins": ["kit-setup@claude-kit"],
-                                           "extraKnownMarketplaces": ["claude-kit"]})
+        self.assertEqual(info["carried"], {})
         self.assertEqual(info["dropped"], ['theme = "dark"'])
         self.apply(stage)
         s = self.settings()
-        self.assertEqual(s["enabledPlugins"], {"kit-setup@claude-kit": True})
+        self.assertEqual(s["enabledPlugins"], on(NO_GIT_ANSWERS, "kit-setup"))
         self.assertEqual(s["extraKnownMarketplaces"], mkt)
         self.assertNotIn("theme", s)
         self.assert_safe_defaults()
         self.assert_equals_render()
         # A plugin removed with /plugin later stays removed on a rerun: settings.json is the truth.
-        s["enabledPlugins"] = {}
+        # One of the profile's that was turned off stays off, and the preview says so.
+        s["enabledPlugins"] = {"papercuts@claude-kit": False}
         (c / "settings.json").write_text(json.dumps(s))
         info, stage = self.stage(NO_GIT_ANSWERS, NO_GIT_PERSONAL)
         self.assertNotIn("enabledPlugins", info["carried"])
+        self.assertTrue(any("left off: papercuts" in n for n in info["notes"]), info["notes"])
         self.apply(stage)
-        self.assertNotIn("enabledPlugins", self.settings())
+        self.assertEqual(self.settings()["enabledPlugins"], dict(on(NO_GIT_ANSWERS), **{"papercuts@claude-kit": False}))
         self.assertIn("extraKnownMarketplaces", self.settings())
 
     def test_symlinked_settings_keeps_plugin_entries(self):
@@ -305,12 +317,11 @@ class TestNewcomers(Scratch):
         (dots / "settings.json").write_text(text)
         (c / "settings.json").symlink_to(dots / "settings.json")
         info, stage = self.stage(NO_GIT_ANSWERS, NO_GIT_PERSONAL)
-        self.assertEqual(info["carried"], {"enabledPlugins": ["kit-setup@claude-kit"],
-                                           "extraKnownMarketplaces": ["claude-kit"]})
+        self.assertEqual(info["carried"], {})
         self.assertTrue(any("is a link to" in n for n in info["notes"]))
         self.apply(stage)
         s = self.settings()
-        self.assertEqual(s["enabledPlugins"], {"kit-setup@claude-kit": True})
+        self.assertEqual(s["enabledPlugins"], on(NO_GIT_ANSWERS, "kit-setup"))
         self.assertEqual(s["extraKnownMarketplaces"], mkt)
         self.assertFalse((c / "settings.json").is_symlink())
         self.assertEqual((dots / "settings.json").read_text(), text)
@@ -334,9 +345,19 @@ class TestNewcomers(Scratch):
         self.assertEqual(tree(self.home), before)
         # Staged again, the preview shows the plugin kept, and apply keeps it.
         info, stage = self.stage(NO_GIT_ANSWERS, NO_GIT_PERSONAL)
-        self.assertEqual(info["carried"], {"enabledPlugins": ["speaker-prep@claude-kit"]})
+        self.assertIn("speaker-prep@claude-kit", info["settings"]["plugins"])
         self.apply(stage)
-        self.assertEqual(self.settings()["enabledPlugins"], {"speaker-prep@claude-kit": True})
+        self.assertEqual(self.settings()["enabledPlugins"], on(NO_GIT_ANSWERS, "speaker-prep"))
+
+    def test_narrowing_all_keeps_kit_setup(self):
+        me = self.home / ".claude" / "me"
+        me.mkdir(parents=True)
+        (me / "profile").write_text("plugins = all\nshell = none\n")
+        r = subprocess.run([str(self.kit / "install.sh"), "--skip-repos"], env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        _, stage = self.stage(NO_GIT_ANSWERS, NO_GIT_PERSONAL)
+        self.apply(stage)
+        self.assertEqual(self.settings()["enabledPlugins"], on(NO_GIT_ANSWERS, "kit-setup"))
 
     def test_kit_change_after_preview_refused(self):
         """The kit's base settings move between the preview and the yes: apply refuses."""
@@ -375,7 +396,7 @@ class TestNewcomers(Scratch):
                             "--personal", str(self.work / "p.md"), "--out", str(self.work / "st2"))
         shown = self.run_script("show", "--stage", str(self.work / "st2")).stdout
         self.assertNotIn(secret[4:], shown)
-        self.assertIn("gotcha_hints.py", shown)
+        self.assertIn("papercuts@claude-kit", shown)
         # Kept by name, the token goes file to file: in the new settings, never in the output.
         r = self.run_script("stage", "--kit", str(self.kit), "--answers",
                             str(self._write("k.json", dict(NO_GIT_ANSWERS, keep=["env.GITHUB_TOKEN"]))),
@@ -477,13 +498,6 @@ class TestFindKit(Scratch):
         self.assertEqual([b.read_text().count(old_line) for b in self.home.glob(".zshrc.bak-*")], [1])
         self.assertEqual(self.find()["kit"], str(self.kit))
         self.assert_equals_render()
-
-    def test_duplicates(self):
-        self.fake_claude([{"name": "claude-kit", "installLocation": str(self.kit)}],
-                         [{"id": "start-task@claude-kit"}, {"id": "kit-setup@claude-kit"},
-                          {"id": "speaker-prep@claude-kit"}, {"id": "start-task@elsewhere"}])
-        info, _ = self.stage(NO_GIT_ANSWERS, NO_GIT_PERSONAL)
-        self.assertEqual(info["duplicates"], ["start-task@claude-kit"])
 
 
 class TestTour(Scratch):

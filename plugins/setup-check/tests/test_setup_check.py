@@ -193,8 +193,15 @@ class PluginRows(unittest.TestCase):
         init_repo(self.market, self.manifest(name="other"))
         self.assertEqual(self.rows("0123456789ab")[0]["state"], "unknown")
 
-    def test_directory_marketplace_is_unknown(self):
+    def test_directory_marketplace_loads_in_place(self):
+        """Claude Code loads these from the folder, so the version recorded at install says nothing."""
         init_repo(self.market, self.manifest())
+        for recorded in ("0123456789ab", "1.0.0"):
+            (r,) = self.rows(recorded, source="directory")
+            self.assertEqual(r["state"], "ok")
+            self.assertIn("loaded straight from ", r["detail"])
+        shutil.rmtree(self.market)
+        init_repo(self.market, self.manifest(source={"source": "url", "url": "https://example.com/p.git"}))
         self.assertEqual(self.rows("0123456789ab", source="directory")[0]["state"], "unknown")
 
     def test_shallow_clone_drops_the_count(self):
@@ -282,11 +289,11 @@ class EndToEnd(unittest.TestCase):
         return r.stdout, time.monotonic() - start
 
     def hook_command(self):
-        s = json.loads((self.claude / "settings.json").read_text())
+        s = json.loads((self.kit / "plugins" / "setup-check" / "hooks" / "hooks.json").read_text())
         cmds = [h["command"] for g in s["hooks"]["SessionStart"] if g.get("matcher") == "startup" for h in g["hooks"]
                 if "setup_check.py" in h["command"]]
         self.assertEqual(len(cmds), 1)
-        return cmds[0]
+        return f'export CLAUDE_PLUGIN_ROOT="{self.kit}/plugins/setup-check"; {cmds[0]}'
 
     def rows(self, snap):
         return {r["key"]: r for r in snap["rows"]}
@@ -296,7 +303,7 @@ class EndToEnd(unittest.TestCase):
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.kit, capture_output=True, text=True).stdout.strip()
         self.assertEqual(stamp["commit"], head)
         self.assertFalse(stamp["dirty"])
-        self.assertTrue((self.claude / "skills" / "setup-check" / "SKILL.md").is_file())
+        self.assertIs(json.loads((self.claude / "settings.json").read_text())["enabledPlugins"]["setup-check@claude-kit"], True)
         snap = self.data()["snapshot"]
         rows = self.rows(snap)
         self.assertEqual(rows["cli"]["state"], "ok")
@@ -317,6 +324,7 @@ class EndToEnd(unittest.TestCase):
         stray = self.home / "elsewhere" / "stray"
         stray.mkdir(parents=True)
         (stray / "SKILL.md").write_text("x")
+        (self.claude / "skills").mkdir()
         (self.claude / "skills" / "stray").symlink_to(stray)
         s = json.loads((self.claude / "settings.json").read_text())
         s["env"] = {"MY_TOKEN": SECRET}

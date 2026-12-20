@@ -13,6 +13,7 @@ description: >-
   last week"). Not for logging one new papercut mid-task (append it the way the user's
   CLAUDE.md says), a codebase review (codebase-audit), or cleaning comments after a refactor
   (residue-sweep).
+disable-model-invocation: true
 metadata:
   author: mihiarc
 ---

@@ -4,9 +4,10 @@
     kit_install.py install [--profile P] [--skip-repos] [--dry-run]
     kit_install.py render  [--profile P] --out DIR
 
-`install` links the chosen plugins' skills, writes ~/.claude/CLAUDE.md and ~/.claude/settings.json,
-sets up the personal layer, the gotchas file, the global gitignore and the shell, and clones the
-profile's repos. `render` writes only the CLAUDE.md and settings.json that `install` would write,
+`install` writes ~/.claude/CLAUDE.md and ~/.claude/settings.json, whose settings name this kit as a
+plugin marketplace and turn the profile's plugins on, sets up the personal layer, the gotchas file,
+the global gitignore and the shell, and clones the profile's repos. Claude Code loads the plugins
+itself, each with its skills and hooks, straight from the kit's folder. `render` writes only the CLAUDE.md and settings.json that `install` would write,
 into DIR, so another route (such as a setup skill) can show them and install the same files.
 
 Safe to rerun: a file or link it replaces is first moved aside as <file>.bak-<timestamp>.
@@ -94,6 +95,40 @@ def all_plugins() -> list:
     return sorted(p.name for p in (KIT / "plugins").iterdir() if (p / ".claude-plugin").is_dir())
 
 
+def marketplace() -> str:
+    """The kit's marketplace name: the part after @ in its plugins' ids."""
+    return json.loads((KIT / ".claude-plugin" / "marketplace.json").read_text())["name"]
+
+
+def live_settings() -> dict:
+    """The settings.json in place now, {} when there is none or it can't be read."""
+    try:
+        s = json.loads((home() / ".claude" / "settings.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return s if isinstance(s, dict) else {}
+
+
+def last_install() -> dict:
+    """What the last install recorded in STAMP; {} when there was none."""
+    try:
+        s = json.loads((home() / ".claude" / STAMP).read_text())
+    except (OSError, ValueError):
+        return {}
+    return s if isinstance(s, dict) else {}
+
+
+def last_plugins() -> list:
+    """The plugins the last install turned on from its profile; [] for an install from before it kept them."""
+    names = last_install().get("plugins")
+    return names if isinstance(names, list) else []
+
+
+def section(settings: dict, key: str) -> dict:
+    v = settings.get(key)
+    return v if isinstance(v, dict) else {}
+
+
 def current_names(names: list) -> list:
     """Plugin names as the kit ships them now, without repeats."""
     return list(dict.fromkeys(RENAMED_PLUGINS.get(n, n) for n in names))
@@ -111,6 +146,10 @@ def resolve(profile_path: Path | None) -> dict:
     if "kit" in raw and expand(raw["kit"], base).resolve() != KIT:
         raise ProfileError(f"the profile's kit is {raw['kit']}, but this installer is in {KIT}; run that kit's install.sh")
     cfg["kit"] = kit
+    # Where an earlier version of the kit may have pointed links and hooks: this folder, or the one
+    # the last install ran from, when the kit has moved.
+    last = last_install().get("kit")
+    cfg["kits"] = list(dict.fromkeys([str(kit), *([last] if isinstance(last, str) and last else [])]))
 
     cfg["me"] = expand(raw.get("me", "~/.claude/me"), base)
 
@@ -126,6 +165,13 @@ def resolve(profile_path: Path | None) -> dict:
     if unknown:
         raise ProfileError(f"unknown plugin(s) {', '.join(unknown)} (known: all, {', '.join(known)})")
     cfg["plugins"] = list(dict.fromkeys(names))
+
+    # What the person did with /plugin, which Claude Code records in settings.json, stays done: a plugin
+    # of the profile's turned off, and one the profile doesn't name turned on. One the last install turned
+    # on, and the profile no longer names, was taken out of the profile instead.
+    live, at = section(live_settings(), "enabledPlugins"), "@" + marketplace()
+    cfg["off"] = [p for p in cfg["plugins"] if live.get(p + at) is False]
+    cfg["added"] = [p for p in known if live.get(p + at) is True and p not in cfg["plugins"] + last_plugins()]
 
     shell = raw.get("shell") or os.path.basename(os.environ.get("SHELL", ""))
     cfg["shell"] = shell if shell in SHELLS else "none"
@@ -243,6 +289,9 @@ def check_overrides(over, where: Path):
     hooks = over.get("hooks")
     if hooks is not None and not (isinstance(hooks, dict) and all(isinstance(v, list) for v in hooks.values())):
         raise ProfileError("settings overrides: hooks must be an object of lists, one per event")
+    for k in ("enabledPlugins", "extraKnownMarketplaces"):
+        if k in over and not isinstance(over[k], dict):
+            raise ProfileError(f"settings overrides: {k} is {kind(over[k])}, not an object")
     env = over.get("env")
     if env is not None and not (isinstance(env, dict) and all(isinstance(v, str) for v in env.values())):
         raise ProfileError("settings overrides: env must be an object of strings")
@@ -255,10 +304,30 @@ def load_json(path: Path, what: str):
         raise ProfileError(f"{what} {path} is not valid JSON: {e}") from None
 
 
+def own_entries(settings: dict) -> list:
+    """The ids of the kit's own plugins under enabledPlugins."""
+    return [k for k in section(settings, "enabledPlugins") if k.endswith("@" + marketplace())]
+
+
+def own_copy(cfg: dict) -> bool:
+    """True when the kit is the copy Claude Code itself cloned for `/plugin marketplace add`. Claude Code
+    keeps that copy current from its source, so the marketplace entry is left as /plugin wrote it."""
+    clones = os.path.realpath(home() / ".claude" / "plugins" / "marketplaces")
+    return os.path.realpath(cfg["kit"]).startswith(clones + os.sep)
+
+
+def marketplace_entry(cfg: dict):
+    """The kit's entry in extraKnownMarketplaces: this folder, which Claude Code loads the plugins
+    from in place, so an edit or a git pull reaches the next session."""
+    if own_copy(cfg):
+        return section(live_settings(), "extraKnownMarketplaces").get(marketplace())
+    return {"source": {"source": "directory", "path": str(cfg["kit"])}}
+
+
 def render_settings(cfg: dict) -> str:
-    kit = str(cfg["kit"])
+    kit, market = str(cfg["kit"]), marketplace()
     s = substitute(load_json(STARTER / "settings.json", "base settings"), {"__KIT__": kit})
-    derived = {}
+    derived = {"enabledPlugins": {f"{p}@{market}": p not in cfg["off"] for p in cfg["plugins"] + cfg["added"]}}
     if cfg["gotchas"] != home() / ".claude" / "gotchas.md":
         derived["env"] = {"GOTCHAS_FILE": str(cfg["gotchas"])}
     s = merge(s, derived)
@@ -266,7 +335,14 @@ def render_settings(cfg: dict) -> str:
         over = load_json(cfg["settings"], "settings overrides")
         check_overrides(over, cfg["settings"])
         subs = {"__KIT__": kit, "__ME__": str(cfg["me"]), "__HOME__": str(home())}
+        # The kit's own plugins are the profile's and /plugin's to turn on or off: an entry here would
+        # undo what the person does with /plugin on every run.
+        over = dict(over, enabledPlugins={k: v for k, v in section(over, "enabledPlugins").items()
+                                          if k not in own_entries(over)})
         s = merge(s, substitute(over, subs))
+    entry = marketplace_entry(cfg)
+    if entry:  # set last: an override naming another source would be merged into a mix of the two
+        s.setdefault("extraKnownMarketplaces", {})[market] = entry
     return json.dumps(s, indent=2, ensure_ascii=False) + "\n"
 
 
@@ -307,7 +383,7 @@ class Installer:
         self.renamed = set(cfg["renamed"])  # old plugin names this install meets, in the profile or a link
 
     # The plain form of each past-tense verb, for a dry run's "would <verb>".
-    PLANNED = {"wrote": "write", "linked": "link", "unlinked": "unlink", "backed up": "back up",
+    PLANNED = {"wrote": "write", "unlinked": "unlink", "backed up": "back up",
                "ignored": "ignore", "appended": "append", "cloned": "clone"}
 
     def say(self, verb: str, what: str):
@@ -322,13 +398,8 @@ class Installer:
             p.mkdir(parents=True, exist_ok=True)
 
     def aside(self, dest: Path):
-        """Move dest to a backup name that no file has yet. Backups of skills go outside
-        ~/.claude/skills, where Claude Code would load them as skills."""
+        """Move dest to a backup name that no file has yet."""
         folder = dest.parent
-        if folder == home() / ".claude" / "skills":
-            folder = home() / ".claude" / "kit-backups" / "skills"
-            if not self.dry:
-                folder.mkdir(parents=True, exist_ok=True)
         bak, n = folder / f"{dest.name}.bak-{self.stamp}", 1
         while os.path.lexists(bak) or bak in self.taken:
             n += 1
@@ -363,43 +434,58 @@ class Installer:
             dest.write_text(content)
         self.say("wrote", str(dest))
 
-    def link(self, dest: Path, target: Path):
-        if not target.exists():
-            raise ProfileError(f"missing link target: {target}")
-        if dest.is_symlink() and os.readlink(dest) == str(target):
-            self.say("unchanged", str(dest))
-            return
-        if dest.is_symlink() or dest.exists():
-            self.aside(dest)
-        if not self.dry:
-            dest.symlink_to(target)
-        self.say("linked", f"{dest} -> {target}")
-
     # ------------------------------------------------------------ steps
 
-    def skills(self):
-        cfg, skills = self.cfg, home() / ".claude" / "skills"
-        self.mkdir(skills)
-        wanted = {}
-        for p in cfg["plugins"]:
-            d = cfg["kit"] / "plugins" / p / "skills"
-            for s in sorted(d.iterdir()) if d.is_dir() else []:
-                if (s / "SKILL.md").is_file():
-                    wanted[s.name] = s
-        for name, target in wanted.items():
-            self.link(skills / name, target)
-        # A skill dropped from the plugin set: remove only links that point into this kit's plugins.
-        plugins_dir = str(cfg["kit"] / "plugins") + "/"
+    def old_links(self):
+        """Remove the skill links an earlier version of the kit made in ~/.claude/skills: the plugins
+        bring those skills now. Only links into this kit's plugins, or those of the folder it was last installed
+        from; the rest are the person's."""
+        skills = home() / ".claude" / "skills"
+        dirs = [f"{k}/plugins/" for k in self.cfg["kits"]]
         for l in sorted(skills.iterdir()) if skills.is_dir() else []:
-            if l.is_symlink() and l.name not in wanted and os.readlink(l).startswith(plugins_dir):
-                old = os.readlink(l)[len(plugins_dir):].split("/")[0]
+            held = [d for d in dirs if l.is_symlink() and os.readlink(l).startswith(d)]
+            if held:
+                old = os.readlink(l)[len(held[0]):].split("/")[0]
                 if not self.dry:
                     l.unlink()
                 if old in RENAMED_PLUGINS:
                     self.renamed.add(old)
                     self.say("unlinked", f"{l} (its plugin is now {RENAMED_PLUGINS[old]})")
                 else:
-                    self.say("unlinked", f"{l} (its plugin is not in the profile)")
+                    self.say("unlinked", f"{l} (the {old} plugin brings it now)" if old in self.cfg["plugins"]
+                             else f"{l} (its plugin is not in the profile)")
+
+    def plugins(self):
+        """Notes on the plugins: what stays off, what this run turns off, and when they load."""
+        cfg, market, live = self.cfg, marketplace(), live_settings()
+        line = "your profile's plugins line"
+        if cfg["off"]:
+            self.notes.append(f"Turned off with /plugin, so left off: {', '.join(cfg['off'])}. Turn one on again there.")
+        if cfg["added"]:
+            self.notes.append(f"Turned on with /plugin, so left on: {', '.join(cfg['added'])}. "
+                              f"Add them to {line} to have them on another computer too.")
+        new = section(json.loads(self.settings_text), "enabledPlugins")
+        gone = [k.rpartition("@")[0] for k, v in section(live, "enabledPlugins").items()
+                if v is True and k.endswith("@" + market) and k not in new]
+        named = own_entries(load_json(cfg["settings"], "settings overrides")) if cfg["settings"] else []
+        if named:
+            self.notes.append(f"Ignored in {tilde(cfg['settings'])}: {', '.join(named)}. The profile and /plugin turn the "
+                              "kit's plugins on and off; take them out of that file.")
+        if gone:
+            self.notes.append(f"Turned off, because {line} doesn't name them: {', '.join(gone)}. Add one there to keep it.")
+        try:
+            known = json.loads((home() / ".claude" / "plugins" / "known_marketplaces.json").read_text())
+        except (OSError, ValueError):
+            known = {}
+        was = section(section(known, market), "source") if isinstance(known, dict) else {}
+        want = section(marketplace_entry(cfg) or {}, "source")
+        if own_copy(cfg):
+            self.notes.append("This kit is the copy Claude Code keeps for /plugin marketplace add, and Claude Code loads its "
+                              "plugins from copies it fetches. Run /reload-plugins in your next session to fetch them. After "
+                              "a kit update, use Update marketplace on the Marketplaces tab of /plugin.")
+        elif was and want and was != want:
+            self.notes.append("The next session moves the kit's marketplace to this folder; "
+                              "the plugins load from the session after it.")
 
     def personal_layer(self):
         """The layer's CLAUDE.md starts from the template, or from the rules in an existing
@@ -433,7 +519,7 @@ class Installer:
                 old = None
         bak = self.put(dest, new)
         if bak and isinstance(old, dict):
-            lost = dropped(old, json.loads(new))
+            lost = dropped(without_kit(old, self.cfg), json.loads(new))
             if lost:
                 where = self.cfg["settings"] or self.cfg["me"] / OVERRIDES
                 self.notes.append(
@@ -442,7 +528,7 @@ class Installer:
 
     def record_install(self):
         """Record what the settings were built from, so the setup check can tell when the kit
-        has moved since. Kit-owned state: rewritten in place, never backed up."""
+        has moved since, and the next install which plugins this one turned on. Kit-owned state: rewritten in place, never backed up."""
         cfg, dest = self.cfg, home() / ".claude" / STAMP
         if self.dry:
             return  # bookkeeping, not setup: a preview doesn't list it
@@ -458,7 +544,7 @@ class Installer:
         profile = cfg["profile"] or (default_profile() if default_profile().is_file() else None)
         text = json.dumps({"kit": str(cfg["kit"]), "commit": commit, "dirty": dirty,
                            "profile": str(profile) if profile else None,
-                           "me": str(cfg["me"])}, indent=2) + "\n"
+                           "me": str(cfg["me"]), "plugins": cfg["plugins"]}, indent=2) + "\n"
         if dest.is_file() and not dest.is_symlink() and dest.read_text() == text:
             self.say("unchanged", str(dest))
             return
@@ -551,8 +637,9 @@ class Installer:
     def run(self, skip_repos: bool = False):
         self.mkdir(home() / ".claude")
         self.personal_layer()
-        self.skills()
+        self.old_links()
         self.claude_md()
+        self.plugins()  # reads the settings in place before they are replaced
         self.settings()
         self.record_install()
         self.gotchas()
@@ -578,6 +665,27 @@ def read_repos(cfg: dict) -> list:
             raise ProfileError(f"{cfg['repos']} line {n}: expected `<owner/repo> [path]`, got {line!r}")
         out.append((parts[0], cfg["repos_dir"] / (parts[1] if len(parts) > 1 else parts[0].split("/")[1])))
     return out
+
+
+def without_kit(old: dict, cfg: dict) -> dict:
+    """Old settings less what the kit's plugins now bring themselves: the hooks an earlier version of
+    the kit wrote into settings.json, which would run twice if put back, and the plugins' on/off entries."""
+    out, market = copy.deepcopy(old), marketplace()
+    mine = [f"{k}/plugins/" for k in cfg["kits"]]
+
+    def kits(group) -> bool:
+        cmds = [str(h.get("command", "")) for h in group.get("hooks", []) if isinstance(h, dict)] if isinstance(group, dict) else []
+        return bool(cmds) and all(any(m in c for m in mine) for c in cmds)
+
+    for event, groups in list(section(out, "hooks").items()):
+        if isinstance(groups, list):
+            out["hooks"][event] = [g for g in groups if not kits(g)]
+            if groups and not out["hooks"][event]:
+                del out["hooks"][event]
+    for k in [k for k in section(out, "enabledPlugins") if k.endswith("@" + market)]:
+        del out["enabledPlugins"][k]
+    section(out, "extraKnownMarketplaces").pop(market, None)
+    return {k: v for k, v in out.items() if v != {} or old[k] == {}}
 
 
 def dropped(old, new, path: str = "") -> list:
@@ -649,6 +757,7 @@ def main(argv=None) -> int:
     if wrote_profile:
         print(f"  - your profile is {me}/profile, all defaults; edit it and rerun install.sh to change them")
     print(f"  - fill in {me}/CLAUDE.md, your own rules, which ~/.claude/CLAUDE.md imports after the kit's core")
+    print("  - start a new Claude Code session, which loads the plugins; /plugin lists them and turns each on or off")
     if cfg["shell"] != "none":
         print(f"  - open a new terminal (or `source {tilde(rc_file(cfg))}`), then run `claude`")
     return 0

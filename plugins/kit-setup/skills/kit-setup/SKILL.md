@@ -146,18 +146,20 @@ Show, in this order:
    kit's shared rules and then theirs.
 3. **The settings**, in plain words from the JSON's `settings`: how many actions ask first
    (`ask_rules`), that nothing is pre-approved (`allow_rules` empty) unless they named something,
-   which hooks run and that they stay silent until they have something to say, whether the status
-   line is on, and that no model, effort or permission mode is set (`model_effort_or_mode`
+   which plugins are turned on (each brings its own skills and hooks, and the hooks stay silent
+   until they have something to say), whether the status line is on, and that no model, effort or permission mode is set (`model_effort_or_mode`
    empty). Offer the full file and, if asked, show it with `kit_setup.py show --stage $S/stage`,
    never by reading the file.
 4. **What changes on disk**, from `files` and `dry_run`: each file as new, replaced (backed up
-   first, with where the backup goes) or unchanged; the skills that get linked; the lines added
+   first, with where the backup goes) or unchanged; any skill links of an older setup that go,
+   because the plugins bring those skills now; the lines added
    to git's global ignore file and the shell's startup file. Say plainly that nothing has been
    written yet.
 5. **Kept from their current settings** (`carried`): the plugins they installed with `/plugin`
-   (kit-setup among them) and the marketplaces those come from. Claude Code keeps these in
-   `settings.json`, which the installer rebuilds, so `stage` copies them into the overrides;
-   without them kit-setup would be switched off and the kit's own marketplace dropped.
+   from elsewhere and the marketplaces those come from. Claude Code keeps these in
+   `settings.json`, which the installer rebuilds, so `stage` copies them into the overrides. The
+   kit's own plugins, kit-setup among them, aren't listed here: the installer writes them, from the
+   profile and from what the person turned on or off with `/plugin` (the JSON's `settings.plugins`).
 6. **Not kept** (`dropped`): any other setting in their current `settings.json` that the new one
    lacks, in plain words, values as `stage` shows them. The old file is backed up, so nothing is
    lost. To keep one, the person names it, and it goes into `keep` (Step 3) and you stage again.
@@ -166,7 +168,7 @@ Show, in this order:
    an effort level, a permission mode) is kept only on a yes that names that one setting, after
    you've said what it does.
 7. **Notes**: anything in `notes` (a settings file that is a link, an old copy of the kit still
-   loaded by their shell), and each entry of `duplicates` (Step 6).
+   loaded by their shell, a plugin they turned off with `/plugin` that stays off).
 
 Then ask: write these, change something, or stop? Only a clear yes to the preview you just
 showed writes. If you staged again for any reason (a change, a fix, a person coming back later
@@ -196,11 +198,12 @@ Tell the person, briefly:
 
 - What was written and where the backups are, from `apply`'s output.
 - **Start a new session** (or restart the app) so Claude Code loads the new `CLAUDE.md`,
-  settings and skills; this session still runs on the old ones. If they said yes to session
+  settings and plugins; this session still runs on the old ones. If the kit's skills aren't
+  there, type `/reload-plugins` in that session, which fetches them (`apply`'s notes say when this
+  is needed). If they said yes to session
   names, open a new terminal window first.
-- **Duplicates:** if `duplicates` listed plugins that are also installed with `/plugin`, the kit
-  now provides those skills and hooks itself, so each would appear twice. Give the commands to
-  remove the plugin copies (`/plugin uninstall <id>`), and leave running them to the person.
+- **Turning things off:** `/plugin` lists the kit's plugins and turns each on or off, with its
+  skills and hooks together; a rerun of this setup keeps that choice.
 - **What they have now:** the tour (above), from `kit_setup.py tour --kit <kit>`, which now
   reads their new profile. Write each example request about something they mentioned in the
   interview. Then **what to try first**: one of those requests, usually start-task's.

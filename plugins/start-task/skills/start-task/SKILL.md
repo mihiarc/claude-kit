@@ -109,7 +109,7 @@ only when the task is in unfamiliar territory. Gather:
 3. **What this session learned that isn't written down**, the item most often lost: the approach
    that failed and why, the value hard-coded for a reason, the question the user already settled.
    Scan back through the conversation rather than trusting memory.
-4. **How the repo verifies a change** (git path): its `.claude/skills/pr-checks/SKILL.md` (or an older `.claude/skills/verify/SKILL.md`) if it has one, its CI, and its test and build commands. If it has neither, the task's first step is writing one with `verify-setup`; if it has no CI, say so in the record.
+4. **How the repo verifies a change** (git path): its `.claude/skills/pr-checks/SKILL.md` (or an older `.claude/skills/verify/SKILL.md`) if it has one, its CI, and its test and build commands. If it has neither, the task's first step is writing one (the user can type `/verify-setup` for it); if it has no CI, say so in the record.
 5. **The base** (git path): the commit the task starts from. Work that lives only on an unmerged branch or
    in uncommitted files is load-bearing; a worktree holds committed files only.
 6. **The checks that define done**: the test, command, number or figure that shows the task is
