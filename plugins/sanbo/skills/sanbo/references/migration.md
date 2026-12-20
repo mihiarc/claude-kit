@@ -89,8 +89,8 @@ board is still in the old folder. Only the names changed; the board's format did
    into it, which overwrites nothing, and merge by hand any file both hold (`progress.md`, say). A board the user's CLAUDE.md puts elsewhere stays where it is.
 2. **Restart the session under the new name**, `sanbo`, from the board's folder. Tasks still
    running were told to report to `chief-of-staff`: send each the new name.
-3. **Update the user's setup** on their word: `chief-of-staff` in their CLAUDE.md, launchers and
-   profile (the installer reads the old plugin name as `sanbo`). Claude Code keys its memory to
+3. **Update the user's setup** on their word: `chief-of-staff` in their CLAUDE.md, and
+   launchers. Claude Code keys its memory to
    the folder a session starts in, so the old session's memory folder under `~/.claude/projects/`
    moves with it.
 

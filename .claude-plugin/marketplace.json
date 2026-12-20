@@ -5,22 +5,14 @@
     "url": "https://github.com/mihiarc"
   },
   "metadata": {
-    "description": "Skills, hooks and small tools for Claude Code."
+    "description": "A marketplace of Claude Code plugins."
   },
   "renames": {
-    "chief-of-staff": "sanbo"
+    "chief-of-staff": "sanbo",
+    "kit-setup": null,
+    "setup-check": null
   },
   "plugins": [
-    {
-      "name": "kit-setup",
-      "source": "./plugins/kit-setup",
-      "description": "Guided setup of the kit from inside Claude Code: interviews you, shows the CLAUDE.md and settings it would write, writes them only on your yes, backs up what it replaces, and offers the extras. Writes the same files as install.sh."
-    },
-    {
-      "name": "setup-check",
-      "source": "./plugins/setup-check",
-      "description": "Tells you when your Claude Code setup has fallen behind or drifted: the CLI, your plugins and the kit against their latest versions, and what ~/.claude holds that the kit and your personal layer don't. One line at session start when something is behind; it never updates anything itself."
-    },
     {
       "name": "codebase-audit",
       "source": "./plugins/codebase-audit",
