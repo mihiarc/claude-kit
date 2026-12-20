@@ -28,12 +28,14 @@ test suite, linter and any schema check the repo has.
 
 ## How to run it
 
-**Delegate the sweep to an Opus-class subagent** and review its report rather than reading
-every file yourself. The sweep is broad and self-contained; the judgment calls it
-raises are few and come back in the report. Use the brief in `references/agent-brief.md`,
-filling in the repo path, branch, toolchain commands and any repo-specific names that were
-removed in the preceding work (the agent cannot know that `AOI_TYPES` or `session_scope`
-used to exist unless told).
+**Decide who sweeps by size.** When you can read every file yourself without crowding out the
+rest of the task, sweep it yourself with the categories and method below, and still do steps 1 to 3 under "When it
+reports back", reading "the report" as your own sweep. For a larger repo, give
+the sweep to one subagent on a model strong enough to judge what is residue, and review its report
+rather than reading every file again. Use the brief in `references/agent-brief.md`, filling in the
+repo path, branch, toolchain commands and any repo-specific names that were removed in the
+preceding work (the agent cannot know that `AOI_TYPES` or `session_scope` used to exist unless
+told).
 
 While the agent works, list the names you know were removed or renamed in this session and
 send them if you forgot any. When it reports back:
@@ -117,8 +119,8 @@ entirely because they look like ordinary identifiers. For dead code, use an AST 
 pass over every `def` and module-level constant, not only the linter's unused-import rule.
 
 Finish with the repo's full check suite. If the user asked for a commit, make one, with a
-message that states what the tree now is, not what was removed from it, and no attribution
-lines. Never push.
+message that states what the tree now is, not what was removed from it, and that follows the
+user's own rules for commit messages. Never push.
 
 ## Report format
 

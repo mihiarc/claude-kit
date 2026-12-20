@@ -68,7 +68,7 @@ Checked fukukan: 2026-12-08 09:05 · GitHub, sessions
   the user's word. A check is **fresh** until its **freshness lifetime** runs out, then
   **stale**: the terms of HTTP caching (RFC 9111, §4.2,
   https://www.rfc-editor.org/rfc/rfc9111.html#section-4.2), applied to a persona's check. The
-  lifetime is 6 hours (168 for shoki, whose sweep is weekly) unless the user's CLAUDE.md sets one
+  lifetime is 6 hours (192 for shoki, whose sweep is weekly) unless the user's CLAUDE.md sets one
   for the persona; pass it as `COS_FRESH=<persona>=<hours>`. The brief shows each check's age and marks a stale one.
 
 ## Kinds of line

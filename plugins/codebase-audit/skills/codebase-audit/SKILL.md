@@ -79,7 +79,6 @@ Domain/scientific correctness is **not** web-searchable — those still need a d
 
 ## Guardrails
 
-- Be genuinely critical and specific — vague praise or hedged findings aren't useful. But don't manufacture severity; calibrate honestly and mark uncertainty.
+- Don't manufacture severity; calibrate honestly and mark uncertainty.
 - Don't claim something is broken without having read the code path. When you can't fully verify (e.g. behavior depends on a third-party lib's semantics), say "verify" and explain why.
-- Correct yourself if a later finding contradicts an earlier label (e.g. mislabeling a functional bug as "security") — fix it rather than leaving it.
 - Match the repo's reality (its actual tooling/region/conventions), not idealized defaults.

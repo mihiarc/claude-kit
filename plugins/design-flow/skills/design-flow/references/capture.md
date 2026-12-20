@@ -1,7 +1,6 @@
 # Capturing the views, and checking the published page
 
-Learned on a motion task, whose capture scripts lived in that session's scratch folder and are
-gone. What follows is what they did.
+How to capture each view for a review page, and how to check the page once it is published.
 
 ## The phone view
 

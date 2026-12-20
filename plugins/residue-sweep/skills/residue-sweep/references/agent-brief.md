@@ -1,7 +1,7 @@
 # Subagent brief for a residue sweep
 
-Fill the bracketed fields and send to an Opus-class agent. Keep the categories and the
-"do not" list intact; they are the contract.
+Fill the bracketed fields and send it to one subagent on a model strong enough to judge what is
+residue. Keep the categories and the "do not" list intact; they are the contract.
 
 ---
 
@@ -51,7 +51,8 @@ Method: run [skill path]/scripts/residue_grep.sh [repo] as a starting list, then
 file top to bottom anyway.
 
 Finish: full check suite (paste output verbatim), `git diff --stat`. [If the user asked for a
-commit: one commit with a concise message stating what the tree now is, no attribution lines.
+commit: one commit with a concise message stating what the tree now is, following the user's own
+rules for commit messages.
 Otherwise leave the changes uncommitted.] Never push. Report: verification
 output verbatim; one line per file grouped by category (trivial ones grouped); items left
 deliberately with reasons; open items moved to README.

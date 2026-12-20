@@ -38,8 +38,8 @@ is logged.
 
 ## What others owe the user
 
-**A `Waiting on <person>:` line** holds what a person owes by mail, Slack or a meeting, with a
-check date: `- Waiting on Dana: the plot IDs (Gmail <id>), check 2026-12-21`. A pull request
+**A `Waiting on <person> (check <date>):` line** holds what a person owes by mail, Slack or a
+meeting: `- Waiting on Dana (check 2026-12-21): the plot IDs (Gmail <id>)`. A pull request
 review or an issue answer someone owes stays in GitHub, where fukukan reads it, with no board line.
 
 - **At its check date**, read the thread. When it arrived, the line becomes what the user now does

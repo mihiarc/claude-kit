@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Scan, checksum and (optionally) zip what is about to leave the machine.
 
-    python package.py FILE [FILE ...]          # single-file or few-file handoffs
-    python package.py DIR --zip [--sums]       # zipped-folder handoffs
+    python3 package.py FILE [FILE ...]          # single-file or few-file handoffs
+    python3 package.py DIR --zip [--sums]       # zipped-folder handoffs
 
 * Scans every file for what should not leave the machine. Blocking (exit 1):
   symlinks and likely secrets (key files, AWS/GitHub/Slack tokens, private keys,

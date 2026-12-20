@@ -180,8 +180,8 @@ Reopen every file from disk with the reader their tool uses, not the object you 
 Then scan and record:
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/package.py" <file> [<file> ...]  # one or a few files
-python "${CLAUDE_SKILL_DIR}/scripts/package.py" <folder> --zip       # zip shape
+python3 "${CLAUDE_SKILL_DIR}/scripts/package.py" <file> [<file> ...]  # one or a few files
+python3 "${CLAUDE_SKILL_DIR}/scripts/package.py" <folder> --zip       # zip shape
 ```
 
 The script blocks on likely secrets and symlinks, and warns about home-directory paths (including

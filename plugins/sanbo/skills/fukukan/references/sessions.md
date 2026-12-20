@@ -101,7 +101,8 @@ under "Closed tasks waiting on their result" or "Closed tasks whose result is re
    merged at the branch's head: `gh pr view <n> --json state,headRefOid` shows `MERGED` and a
    `headRefOid` equal to the worktree's `git rev-parse HEAD`. For other work, `git fetch --prune`,
    then `git rev-list --count origin/<branch>..HEAD` is 0 (compare against `origin/<branch>`,
-   since worktree branches often have no upstream; a missing `origin/<branch>` fails the check).
+   since worktree branches often have no upstream; a missing `origin/<branch>` or unpushed commits
+   fail the check, unless the user said to discard that task's work).
    If any check fails, report what's left instead of stopping the session or deleting anything.
 2. **Stop it**: `claude stop <id>`. An interactive session has no id; ask the user to exit it.
 3. **Hand it to shoki for its result.** Mark its line closed, keeping any mark it already has:
