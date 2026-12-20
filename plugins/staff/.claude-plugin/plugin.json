@@ -1,0 +1,5 @@
+{
+  "name": "staff",
+  "description": "A thinking partner to talk to, run as its own session, with two read-only helpers: one reads mail and calendar, one reports what got finished from git and GitHub.",
+  "dependencies": ["task"]
+}
