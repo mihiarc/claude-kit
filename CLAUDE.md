@@ -8,6 +8,8 @@ This repo is public. Its plugins are written for how its maintainer works, and o
 2. **A clear on and off.** The README says what changes when it is on and what is gone when it is off. Anything a hook does unasked is named there.
 3. **A real use.** It has done a job its maintainer needed, named in the PR that adds it.
 
+Rules don't belong here. Something that is true whenever it comes up, and fits in a few lines, goes in the maintainer's own `~/.claude/rules/`, because a plugin can't ship rules ([docs](https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/)). A plugin holds a job to run, a role to talk to, or a check that must hold every time.
+
 A plugin carries no instructions for another plugin that may be off. One that can't work without another lists it under `dependencies` in its `plugin.json` ([docs](https://code.claude.com/docs/en/plugins/dependencies.md)).
 
 ## Keeping private terms out
