@@ -1,13 +1,12 @@
 ---
 name: close
-description: Close a finished or dropped task. Checks that nothing would be lost, says where the result is, then removes SPEC.md, progress.txt and the task's own worktree and branch
+description: Close a finished or dropped task. Checks that nothing would be lost, says where the result is, then removes SPEC.md, progress.txt and the task's own worktree and branch. Use when every check in the task's definition of done has passed, or when the person asks to close or drop a task
 argument-hint: "[folder, if not this one] [dropped]"
-disable-model-invocation: true
 ---
 
 Close the task in this folder, unless another is named here: $ARGUMENTS
 
-Running this skill is the person's word to remove what step 3 names, and only if step 1 finds nothing that would be lost.
+Run this without being asked only when every check in the definition of done has passed. A task is dropped only on the person's word. Either way, remove what step 3 names only if step 1 finds nothing that would be lost.
 
 ## 1. Check that nothing would be lost
 

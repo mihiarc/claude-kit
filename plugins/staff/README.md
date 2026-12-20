@@ -6,7 +6,7 @@ A thinking partner to talk to, with two helpers that read for it.
 claude --agent staff:sanbo
 ```
 
-- `sanbo` is the session you talk to. It runs in place of Claude Code's usual instructions. It talks a question through with you and does none of the work itself: anything that changes something becomes a task. It settles the spec with `/task:start`, tells you the model and effort it would use, and once you agree it launches the session in the background with `claude --bg` and tells you the id. `claude attach <id>` opens that session and `claude stop <id>` stops it.
+- `sanbo` is the session you talk to. It runs in place of Claude Code's usual instructions. It talks a question through with you, and hands a task that can be framed as a `/goal` to a fresh session. It settles the spec with `/task:start`, tells you the model and effort it chose by its own judgement, and once you agree it launches the session in the background with `claude --bg` and tells you the id. `claude attach <id>` opens that session and `claude stop <id>` stops it. When a session it launched is waiting on you, it says so and, on macOS, opens that session in a new Terminal window. Its instructions don't stop it making a change itself; your permission settings do.
 - `hisho` reads mail and calendar for `sanbo`. Its tool list names the reading tools of the Gmail and Google Calendar connectors of claude.ai and nothing that sends, drafts or changes. With no connector in the session it says so and reports nothing.
 - `shoki` tells `sanbo` what got finished, from git and GitHub only: commits, merged pull requests and closed issues. It needs the shell for `git` and `gh`, so its tool list can't stop a command that writes. Its instructions do, and so do your permission settings.
 
