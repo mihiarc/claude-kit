@@ -28,8 +28,9 @@ any the user's rules file leaves out, on a mid-tier model, merges draft entries 
   beyond what `worklog.py commits` runs itself.
 - **Sign-in.** The run first tries the normal sign-in, which reaches the claude.ai connectors but
   expires every few weeks. When that fails, it falls back to a long-lived `claude setup-token`
-  token saved in the keychain as `claude-oauth-token` (the kit's `kit-secret save
-  claude-oauth-token`), which signs in but reaches no connectors: that run sweeps code, finished
+  token saved in the keychain as `claude-oauth-token` (`security
+  add-generic-password -U -a "$USER" -s claude-oauth-token -w` asks for it, and replaces an old
+  one), which signs in but reaches no connectors: that run sweeps code, finished
   tasks and transcripts only, and the notification says so. Then run `claude auth login`, and
   sweep the week again in a shoki session. Each transcript's first line records `auth=`.
 - **Connectors.** The allowed tools in `weekly.sh` name the common claude.ai connectors' read
