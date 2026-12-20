@@ -10,7 +10,15 @@
   "renames": {
     "chief-of-staff": "sanbo",
     "kit-setup": null,
-    "setup-check": null
+    "setup-check": null,
+    "start-task": "task",
+    "verify-setup": null
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "task",
+      "source": "./plugins/task",
+      "description": "Run one task in its own session: settle the spec, start, and close. Refuses a pull request that does not say how it was verified."
+    }
+  ]
 }

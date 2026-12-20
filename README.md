@@ -6,6 +6,7 @@ Each plugin has one purpose, and the table says what changes when it is on and w
 
 | Plugin | Purpose | On | Off |
 |---|---|---|---|
+| [`task`](plugins/task) | Run one task in its own session, from an agreed spec to a closed task. | `/task:start` settles a spec with you, writes `SPEC.md` and `progress.txt`, and gives the command that starts a fresh session on it; Claude can run it when you ask to start a task. `/task:close` runs only when you type it, and removes what start made once nothing would be lost. Unasked, in every repo: before Claude runs a `gh` command, a hook refuses `gh pr create` when the body has no line starting `Verified by:`. | The two commands and the PR check are gone. What an open task made stays until you remove it: its `SPEC.md` and `progress.txt`, its worktree and branch, and four lines in the repo's `.git/info/exclude`. |
 
 ## Install
 

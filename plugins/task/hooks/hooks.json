@@ -1,0 +1,19 @@
+{
+  "description": "Refuse `gh pr create` when the body has no `Verified by:` line",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/pr_check.py\" || exit 1",
+            "onFailure": "continue",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
