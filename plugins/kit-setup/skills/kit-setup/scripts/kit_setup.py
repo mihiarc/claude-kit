@@ -280,6 +280,9 @@ def stage(kit: Path, answers: dict, personal: str, out: Path) -> dict:
         bad = [n for n in names if n not in known]
         if bad:
             raise SetupError(f"unknown plugin(s) {', '.join(bad)} (known: {', '.join(known)})")
+        # A profile that said `all` named this plugin too. Naming fewer now isn't a wish to turn it off.
+        if PLUGIN in ki.last_plugins() and PLUGIN not in names:
+            names.append(PLUGIN)
         text = set_key(text, "plugins", " ".join(names))
     if "shell" in answers:
         if answers["shell"] not in ki.SHELLS:
@@ -299,8 +302,9 @@ def stage(kit: Path, answers: dict, personal: str, out: Path) -> dict:
             raise SetupError(f"{tilde(target)} is not a JSON object")
     # Claude Code itself keeps the plugins the person installed with /plugin, and the marketplaces
     # they come from, in ~/.claude/settings.json, which the installer rebuilds from the base and the
-    # overrides. Carry them into the overrides, or the rebuild would turn kit-setup off and drop the
-    # marketplace that holds the kit. The current settings.json is the truth for these keys.
+    # overrides. Carry them into the overrides, or the rebuild would drop them. The current settings.json
+    # is the truth for these keys. The kit's own entries are left out, because the installer writes
+    # them itself, from the profile and from what the person turned on or off with /plugin.
     current = {}
     settings_path = home() / ".claude" / "settings.json"
     if settings_path.is_file():  # follows a link, such as one into a dotfiles repo
@@ -310,8 +314,10 @@ def stage(kit: Path, answers: dict, personal: str, out: Path) -> dict:
             current = {}
         current = current if isinstance(current, dict) else {}
         for k in CARRIED:
-            if isinstance(current.get(k), dict) and current[k]:
-                over[k] = current[k]
+            kept = {n: v for n, v in ki.section(current, k).items()
+                    if n != ki.marketplace() and not n.endswith("@" + ki.marketplace())}
+            if kept:
+                over[k] = kept
             else:
                 over.pop(k, None)
     if "statusline" in answers:
@@ -399,12 +405,16 @@ def stage(kit: Path, answers: dict, personal: str, out: Path) -> dict:
         if missing:
             notes.append(f"{len(missing)} line(s) of your current ~/.claude/CLAUDE.md are not in your new CLAUDE.md; "
                          "it will be backed up, not carried over")
+    staged = ki.resolve(out / "staged-profile")
+    if staged["off"]:
+        notes.append(f"turned off with /plugin, so left off: {', '.join(staged['off'])}; /plugin turns one on again")
     settings = json.loads((rendered / "settings.json").read_text())
     perms = settings.get("permissions", {})
     summary = {
         "allow_rules": perms.get("allow", []),
         "ask_rules": len(perms.get("ask", [])),
         "deny_rules": len(perms.get("deny", [])),
+        "plugins": sorted(k for k, v in ki.section(settings, "enabledPlugins").items() if v is True),
         "hooks": sorted(settings.get("hooks", {})),
         "status_line": "statusLine" in settings,
         "model_effort_or_mode": [k for k in ("model", "effortLevel") if k in settings]
@@ -413,36 +423,14 @@ def stage(kit: Path, answers: dict, personal: str, out: Path) -> dict:
     dry_lines = [l for l in dry.stdout.splitlines()
                  if l.startswith("would ") and tilde(me / "CLAUDE.md") not in l]
     carried = {k: sorted(over[k]) for k in CARRIED if over.get(k)}
-    dropped = dropped_masked(current, settings) if current else []
+    dropped = dropped_masked(ki.without_kit(current, staged), settings) if current else []
     watched = {str(d): fingerprint(d) for d, _ in pairs}
     info = {"kit": str(kit), "me": str(me), "profile": str(profile_path), "overrides": str(target),
             "write_overrides": write_over, "files": files, "dry_run": dry_lines, "notes": notes,
             "carried": carried, "dropped": dropped, "old_shell_lines": old_lines, "watched": watched,
-            "settings": summary, "duplicates": duplicate_plugins(kit, raw, ki)}
+            "settings": summary}
     (out / "stage.json").write_text(json.dumps(info, indent=2))
     return info
-
-
-def duplicate_plugins(kit: Path, raw: dict, ki) -> list:
-    """Kit plugins that are both linked by the profile and installed with /plugin."""
-    exe = shutil.which("claude")
-    if not exe:
-        return []
-    names = ki.current_names(raw.get("plugins", " ".join(ki.DEFAULT_PLUGINS)).replace(",", " ").split())
-    names = ki.all_plugins() if names == ["all"] else names
-    mkts = {n for n, loc in marketplaces() if loc.resolve() == kit.resolve()} or {"claude-kit"}
-    try:
-        r = subprocess.run([exe, "plugin", "list", "--json"], capture_output=True, text=True, timeout=60)
-        data = json.loads(r.stdout) if r.returncode == 0 else []
-    except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError):
-        return []
-    out = []
-    for p in data:
-        pid = p.get("id", "") if isinstance(p, dict) else ""
-        name, _, mkt = pid.partition("@")
-        if mkt in mkts and name in names and name != PLUGIN:
-            out.append(pid)
-    return out
 
 
 # ---------------------------------------------------------------- apply
@@ -649,7 +637,7 @@ def tour_text(t: dict) -> str:
         for p in on:
             lines += rows(p)
     else:
-        lines.append(f"Not set up yet ({t['profile']}). In the kit, * = linked by the setup unless the person says otherwise:")
+        lines.append(f"Not set up yet ({t['profile']}). In the kit, * = turned on by the setup unless the person says otherwise:")
         for p in t["plugins"]:
             lines += rows(p, "*" if p["default"] else "")
         off = []
@@ -696,7 +684,7 @@ def main(argv=None) -> int:
             return 0
         if args.cmd == "tour":
             # The kit given, else the one find-kit finds, else the kit this script sits in (a
-            # checkout loaded with --plugin-dir or a linked skill folder): the tour only reads.
+            # checkout loaded with --plugin-dir): the tour only reads.
             own = Path(__file__).resolve().parents[5]
             found = None if args.kit else find_kit()["kit"]
             kit = args.kit or (Path(found) if found else None) or (own if kit_state(own) == "ok" else None)

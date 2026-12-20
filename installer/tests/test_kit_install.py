@@ -159,7 +159,8 @@ class TestMerge(unittest.TestCase):
 
     def test_override_shapes(self):
         for over in ([], {"permissions": []}, {"permissions": {"allow": "Bash(x)"}}, {"permissions": {"deny": [1]}},
-                     {"hooks": {"Stop": {}}}, {"hooks": []}, {"env": {"A": 1}}):
+                     {"hooks": {"Stop": {}}}, {"hooks": []}, {"env": {"A": 1}}, {"enabledPlugins": None},
+                     {"extraKnownMarketplaces": []}):
             with self.assertRaises(ki.ProfileError, msg=over):
                 ki.check_overrides(over, Path("o.json"))
         ki.check_overrides({"permissions": {"allow": ["Bash(x)"]}, "hooks": {"Stop": []}, "env": {"A": "1"}}, Path("o"))
@@ -215,11 +216,6 @@ class TestMerge(unittest.TestCase):
                 inst.aside(f)
             baks = sorted(home.glob("f.bak-*"))
             self.assertEqual(sorted(b.read_text() for b in baks), ["first", "second", "third"])
-            skill = home / ".claude" / "skills" / "s"
-            skill.mkdir(parents=True)
-            inst.aside(skill)
-            self.assertEqual(list((home / ".claude" / "skills").iterdir()), [])
-            self.assertTrue((home / ".claude" / "kit-backups" / "skills" / "s.bak-20000101-000000").is_dir())
         finally:
             os.environ["HOME"] = old
             shutil.rmtree(home, ignore_errors=True)
@@ -235,7 +231,75 @@ class TestRender(ScratchHome):
         for k in ("model", "effortLevel", "env"):
             self.assertNotIn(k, s)
         self.assertNotIn("defaultMode", s["permissions"])
-        self.assertIn(str(KIT) + "/plugins/papercuts/hooks/gotcha_hints.py", text)
+        # The plugins bring their own hooks: one in settings.json as well would run twice.
+        self.assertNotIn("/plugins/", json.dumps(s["hooks"]))
+        self.assertEqual(s["enabledPlugins"], {f"{p}@claude-kit": True for p in ki.DEFAULT_PLUGINS})
+        self.assertEqual(s["extraKnownMarketplaces"],
+                         {"claude-kit": {"source": {"source": "directory", "path": str(KIT)}}})
+
+    def test_every_hook_is_in_its_plugin(self):
+        """Every hook script the kit ships is run by its plugin's hooks.json, and does nothing when the
+        script is missing: python3 exits 2 then, which Claude Code reads as "block this tool call"."""
+        seen = []
+        for f in sorted((KIT / "plugins").glob("*/hooks/hooks.json")):
+            for groups in json.loads(f.read_text())["hooks"].values():
+                for h in (h for g in groups for h in g["hooks"]):
+                    r = subprocess.run(["/bin/sh", "-c", h["command"]], input="{}", capture_output=True, text=True,
+                                       env=dict(CLEAN_ENV, CLAUDE_PLUGIN_ROOT=str(self.home / "gone")))
+                    self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""), h["command"])
+                    seen.append(f.parents[1].name)
+        self.assertEqual(sorted(set(seen)), ["papercuts", "sanbo", "setup-check", "start-task", "verify-setup"])
+
+    def live(self, settings: dict):
+        (self.home / ".claude").mkdir(exist_ok=True)
+        (self.home / ".claude" / "settings.json").write_text(json.dumps(settings))
+
+    def test_a_plugin_turned_off_stays_off(self):
+        self.live({"enabledPlugins": {"papercuts@claude-kit": False, "sanbo@claude-kit": True, "x@y": False}})
+        s = json.loads(ki.render_settings(ki.resolve(self.profile("me = .\nplugins = papercuts sanbo\n"))))
+        self.assertEqual(s["enabledPlugins"], {"papercuts@claude-kit": False, "sanbo@claude-kit": True})
+
+    def test_marketplace_source(self):
+        """An override naming another source for the kit's marketplace doesn't mix with the kit's folder,
+        and the copy Claude Code keeps for /plugin marketplace add keeps the entry /plugin wrote."""
+        github = {"claude-kit": {"source": {"source": "github", "repo": "o/claude-kit"}}}
+        p = self.profile("me = .\n")
+        (p.parent / "settings.overrides.json").write_text(json.dumps({"extraKnownMarketplaces": dict(github, other={"source": {}})}))
+        s = json.loads(ki.render_settings(ki.resolve(p)))
+        self.assertEqual(s["extraKnownMarketplaces"],
+                         {"claude-kit": {"source": {"source": "directory", "path": str(KIT)}}, "other": {"source": {}}})
+        self.live({"extraKnownMarketplaces": github})
+        cfg = dict(ki.resolve(None), kit=self.home / ".claude" / "plugins" / "marketplaces" / "claude-kit")
+        self.assertEqual(json.loads(ki.render_settings(cfg))["extraKnownMarketplaces"], github)
+
+        self.assertIn("/reload-plugins", self.notes(cfg))
+
+    def notes(self, cfg) -> str:
+        inst = ki.Installer(cfg, dry=True)
+        inst.plugins()
+        return " ".join(inst.notes)
+
+    def test_overrides_cannot_pin_a_kit_plugin(self):
+        """An override for a kit plugin would undo /plugin on every run: ignored, and said so."""
+        self.live({"enabledPlugins": {"papercuts@claude-kit": False, "kit-setup@claude-kit": True}})
+        p = self.profile("me = .\nplugins = papercuts sanbo\n")
+        (p.parent / "settings.overrides.json").write_text(json.dumps({"enabledPlugins": {
+            "papercuts@claude-kit": True, "sanbo@claude-kit": False, "kit-setup@claude-kit": True, "x@y": True}}))
+        cfg = ki.resolve(p)
+        self.assertEqual(json.loads(ki.render_settings(cfg))["enabledPlugins"], {
+            "papercuts@claude-kit": False, "sanbo@claude-kit": True, "kit-setup@claude-kit": True, "x@y": True})
+        self.assertIn("Ignored in ~/layer/settings.overrides.json: papercuts@claude-kit, sanbo@claude-kit", self.notes(cfg))
+
+    def test_without_kit(self):
+        cfg = ki.resolve(None)
+        old_hook = {"matcher": "Bash", "hooks": [{"command": f'f="{KIT}/plugins/papercuts/hooks/gotcha_hints.py"; python3 -I "$f"'}]}
+        mine = {"matcher": "Bash", "hooks": [{"command": "my-hook"}]}
+        old = {"hooks": {"PreToolUse": [old_hook, mine], "PostToolUse": [old_hook]}, "theme": "dark",
+               "enabledPlugins": {"sanbo@claude-kit": True, "x@y": True}, "extraKnownMarketplaces": {"claude-kit": {}}, "env": {}}
+        before = json.dumps(old)
+        self.assertEqual(ki.without_kit(old, cfg), {"hooks": {"PreToolUse": [mine]}, "theme": "dark",
+                                                    "enabledPlugins": {"x@y": True}, "env": {}})
+        self.assertEqual(json.dumps(old), before, "the old settings were changed")
 
     def test_overrides_and_gotchas(self):
         p = self.profile("me = .\ngotchas = g.md\n")
@@ -323,7 +387,7 @@ class EndToEnd:
         out = self.install("--skip-repos").stdout
         self.assertEqual(tree(self.home), first)
         self.assertFalse([k for k in first if ".bak-" in k])
-        for verb in ("wrote ", "linked ", "backed up", "appended", "ignored"):
+        for verb in ("wrote ", "unlinked ", "backed up", "appended", "ignored"):
             self.assertNotIn(verb, out)
 
     def test_newcomer_result(self):
@@ -334,14 +398,13 @@ class EndToEnd:
         self.assertTrue((c / "me" / "CLAUDE.md").is_file())
         self.assertTrue((c / "me" / "profile").is_file())
         self.assertEqual((c / "gotchas.md").read_text(), (self.kit / "starter" / "gotchas.md").read_text())
-        links = sorted(p.name for p in (c / "skills").iterdir())
-        self.assertEqual(links, sorted(["start-task", "wrap-up-task", "sanbo", "fukukan", "hisho", "shoki", "staff", "verify-setup", "papercut-sweep", "setup-check"]))
+        self.assertFalse((c / "skills").exists(), "the plugins bring the skills")
         stamp = json.loads((c / "kit-install.json").read_text())
         self.assertEqual((stamp["kit"], stamp["me"], stamp["profile"]),
                          (str(self.kit), str(c / "me"), str(c / "me" / "profile")))
-        for l in (c / "skills").iterdir():
-            self.assertTrue((l / "SKILL.md").is_file(), l)
         s = json.loads((c / "settings.json").read_text())
+        self.assertEqual(s["extraKnownMarketplaces"]["claude-kit"]["source"], {"source": "directory", "path": str(self.kit)})
+        self.assertEqual(s["enabledPlugins"], {f"{p}@claude-kit": True for p in ki.DEFAULT_PLUGINS})
         perms = s.get("permissions", {})
         allow = " ".join(perms.get("allow", []))
         self.assertNotIn("git push", allow)
@@ -353,9 +416,16 @@ class EndToEnd:
         self.assertLessEqual(set(ki.GITIGNORE), set(gi))
 
     def test_hooks_idle(self):
-        """Each hook in the installed settings exits 0 and says nothing on an ordinary call."""
+        """Each hook an install turns on, from the settings and from the plugins they enable, exits 0
+        and says nothing on an ordinary call."""
         self.install()
         s = json.loads((self.home / ".claude" / "settings.json").read_text())
+        sources = [(s["hooks"], self.env)]
+        for p in s["enabledPlugins"]:
+            root = self.kit / "plugins" / p.partition("@")[0]
+            if (root / "hooks" / "hooks.json").is_file():
+                sources.append((json.loads((root / "hooks" / "hooks.json").read_text())["hooks"],
+                                dict(self.env, CLAUDE_PLUGIN_ROOT=str(root))))
         events = {
             "PreToolUse": {"tool_name": "Bash", "tool_input": {"command": "ls"}},
             "PostToolUse": {"tool_name": "Bash", "tool_input": {"command": "ls"}, "tool_response": {"stdout": ""}},
@@ -363,17 +433,16 @@ class EndToEnd:
             "SessionStart": {"source": "compact"},
         }
         ran = 0
-        for event, groups in s["hooks"].items():
-            for g in groups:
-                for h in g["hooks"]:
-                    payload = dict(events[event], hook_event_name=event, session_id="t", cwd=str(self.home))
-                    r = subprocess.run(["/bin/sh", "-c", h["command"]], input=json.dumps(payload),
-                                       env=self.env, capture_output=True, text=True, timeout=60)
-                    self.assertEqual(r.returncode, 0, (h["command"], r.stderr))
-                    if event != "SessionStart":
-                        self.assertEqual(r.stdout + r.stderr, "", h["command"])
-                    ran += 1
-        self.assertGreaterEqual(ran, 4)
+        for hooks, env in sources:
+            for event, h in ((e, h) for e, groups in hooks.items() for g in groups for h in g["hooks"]):
+                payload = dict(events[event], hook_event_name=event, session_id="t", cwd=str(self.home))
+                r = subprocess.run(["/bin/sh", "-c", h["command"]], input=json.dumps(payload),
+                                   env=env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, 0, (h["command"], r.stderr))
+                if event != "SessionStart":
+                    self.assertEqual(r.stdout + r.stderr, "", h["command"])
+                ran += 1
+        self.assertEqual(ran, 8)
 
     def test_shell(self):
         self.install()
@@ -396,7 +465,7 @@ class EndToEnd:
         out = self.install().stdout
         baks = sorted(p.name.split(".bak-")[0] for p in c.glob("*.bak-*"))
         self.assertEqual(baks, ["CLAUDE.md", "settings.json"])
-        for line in ('model = "x"', 'permissions.allow = ["Bash(ls)"]', "enabledPlugins = "):
+        for line in ('model = "x"', 'permissions.allow = ["Bash(ls)"]', "enabledPlugins.p@m = true"):
             self.assertIn(line, out)
         self.assertIn("add them to ~/.claude/me/settings.overrides.json", out)
         # The old CLAUDE.md's rules become the personal layer's file, which the new one imports.
@@ -413,15 +482,57 @@ class EndToEnd:
         self.assertEqual([p.read_text() for p in c.glob("CLAUDE.md.bak-*")], ["old\n"])
         self.assertIn("Your previous ~/.claude/CLAUDE.md is at ~/.claude/CLAUDE.md.bak-", out)
 
-    def test_own_skill_moved_outside_skills(self):
-        own = self.home / ".claude" / "skills" / "start-task"
+    def test_upgrade_from_links(self):
+        """An install whose skills were links and whose hooks were in settings.json moves over: the kit's
+        links go, the person's own skills stay, and the old hooks aren't offered back."""
+        c = self.home / ".claude"
+        own = c / "skills" / "start-task"
         own.mkdir(parents=True)
         (own / "SKILL.md").write_text("mine")
-        self.install()
-        skills = sorted(p.name for p in (self.home / ".claude" / "skills").iterdir())
-        self.assertFalse([s for s in skills if ".bak-" in s], skills)
-        baks = list((self.home / ".claude" / "kit-backups" / "skills").iterdir())
-        self.assertEqual([(b / "SKILL.md").read_text() for b in baks], ["mine"])
+        for plugin, skill in (("sanbo", "hisho"), ("papercuts", "papercut-sweep"), ("word-test", "word-test")):
+            (c / "skills" / skill).symlink_to(self.kit / "plugins" / plugin / "skills" / skill)
+        hook = {"matcher": "Bash", "hooks": [{"type": "command", "command": f'python3 "{self.kit}/plugins/papercuts/hooks/gotcha_hints.py"'}]}
+        (c / "settings.json").write_text(json.dumps({"hooks": {"PreToolUse": [hook]}, "theme": "dark",
+                                                     "enabledPlugins": {"word-test@claude-kit": True}}))  # by /plugin
+        out = self.install("--skip-repos").stdout
+        self.assertEqual([p.name for p in (c / "skills").iterdir()], ["start-task"])
+        self.assertEqual((own / "SKILL.md").read_text(), "mine")
+        self.assertIn("(the papercuts plugin brings it now)", out)
+        self.assertIn('theme = "dark"', out)
+        self.assertNotIn("gotcha_hints", out)
+        self.assertIn("Turned on with /plugin, so left on: word-test.", out)
+        self.assertIs(json.loads((c / "settings.json").read_text())["enabledPlugins"]["word-test@claude-kit"], True)
+
+    def test_upgrade_from_another_folder(self):
+        """The kit moved since the last install: its old folder's links and hooks go too."""
+        c, old = self.home / ".claude", self.home / "old-kit"
+        (c / "skills").mkdir(parents=True)
+        (c / "skills" / "hisho").symlink_to(old / "plugins" / "sanbo" / "skills" / "hisho")
+        hook = {"matcher": "Bash", "hooks": [{"type": "command", "command": f'python3 "{old}/plugins/papercuts/hooks/gotcha_hints.py"'}]}
+        (c / "settings.json").write_text(json.dumps({"hooks": {"PreToolUse": [hook]}}))
+        (c / "kit-install.json").write_text(json.dumps({"kit": str(old)}))
+        out = self.install("--skip-repos").stdout
+        self.assertEqual(list((c / "skills").iterdir()), [])
+        self.assertNotIn("gotcha_hints", out)
+
+    def test_plugin_choices_survive_a_rerun(self):
+        self.install("--skip-repos")
+        f = self.home / ".claude" / "settings.json"
+        s = json.loads(f.read_text())
+        s["enabledPlugins"].update({"papercuts@claude-kit": False, "word-test@claude-kit": True})
+        f.write_text(json.dumps(s, indent=2) + "\n")
+        out = self.install("--skip-repos").stdout
+        self.assertEqual(json.loads(f.read_text()), s)
+        self.assertIn("Turned off with /plugin, so left off: papercuts.", out)
+
+    def test_marketplace_moving_folder_is_noted(self):
+        d = self.home / ".claude" / "plugins"
+        d.mkdir(parents=True)
+        (d / "known_marketplaces.json").write_text(json.dumps({"claude-kit": {"source": {"source": "github", "repo": "o/r"}}}))
+        self.assertIn("the plugins load from the session after it", self.install("--skip-repos").stdout)
+        (d / "known_marketplaces.json").write_text(json.dumps(
+            {"claude-kit": {"source": {"source": "directory", "path": str(self.kit)}}}))
+        self.assertNotIn("the session after it", self.install("--skip-repos").stdout)
 
     def test_bad_overrides_write_nothing(self):
         layer = self.home / "layer"
@@ -444,8 +555,8 @@ class EndToEnd:
         (c / "skills").mkdir()
         (c / "skills" / "chief-of-staff").symlink_to(self.kit / "plugins" / "chief-of-staff" / "skills" / "chief-of-staff")
         out = self.install("--skip-repos").stdout
-        self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()), ["fukukan", "hisho", "sanbo", "shoki", "staff"])
-        self.assertTrue((c / "skills" / "sanbo" / "SKILL.md").is_file())
+        self.assertEqual(list((c / "skills").iterdir()), [])
+        self.assertEqual(json.loads((c / "settings.json").read_text())["enabledPlugins"], {"sanbo@claude-kit": True})
         self.assertIn("The chief-of-staff plugin is now sanbo. Change it on your profile's plugins line.", out)
 
     def test_a_default_profile_install_is_told_of_a_rename(self):
@@ -475,13 +586,15 @@ class EndToEnd:
         self.assertFalse((c / "me").exists())
         self.assertEqual((c / "CLAUDE.md").read_text().splitlines()[1], "@~/layer/CLAUDE.md")
         self.assertIn('source "$HOME/layer/rc.sh"', self.rc().read_text())
-        n_all = len(list((c / "skills").iterdir()))
-        self.assertGreater(n_all, 4)
-        # Narrowing the plugin set removes the other kit links and leaves a link of the person's own.
+        self.assertEqual(len(s["enabledPlugins"]), len(ki.all_plugins()))
+        # Narrowing the plugin set turns the others off and leaves a link of the person's own.
+        (c / "skills").mkdir()
         (c / "skills" / "own").symlink_to(layer)
         (layer / "profile").write_text("me = .\nplugins = papercuts\n")
-        self.install("--profile", str(layer / "profile"))
-        self.assertEqual(sorted(p.name for p in (c / "skills").iterdir()), ["own", "papercut-sweep"])
+        out = self.install("--profile", str(layer / "profile")).stdout
+        self.assertEqual([p.name for p in (c / "skills").iterdir()], ["own"])
+        self.assertIn("Turned off, because your profile's plugins line doesn't name them: app-ux-walkthrough,", out)
+        self.assertEqual(json.loads((c / "settings.json").read_text())["enabledPlugins"], {"papercuts@claude-kit": True})
 
     def test_dry_run(self):
         r = self.install("--dry-run")
@@ -490,7 +603,7 @@ class EndToEnd:
         planned = [l for l in r.stdout.splitlines() if l.startswith("would ")]
         self.assertTrue(planned)
         for line in planned:
-            self.assertRegex(line, r"^would (write|link|unlink|back up|ignore|append|clone) +\S")
+            self.assertRegex(line, r"^would (write|unlink|back up|ignore|append|clone) +\S")
 
     def test_bad_profile(self):
         p = self.home / "profile"

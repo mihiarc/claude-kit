@@ -1,6 +1,7 @@
 ---
 name: setup-check
 description: Check whether this machine's Claude Code setup has fallen behind or drifted. Use when the session-start "Setup check:" line appears, or when the user asks whether Claude Code, their plugins or claude-kit are up to date, which version they have, whether the setup has drifted, or why Claude Code didn't update. Compares installed versions with the latest ones and lists what ~/.claude holds that neither the kit nor the user's personal layer does. It only reports, and never updates anything itself. Not for installing or changing the kit (kit-setup, or the kit's install.sh).
+disable-model-invocation: true
 ---
 
 # Setup check
@@ -27,7 +28,7 @@ description: Check whether this machine's Claude Code setup has fallen behind or
 
 ## What the rows mean
 - **Claude Code**: the running version against the latest on the auto-update channel `autoUpdatesChannel` names (`latest` unless it says `stable`). A separate `FAILED` row reports a failed last auto-update that left this version in place.
-- **plugin `name@marketplace`**: the installed version against the version in the local copy of its marketplace, which is as fresh as that marketplace's last update. A plugin whose marketplace gives it no version is recorded by commit and compared with the marketplace's git clone (`BEHIND` means `/plugin update`); `?` means there is nothing to compare, for example a plugin from its own repo or a marketplace added from a local folder.
+- **plugin `name@marketplace`**: the installed version against the version in the local copy of its marketplace, which is as fresh as that marketplace's last update. A plugin whose marketplace gives it no version is recorded by commit and compared with the marketplace's git clone (`BEHIND` means `/plugin update`); a plugin from a marketplace added from a local folder, as `install.sh` adds the kit, loads straight from that folder and is always `ok`; `?` means there is nothing to compare, for example a plugin from its own repo.
 - **claude-kit**: the kit commit `install.sh` last built the settings from, against the kit checkout, with the kit's own release (its newest `v<X.Y.Z>` git tag, with the commits since it) in the detail. `BEHIND` means rerun `install.sh`. A second row appears when the kit's origin has commits the checkout lacks. An install from before the kit recorded its commit shows `?` until `install.sh` runs once more.
 - **Drift**: files and links in the folders where setup lives (`skills`, `agents`, `hooks`, `commands`, `output-styles`, `rules`) that aren't links into the kit or the personal layer's repo; `settings.json` keys and entries that differ from what the kit renders for the profile; `settings.local.json`, `keybindings.json`, user plugins and marketplaces neither names. Values are never printed: only key paths, with anything that looks like a secret replaced by `…`.
 

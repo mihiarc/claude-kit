@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/record_guard.py\"",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/record_guard.py\"; [ -f \"$f\" ] || exit 0; python3 -I \"$f\"",
             "timeout": 10
           }
         ]

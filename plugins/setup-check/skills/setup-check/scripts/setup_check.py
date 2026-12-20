@@ -266,6 +266,18 @@ def marketplace_version(loc: Path, name: str):
     return None
 
 
+def loads_in_place(m: dict, loc, name: str) -> bool:
+    """True when the plugin is a relative-path entry in a marketplace added from a local folder: Claude
+    Code loads it from that folder, and the version it recorded at install never moves."""
+    src = m.get("source")
+    if not loc or not isinstance(src, dict) or src.get("source") != "directory":
+        return False
+    mk = load(Path(loc) / ".claude-plugin" / "marketplace.json")
+    return any(isinstance(p, dict) and p.get("name") == name and isinstance(p.get("source"), str)
+               and not os.path.isabs(p["source"])
+               for p in ((mk or {}).get("plugins", []) if isinstance(mk, dict) else []))
+
+
 def tracks_commits(m: dict, loc, name: str) -> bool:
     """True when the plugin is a relative-path entry in a marketplace cloned from git and gives no version,
     so Claude Code records the marketplace checkout's commit as its version."""
@@ -318,6 +330,10 @@ def plugin_rows(h: Path) -> list:
                 (f" ({scope})" if scope != "user" else "")
             label = f"plugin {full}{where}"
             v = e.get("version") if isinstance(e.get("version"), str) else None
+            if loads_in_place(m, loc, name):
+                out.append(row("plugin:" + full + where, label, "ok", None, None,
+                               f"loaded straight from {tilde(loc)}, so it is as current as that folder"))
+                continue
             commits = tracks_commits(m, loc, name)
             if v and commits and SHA_RE.match(v) and not VERSION_RE.match(v):
                 r = commit_row(full, where, label, v, Path(loc), updated)
@@ -793,7 +809,7 @@ def claim(h: Path, sid: str) -> bool:
 
 
 def details_hint(h: Path) -> str:
-    if os.environ.get("CLAUDE_PLUGIN_ROOT") or (h / ".claude" / "skills" / "setup-check").exists():
+    if os.environ.get("CLAUDE_PLUGIN_ROOT"):
         return "Run /setup-check for details."
     return f"Details: python3 -I {tilde(os.path.abspath(__file__))}"
 

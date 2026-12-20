@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/session_check.py\"",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/session_check.py\"; [ -f \"$f\" ] || exit 0; python3 -I \"$f\"",
             "timeout": 15
           }
         ]

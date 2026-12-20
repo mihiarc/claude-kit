@@ -20,10 +20,11 @@ description: How to verify a change in claude-kit end to end before opening a PR
 
 ## End-to-end check: the installer (`install.sh`, `installer/`, `starter/`, `extras/zsh/`, `extras/bash/`)
 - `python3 -m unittest discover installer/tests` passes when it prints `OK` (about 30 tests, under 15 s). It copies the kit into a scratch HOME and runs `install.sh` there twice for zsh and twice for bash, and never touches the real HOME. Run it on `/usr/bin/python3` too, the 3.9 that ships with macOS.
+- The plugins load from the settings alone: make a scratch HOME, run `install.sh --skip-repos` in it, then from a scratch folder run `HOME=<scratch> claude -p hi --output-format stream-json --verbose < /dev/null | grep -m1 '"subtype":"init"'`. It needs no login. It passes when `plugins` in that line lists each plugin of the profile as `<name>@claude-kit` with a path in the checkout, and `slash_commands` has their skills once each. Under 10 s.
 - A change that could move what an existing user's install writes: run the old installer and the new one into two scratch HOMEs with that user's profile, and compare `~/.claude/settings.json` (as parsed JSON), `~/.claude/CLAUDE.md` with its imports expanded, the links under `~/.claude` and the rc file. Every difference should be on the PR's list of approved differences.
 
 ## End-to-end check: a skill change
-Load the changed skill in a session (symlink the checkout's skill folder into `~/.claude/skills/`, or `/plugin install` from a local marketplace) and run one prompt from its `evals/` file, or the request its description names. It passes when the skill triggers and does what its SKILL.md says.
+Load the changed skill in a session (`claude --plugin-dir <checkout>/plugins/<name>`, which replaces the installed copy for that session) and run one prompt from its `evals/` file, or the request its description names. It passes when the skill triggers and does what its SKILL.md says.
 
 ## End-to-end check: the manuscript reader (`plugins/manuscript`)
 Never commit a real draft, dump or count from one: the fixtures are made up, and real papers stay on the machine.

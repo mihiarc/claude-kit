@@ -1,6 +1,6 @@
 # claude-kit
 
-claude-kit keeps your [Claude Code](https://code.claude.com) setup current and makes it shareable. Claude Code, claude.ai and the Claude platform change quickly, and so do the best ways to use them, so a setup kept by hand falls behind and stays on one computer. The kit writes the setup down as files: shared working rules, cautious default settings and skills, which one installer applies to `~/.claude`. To stay current, you pull the kit and rerun the installer. To share it, the general part is this public kit, which anyone can install, and your own rules and settings live in a personal layer that the setup never changes without your approval and that you can keep in a private repo and carry to another computer. Every feature the kit ships must add value beyond what Claude Code does out of the box.
+claude-kit keeps your [Claude Code](https://code.claude.com) setup current and makes it shareable. Claude Code, claude.ai and the Claude platform change quickly, and so do the best ways to use them, so a setup kept by hand falls behind and stays on one computer. The kit writes the setup down as files: shared working rules and cautious default settings, which one installer applies to `~/.claude`, and plugins, which Claude Code loads from the kit itself. To stay current, you pull the kit and rerun the installer. To share it, the general part is this public kit, which anyone can install, and your own rules and settings live in a personal layer that the setup never changes without your approval and that you can keep in a private repo and carry to another computer. Every feature the kit ships must add value beyond what Claude Code does out of the box.
 
 Claude Code is the version of Claude that works with the files on your computer. The kit gives Claude a short set of working rules, cautious default settings, and skills for starting tasks, keeping one coordinating session (sanbo), checking changes before they ship, and logging what slows you down. It works whether or not you keep your work in git, and you can set it up without opening a terminal.
 
@@ -51,7 +51,7 @@ In the desktop app, the setup may ask to download its own copy of the kit. That 
    ~/src/claude-kit/install.sh
    ```
 
-   With no profile, the first run uses the defaults: your own folder at `~/.claude/me`, the skills of start-task, sanbo, verify-setup and papercuts, and your login shell (zsh or bash). It leaves two files there for you to edit:
+   With no profile, the first run uses the defaults: your own folder at `~/.claude/me`, the start-task, sanbo, verify-setup, papercuts and setup-check plugins, and your login shell (zsh or bash). It leaves two files there for you to edit:
    - **`~/.claude/me/CLAUDE.md`**, from [`starter/personal.md.template`](starter/personal.md.template): replace each `<placeholder>`, delete the sections you don't use, and delete the HTML comments when you're done. If you already had a `~/.claude/CLAUDE.md` of your own, your rules are moved here instead.
    - **`~/.claude/me/profile`**, every setting commented out at its default. Uncomment a line to change it: `plugins` (names, or `all`), `shell`, `gotchas`, `papercuts` (your papercut log, created on the next run; name the same path in your `CLAUDE.md`), and `repos` with `repos_dir` (a file listing one `owner/repo` per line, cloned into that folder). [`installer/README.md`](installer/README.md) describes each one.
 
@@ -59,7 +59,7 @@ In the desktop app, the setup may ask to download its own copy of the kit. That 
 
 Options: `--profile <path>` uses a profile kept elsewhere, `--skip-repos` skips cloning the profile's repos, and `--help` lists them.
 
-**Changing settings.** The installer rebuilds `~/.claude/settings.json` on every run, so put your own settings in `~/.claude/me/settings.overrides.json`, which is merged over the kit's defaults. A setting Claude Code wrote into `settings.json` itself (from `/config`, or a `/plugin install`) is listed by the run so you can move it into your overrides. The merge rules are in [`installer/README.md`](installer/README.md#settings-overrides).
+**Changing settings.** The installer rebuilds `~/.claude/settings.json` on every run, so put your own settings in `~/.claude/me/settings.overrides.json`, which is merged over the kit's defaults. The kit's plugins are the exception: turn one on or off with `/plugin`, and later runs keep your choice. Any other setting Claude Code wrote into `settings.json` itself (from `/config`, or a `/plugin install` from another marketplace) is listed by the run so you can move it into your overrides. The merge rules are in [`installer/README.md`](installer/README.md#settings-overrides).
 
 ### Switching routes, rerunning, a second computer
 
@@ -76,7 +76,7 @@ flowchart LR
   subgraph kit["claude-kit (this repo)"]
     core["starter/core.md<br/>shared rules"]
     base["starter/settings.json<br/>safe defaults and hooks"]
-    plugins["plugins/*/skills<br/>skills"]
+    plugins["plugins/*<br/>skills and hooks"]
     gstart["starter/gotchas.md<br/>empty starter"]
   end
   subgraph me["Your personal layer<br/>(~/.claude/me, or a private repo)"]
@@ -89,14 +89,14 @@ flowchart LR
   subgraph home["~/.claude"]
     cm["CLAUDE.md<br/>two imports"]
     st["settings.json<br/>rebuilt every run"]
-    sk["skills/*<br/>links"]
     got["gotchas file<br/>created once"]
   end
   inst -- writes --> cm
   inst -- rebuilds --> st
   base -- merged --> st
   over -- merged over the base --> st
-  plugins -- "linked, for the profile's plugins" --> sk
+  plugins -. "loaded in place, when settings.json turns them on" .-> cc(["Claude Code"])
+  st -. "read at session start" .-> cc
   gstart -- copied if missing --> got
   cm -. "imports 1st" .-> core
   cm -. "imports 2nd" .-> mine
@@ -105,7 +105,7 @@ flowchart LR
 - **`~/.claude/CLAUDE.md`**: two import lines that load the kit's shared rules (`starter/core.md`) and then your own.
 - **Your own `CLAUDE.md`**, in a folder of your own (`~/.claude/me` by default), where you write who you are, where your files live, what stays private and how you write. Several skills read it (see [What each skill reads from your CLAUDE.md](#what-each-skill-reads-from-your-claudemd)). The folder also holds your `profile` (the installer's choices) and, if you have one, `settings.overrides.json`. `install.sh` never overwrites them (it creates your `CLAUDE.md` and profile only when they're missing); the guided setup replaces them only with the version you approved in its preview, backing up the old one first. You can keep this folder in a private repo to use it on a second computer.
 - **`~/.claude/settings.json`**, built from the kit's [safe defaults](#safe-defaults) plus any changes you ask for.
-- **The kit's skills**, linked into `~/.claude/skills`, so they run under their plain names (`/start-task`) and an update to the kit reaches them at once.
+- **The kit's plugins**, turned on in `settings.json`, which also names the kit's folder as their marketplace. Claude Code loads each plugin, with its skills and hooks, straight from that folder, so an update to the kit reaches the next session. (When the guided route installs from the copy that `/plugin marketplace add` made, Claude Code loads its own copies instead: type `/reload-plugins` once after the setup, and after a kit update choose **Update marketplace** on the **Marketplaces** tab of `/plugin`.) `/plugin` lists them and turns each on or off. A skill's full name is `/<plugin>:<skill>`, and its plain name (`/start-task`) works too, unless another command has it.
 - **`~/.claude/gotchas.md`**, an empty file for settled answers to tooling problems, and your papercut log if you name one. Neither is ever overwritten.
 - **Outside `~/.claude`:** one line in `~/.zshrc` or `~/.bashrc` (unless you choose no shell) that loads the session names and `kit-secret`, and four entries in git's global ignore file (`CLAUDE.local.md`, `**/.claude/settings.local.json`, `.playwright-mcp/` and `.claude/worktrees/`) so per-person files never get committed.
 
@@ -118,7 +118,7 @@ The kit's base settings ([`starter/settings.json`](starter/settings.json)) start
 - **Nothing is pre-approved.** There are no allow rules, so Claude asks before `git push` and `gh pr merge` as it would without the kit.
 - **Outbound actions ask first.** Pushes that force or delete, and connected tools that send, share, forward or trash, always ask, even if you add allow rules later.
 - **No model, effort or permission mode is set**, so Claude Code's own defaults apply until you choose.
-- **The hooks stay quiet.** The gotcha hook says something only when a command or error matches a line in your gotchas file, which starts empty. It does nothing if its script is missing. The PR hook speaks only to refuse a `gh pr create` whose body lacks a `Verified by:` line.
+- **The hooks stay quiet.** Each comes with its plugin and stops when you turn that plugin off. The gotcha hook says something only when a command or error matches a line in your gotchas file, which starts empty. It does nothing if its script is missing. The PR hook speaks only to refuse a `gh pr create` whose body lacks a `Verified by:` line.
 
 ## Platforms
 
@@ -145,9 +145,11 @@ The kit is developed and tested on macOS. The installer's tests also run its bas
 | [app-ux-walkthrough](plugins/app-ux-walkthrough) | skill | Uses an app as the person who depends on it would: about three of their real jobs, on a safe copy with every private detail replaced, on desktop and phone, before reading any code. Brings at most 10 findings about what got in the way, then does the same jobs again after a build. Written from one trial and tried on a second app. |
 | [terminal-theme](plugins/terminal-theme) | skill | Tunes macOS Terminal.app for Claude Code by comparison: rounds of up to six live windows, one setting at a time (palette, font, letter height, weight, spacing, cursor, translucency), then applies your pick to your profile and open sessions, and matches Claude Code to it with a custom theme, bell notifications and clean window titles. macOS only. |
 
-The installer links start-task, sanbo, verify-setup and papercuts by default; set `plugins = all`, or name the ones you want, in your profile (kit-setup asks).
+The installer turns on start-task, sanbo, verify-setup, papercuts and setup-check by default; set `plugins = all`, or name the ones you want, in your profile (kit-setup asks).
 
-**Just one plugin, without the setup.** Any plugin can also be installed on its own with `/plugin install <name>@claude-kit` after adding the marketplace. Skills installed that way are namespaced (`/start-task:start-task`), they don't get the kit's shared rules, and the skills below that read your `CLAUDE.md` will ask you for what it would have told them. If you later run the setup, it lists the plugins installed both ways so you can remove the duplicate.
+**Just one plugin, without the setup.** Any plugin can also be installed on its own with `/plugin install <name>@claude-kit` after adding the marketplace. Installed that way, it doesn't get the kit's shared rules, and the skills below that read your `CLAUDE.md` will ask you for what it would have told them. If you later run the setup, it keeps the plugin on.
+
+**Skills you start yourself.** `verify-setup`, `setup-check` and `papercut-sweep` run only when you type their command. Claude doesn't start them on its own, so they take up no context in a session that doesn't use them; their plugins' hooks run either way.
 
 ## What each skill reads from your CLAUDE.md
 
