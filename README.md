@@ -4,6 +4,8 @@ A marketplace of [Claude Code](https://code.claude.com) plugins. It holds plugin
 
 ## Install
 
+You need Claude Code, `git` and `python3` (the plugins' hooks and many of the skills run Python scripts; on a Mac, both come with Apple's developer tools, `xcode-select --install`).
+
 In Claude Code:
 
 ```
@@ -24,7 +26,7 @@ The first line adds the marketplace; the second installs one plugin from it. `/p
 }
 ```
 
-**Updating.** Run `/plugin marketplace update claude-kit`. The plugins carry no version number, so an update brings every merged change.
+**Updating.** Refreshing the marketplace's listing doesn't always update the plugins you have installed. Either run `claude plugin marketplace update claude-kit` and then `claude plugin update <plugin>@claude-kit` for each plugin, or turn on auto-update for the marketplace on the **Marketplaces** tab of `/plugin`. The plugins carry no version number, so an update brings every merged change.
 
 **Working from a clone.** `/plugin marketplace add /path/to/claude-kit` loads the plugins straight from that folder, so an edit or a `git pull` reaches your next session.
 
