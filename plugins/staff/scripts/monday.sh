@@ -2,10 +2,12 @@
 # shoki's Monday run: sweep last week into the work log, write the Monday note and any rollup the
 # week completes, then open the note.
 #
-# Usage: monday.sh --log PATH [--date YYYY-MM-DD] [--no-open] [-- <claude args>]
+# Usage: monday.sh --log PATH [--date YYYY-MM-DD | --rollup month:YYYY-MM|quarter:YYYY-Qn|year:YYYY]
+#                  [--no-open] [-- <claude args>]
 #   --log      the work log; rules.md, notes/ and .sweep/ are beside it
 #   --date     the day of the run (default today); the week swept is the last whole Monday-to-Sunday
 #              week before it
+#   --rollup   write that one monthly, quarterly or yearly note instead, as a backfill
 #   --no-open  don't open the note or post a notification
 #   after --   arguments for `claude` as they are, such as --plugin-dir <checkout> for a check
 #
@@ -18,12 +20,13 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/us
 SCRIPTS="${0:A:h}"
 WORKLOG_PY="$SCRIPTS/worklog.py"
 
-LOG="" DATE="" OPEN=1
+LOG="" DATE="" ROLLUP="" OPEN=1
 EXTRA=()
 while (( $# )); do
   case $1 in
     --log) LOG=$2; shift 2 ;;
     --date) DATE=$2; shift 2 ;;
+    --rollup) ROLLUP=$2; shift 2 ;;
     --no-open) OPEN=0; shift ;;
     --) shift; EXTRA=("$@"); break ;;
     *) print -u2 "monday.sh: unknown argument $1"; exit 2 ;;
@@ -36,7 +39,7 @@ DIR="${LOG:h}"
 DATE="${DATE:-$(date +%F)}"
 LOGDIR="$HOME/Library/Logs/shoki"
 mkdir -p "$LOGDIR" "$DIR/.sweep" "$DIR/notes"
-OUT="$LOGDIR/$(date +%F_%H%M)_run-${DATE}.log"
+OUT="$LOGDIR/$(date +%F_%H%M)_run-${${ROLLUP//:/-}:-$DATE}.log"
 
 notify() {  # title, message
   (( OPEN )) && command -v osascript >/dev/null 2>&1 &&
@@ -63,9 +66,7 @@ fi
 # the shell runs only the script's commands and read-only gh commands.
 TOOLS=(
   Read Glob Grep ToolSearch Agent
-  "Write(/$DIR/notes/**)" "Edit(/$DIR/notes/**)"
-  "Write(/$DIR/.sweep/**)" "Edit(/$DIR/.sweep/**)"
-  "Edit(/$DIR/rules.md)"
+  "Edit(/$DIR/notes/**)" "Edit(/$DIR/.sweep/**)" "Edit(/$DIR/rules.md)"   # an Edit rule covers Write
   "Bash(gh search *)" "Bash(gh pr view *)" "Bash(gh pr list *)" "Bash(gh issue view *)"
   "Bash(gh release list *)"
   mcp__claude_ai_Gmail__search_threads mcp__claude_ai_Gmail__get_thread
@@ -75,12 +76,21 @@ TOOLS=(
   mcp__claude_ai_Slack__slack_search_users
   mcp__claude_ai_Notion__notion-search mcp__claude_ai_Notion__notion-fetch
   mcp__claude_ai_Google_Drive__search_files mcp__claude_ai_Google_Drive__get_file_metadata
+  mcp__claude_ai_Google_Drive__read_file_content
 )
 for SUB in plan merge praise check entries public commits sessions records dated; do
   TOOLS+=("Bash(python3 -I $WORKLOG_PY $SUB *)")
 done
 
-PROMPT="shoki: unattended Monday run. Date: $DATE. Work log: $LOG. Scratch folder: $DIR/.sweep. Sign-in: $AUTH$([[ $AUTH == token ]] && print -n ' (no connectors: mail, calendar, Slack, Notion and Drive are not read)'). Follow your Monday run."
+SIGNIN="Sign-in: $AUTH$([[ $AUTH == token ]] && print -n ' (no connectors: mail, calendar, Slack, Notion and Drive are not read)')."
+if [[ -n $ROLLUP ]]; then
+  if [[ ! $ROLLUP =~ '^(month:[0-9]{4}-[0-9]{2}|quarter:[0-9]{4}-Q[1-4]|year:[0-9]{4})$' ]]; then
+    print -u2 "monday.sh: --rollup is month:YYYY-MM, quarter:YYYY-Qn or year:YYYY"; exit 2
+  fi
+  PROMPT="shoki: unattended Monday run, a rollup on request. Work log: $LOG. Scratch folder: $DIR/.sweep. $SIGNIN Write the ${ROLLUP%%:*} note for ${ROLLUP#*:} (worklog.py plan --${ROLLUP%%:*} ${ROLLUP#*:}), from the layer below it and the log, as your Rollups section says. Sweep nothing. End with the NOTE, ROLLUPS, READ and NOT READ lines, with the rollup's path as NOTE."
+else
+  PROMPT="shoki: unattended Monday run. Date: $DATE. Work log: $LOG. Scratch folder: $DIR/.sweep. $SIGNIN Follow your Monday run."
+fi
 
 cd "$DIR"
 {

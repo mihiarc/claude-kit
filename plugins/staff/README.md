@@ -34,7 +34,7 @@ The record has layers. One-line entries in a work log build to a weekly note, we
 
 ### Installing the Monday job (macOS)
 
-Save this as `~/Library/LaunchAgents/<label>.plist`, with your own reverse-DNS label, your home folder's full path, the full path of the installed plugin's `monday.sh` (`ls ~/.claude/plugins/cache/*/staff/*/scripts/monday.sh`) and your log's path:
+Save this as `~/Library/LaunchAgents/<label>.plist`, with your own reverse-DNS label, your home folder's full path and your log's path. The job runs the newest installed copy of `monday.sh` (`(om[1])` picks the newest match), so it keeps working after `claude plugin update staff@claude-kit`. If you installed from another marketplace, change `claude-kit` in the path.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -44,7 +44,9 @@ Save this as `~/Library/LaunchAgents/<label>.plist`, with your own reverse-DNS l
   <key>Label</key><string>LABEL</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/bin/zsh</string><string>/FULL/PATH/TO/monday.sh</string>
+    <string>/bin/zsh</string><string>-c</string>
+    <string>exec /bin/zsh ~/.claude/plugins/cache/claude-kit/staff/*/scripts/monday.sh(om[1]) "$@"</string>
+    <string>monday</string>
     <string>--log</string><string>/FULL/PATH/TO/work-log.md</string>
   </array>
   <key>StartCalendarInterval</key>
@@ -62,7 +64,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/LABEL.plist
 launchctl kickstart gui/$(id -u)/LABEL   # a run now, to check it
 ```
 
-If the Mac is asleep at 7:00, the job runs when it wakes. An update to the plugin changes the cached path, so point the plist at the new `monday.sh` after `claude plugin update staff@claude-kit`, then `launchctl bootout gui/$(id -u)/LABEL` and bootstrap it again. To stop the job, boot it out and delete the plist.
+If the Mac is asleep at 7:00, the job runs when it wakes. To change the time, edit the plist, then `launchctl bootout gui/$(id -u)/LABEL` and bootstrap it again. To stop the job, boot it out and delete the plist.
 
 ## Notes
 
