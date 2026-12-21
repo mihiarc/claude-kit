@@ -1,0 +1,105 @@
+#!/bin/zsh
+# shoki's Monday run: sweep last week into the work log, write the Monday note and any rollup the
+# week completes, then open the note.
+#
+# Usage: monday.sh --log PATH [--date YYYY-MM-DD] [--no-open] [-- <claude args>]
+#   --log      the work log; rules.md, notes/ and .sweep/ are beside it
+#   --date     the day of the run (default today); the week swept is the last whole Monday-to-Sunday
+#              week before it
+#   --no-open  don't open the note or post a notification
+#   after --   arguments for `claude` as they are, such as --plugin-dir <checkout> for a check
+#
+# A scheduler runs it (launchd on a Mac; the staff plugin's README says how). It runs `claude -p`
+# with a fixed list of allowed tools in dontAsk mode, so nothing is asked and nothing else runs.
+# Each run's output goes to ~/Library/Logs/shoki/.
+set -u
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+SCRIPTS="${0:A:h}"
+WORKLOG_PY="$SCRIPTS/worklog.py"
+
+LOG="" DATE="" OPEN=1
+EXTRA=()
+while (( $# )); do
+  case $1 in
+    --log) LOG=$2; shift 2 ;;
+    --date) DATE=$2; shift 2 ;;
+    --no-open) OPEN=0; shift ;;
+    --) shift; EXTRA=("$@"); break ;;
+    *) print -u2 "monday.sh: unknown argument $1"; exit 2 ;;
+  esac
+done
+if [[ -z $LOG ]]; then print -u2 "monday.sh: give --log PATH"; exit 2; fi
+LOG="${LOG/#\~/$HOME}"
+LOG="${LOG:A}"
+DIR="${LOG:h}"
+DATE="${DATE:-$(date +%F)}"
+LOGDIR="$HOME/Library/Logs/shoki"
+mkdir -p "$LOGDIR" "$DIR/.sweep" "$DIR/notes"
+OUT="$LOGDIR/$(date +%F_%H%M)_run-${DATE}.log"
+
+notify() {  # title, message
+  (( OPEN )) && command -v osascript >/dev/null 2>&1 &&
+    osascript -e "display notification \"${2//\"/'}\" with title \"$1\"" >/dev/null 2>&1
+}
+
+# Sign-in. The normal claude.ai sign-in reaches the connectors (mail, calendar, Slack, Notion,
+# Drive) but expires every few weeks. A `claude setup-token` token saved in the keychain as
+# `claude-oauth-token` keeps signing in but reaches no connectors, so with it the note covers code,
+# task records and sessions only, and says so.
+AUTH=normal
+if ! env -u CLAUDE_CODE_OAUTH_TOKEN claude -p "Reply with the single word OK." --model haiku </dev/null 2>/dev/null | grep -q OK; then
+  if security find-generic-password -s claude-oauth-token >/dev/null 2>&1; then
+    export CLAUDE_CODE_OAUTH_TOKEN="$(security find-generic-password -s claude-oauth-token -w)"
+    AUTH=token
+  else
+    print "== no sign-in: run claude auth login" >"$OUT"
+    notify "Monday note" "Not written: sign in with claude auth login, then run monday.sh again"
+    exit 1
+  fi
+fi
+
+# What the run may use. Read is open; writes go only to the notes, the scratch folder and rules.md;
+# the shell runs only the script's commands and read-only gh commands.
+TOOLS=(
+  Read Glob Grep ToolSearch Agent
+  "Write(/$DIR/notes/**)" "Edit(/$DIR/notes/**)"
+  "Write(/$DIR/.sweep/**)" "Edit(/$DIR/.sweep/**)"
+  "Edit(/$DIR/rules.md)"
+  "Bash(gh search *)" "Bash(gh pr view *)" "Bash(gh pr list *)" "Bash(gh issue view *)"
+  "Bash(gh release list *)"
+  mcp__claude_ai_Gmail__search_threads mcp__claude_ai_Gmail__get_thread
+  mcp__claude_ai_Google_Calendar__list_events mcp__claude_ai_Google_Calendar__search_events
+  mcp__claude_ai_Google_Calendar__get_event
+  mcp__claude_ai_Slack__slack_search_public_and_private mcp__claude_ai_Slack__slack_read_thread
+  mcp__claude_ai_Slack__slack_search_users
+  mcp__claude_ai_Notion__notion-search mcp__claude_ai_Notion__notion-fetch
+  mcp__claude_ai_Google_Drive__search_files mcp__claude_ai_Google_Drive__get_file_metadata
+)
+for SUB in plan merge praise check entries public commits sessions records dated; do
+  TOOLS+=("Bash(python3 -I $WORKLOG_PY $SUB *)")
+done
+
+PROMPT="shoki: unattended Monday run. Date: $DATE. Work log: $LOG. Scratch folder: $DIR/.sweep. Sign-in: $AUTH$([[ $AUTH == token ]] && print -n ' (no connectors: mail, calendar, Slack, Notion and Drive are not read)'). Follow your Monday run."
+
+cd "$DIR"
+{
+  print "== shoki Monday run $(date '+%F %T') date=$DATE auth=$AUTH log=$LOG"
+  claude -p "$PROMPT" --agent staff:shoki --model opus --effort high \
+    --permission-mode dontAsk --allowedTools "${TOOLS[@]}" "${EXTRA[@]}" </dev/null
+  print "== exit $? at $(date '+%T')"
+} >"$OUT" 2>&1
+
+NOTE=$(grep -o '^NOTE: .*' "$OUT" | tail -1 | sed 's/^NOTE: //')
+MISSED=$(grep -o '^NOT READ: .*' "$OUT" | tail -1 | sed 's/^NOT READ: //')
+if [[ -n $NOTE && -f $NOTE ]]; then
+  if (( OPEN )); then
+    if [[ -d /Applications/Typora.app ]]; then open -a Typora "$NOTE"; else open "$NOTE"; fi
+  fi
+  notify "Monday note" "Written. Not read: ${MISSED:-none}"
+  print "$NOTE"
+  exit 0
+fi
+notify "Monday note" "The run wrote no note; see $OUT"
+print -u2 "no note written; see $OUT"
+exit 1
