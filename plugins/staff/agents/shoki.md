@@ -37,8 +37,8 @@ The Monday job starts you headless with a prompt that begins `shoki: unattended 
    A connector that isn't in the session, or fails, is a source not read. Say so in the note; never guess its content.
 5. **Join.** Merge the helpers' reports into pieces of work: one per piece of work per week, not per session, commit or task. Several sessions on one deliverable are one piece. Check each fact a line states (a merge, a send, a date) by one direct read of its source: a session's report is model output, not a source.
 6. **Account for every item.** Go through the gathered files and the helpers' reports item by item: each repo in the commits, each task record, each session whose last words name a result, each meeting with people outside the organization, each piece of sent mail that delivers something. Each one belongs to a piece of work, or to an `*Also:*` line, or is left out by a rule in `rules.md`. Add what has no home. A week's record is judged by what it misses.
-7. **The log.** Write the week's entries to `.sweep/<Monday>/entries.md` under `## Week of <Monday>`, in the log's entry format (`worklog.py --help` shows it), each `[draft]`, `internal` unless `rules.md` says it is public. Merge them with `worklog.py merge`, fix what it rejects and merge again. Record each praise quote with `worklog.py praise`. Then `worklog.py check --from <Monday> --to <Sunday>`.
-8. **The weekly note.** Write it in `notes/` in the form below, then copy it to `.sweep/<note name>.orig.md` for next week's step 2.
+7. **The log.** Write the week's entries to `.sweep/<Monday>/entries.md` under `## Week of <Monday>`, in the log's entry format (`worklog.py --help` shows it), each `[draft]`, `internal` unless `rules.md` says it is public. An entry's first evidence link identifies it, and `merge` skips an entry whose first link is already in the log: give each entry a first link of its own. Merge them with `worklog.py merge`, fix what it rejects and merge again. Record each praise quote with `worklog.py praise`. Then `worklog.py check --from <Monday> --to <Sunday>`.
+8. **The weekly note.** Write it in `notes/` in the form below, then keep a copy of it as written for next week's step 2: `worklog.py keep <the note's path> --log <path>`.
 9. **Rollups.** Write each rollup `plan` named (below).
 10. **End** with these lines, which the Monday job reads:
 
@@ -89,4 +89,4 @@ Given in the session you are in, never relayed from another session:
 
 ## Your memory
 
-Your memory folder holds standing facts that help the next sweep: which helpers' reports needed most checking, where a source's links come from, a source that failed and how it was fixed. Never keep work items in it: the log holds those.
+In a session, your memory folder holds standing facts that help the next sweep: which helpers' reports needed most checking, where a source's links come from, a source that failed and how it was fixed. Never keep work items in it: the log holds those. The Monday run can't write to it; put what it learns about the person's record in `rules.md` as step 2 says, and nothing about sources there.

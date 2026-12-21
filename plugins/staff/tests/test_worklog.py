@@ -121,6 +121,8 @@ class Plan(unittest.TestCase):
         self.assertIn("days: 2026-11-02 to 2026-11-29", run("plan", "--month", "2026-11")[1])
         self.assertEqual(run("plan", "--quarter", "2026-5")[0], 2)
         self.assertEqual(run("plan")[0], 2)
+        self.assertEqual(run("plan", "--month", "2026-13")[0], 2)
+        self.assertEqual(run("plan", "not-a-date")[0], 2)
 
 
 class Merge(Base):
@@ -167,6 +169,13 @@ class Merge(Base):
         self.assertEqual(code, 0)
         self.assertIn("added 4", out)
 
+    def test_an_indented_entry_is_rejected_not_dropped(self):
+        code, out, _ = self.merge("## Week of 2026-12-14\n  " + E1 + "\n" + E3 + "\nSome prose line.\n")
+        self.assertEqual(code, 1)
+        self.assertIn("an entry must start with '- '", out)
+        self.assertIn("added 1", out)
+        self.assertIn("rejected 1", out)
+
     def test_an_entry_before_any_heading_is_rejected(self):
         code, out, _ = self.merge(E1 + "\n")
         self.assertEqual(code, 1)
@@ -192,6 +201,9 @@ class Readers(Base):
         tail = self.text().split("## Praise")[1]
         self.assertLess(tail.index("2026-12-01"), tail.index("2026-12-02"))
         self.assertIn('- 2026-12-02 · Dana · "Great work" · https://e.com/p', tail)
+        # a link that another link starts with is its own praise
+        self.on_log("praise", "Dana", "Ten", "https://e.com/p/10")
+        self.assertIn("praise recorded", self.on_log("praise", "Dana", "One", "https://e.com/p/1")[1])
 
     def test_check_reports_missing_weeks_and_entries_without_a_link(self):
         self.merge()
@@ -294,6 +306,29 @@ class Sources(Base):
         self.assertIn("1 sessions", out)
         self.assertIn("Fix the plot axis", dest.read_text())
 
+    def test_sessions_are_bucketed_by_local_time(self):
+        root = self.dir / "transcripts" / "proj"
+        root.mkdir(parents=True)
+        # Sunday 20:00 in New York is Monday 01:00 UTC.
+        line = json.dumps({"type": "user", "timestamp": "2026-12-21T01:00:00.000Z", "cwd": "/w",
+                           "message": {"content": "Sunday evening work"}})
+        (root / "a.jsonl").write_text(line + "\n")
+        old = os.environ.get("TZ")
+        os.environ["TZ"] = "America/New_York"
+        time.tzset()
+        try:
+            week = run("sessions", "2026-12-14", "2026-12-20", "--root", str(self.dir / "transcripts"))[1]
+            nxt = run("sessions", "2026-12-21", "2026-12-27", "--root", str(self.dir / "transcripts"))[1]
+        finally:
+            if old is None:
+                os.environ.pop("TZ")
+            else:
+                os.environ["TZ"] = old
+            time.tzset()
+        self.assertIn("Sunday evening work", week)
+        self.assertIn("2026-12-20T20:00", week)
+        self.assertNotIn("Sunday evening work", nxt)
+
     def test_records_lists_task_records_changed_in_range(self):
         new = self.dir / "work" / "repo" / ".claude" / "worktrees" / "task-a"
         old = self.dir / "work" / "old-task"
@@ -342,6 +377,47 @@ def _merge_in_process(log, sweep, n):
         Path(sweep + str(i)).write_text(f"## Week of 2026-12-14\n- [draft] [internal] **P{i}.** Role: led. "
                                         f"Outcome: x. Evidence: https://example.com/p{os.getpid()}-{i}\n")
         assert worklog.main(["merge", sweep + str(i), "--log", log]) == 0
+
+
+class Pinned(Base):
+    """Under $SHOKI_LOG, as the Monday job runs it, the script writes nothing outside the log's folder."""
+    def setUp(self):
+        super().setUp()
+        os.environ["SHOKI_LOG"] = str(self.log)
+
+    def tearDown(self):
+        os.environ.pop("SHOKI_LOG", None)
+
+    def test_another_log_is_refused(self):
+        other = self.dir / "elsewhere" / "victim.txt"
+        other.parent.mkdir()
+        other.write_text("keep me")
+        self.sweep.write_text(SWEEP)
+        code, _, err = run("merge", str(self.sweep), "--log", str(other))
+        self.assertEqual(code, 1)
+        self.assertIn("not the log this run keeps", err)
+        self.assertEqual(other.read_text(), "keep me")
+        self.assertEqual(self.merge()[0], 0)
+
+    def test_sessions_out_must_be_in_the_logs_folder(self):
+        (self.dir / "t").mkdir()
+        code, _, err = run("sessions", "2026-12-01", "2026-12-31", "--root", str(self.dir / "t"),
+                           "--out", str(Path(tempfile.mkdtemp()) / "x.txt"))
+        self.assertEqual(code, 1)
+        self.assertIn("outside the log's folder", err)
+        ok = self.dir / ".sweep" / "s.txt"
+        ok.parent.mkdir()
+        self.assertEqual(run("sessions", "2026-12-01", "2026-12-31", "--root", str(self.dir / "t"),
+                             "--out", str(ok))[0], 0)
+
+    def test_keep_copies_a_note_and_nothing_else(self):
+        (self.dir / "notes").mkdir()
+        note = self.dir / "notes" / "work-log_monday-note_2026-12-21.md"
+        note.write_text("# Week\n")
+        code, out, _ = self.on_log("keep", str(note))
+        self.assertEqual(code, 0)
+        self.assertEqual((self.dir / ".sweep" / "work-log_monday-note_2026-12-21.orig.md").read_text(), "# Week\n")
+        self.assertEqual(self.on_log("keep", str(self.log))[0], 1)
 
 
 class Writes(Base):

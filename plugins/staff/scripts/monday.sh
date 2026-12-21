@@ -37,9 +37,11 @@ LOG="${LOG/#\~/$HOME}"
 LOG="${LOG:A}"
 DIR="${LOG:h}"
 DATE="${DATE:-$(date +%F)}"
+# worklog.py refuses any other log, and any file outside the log's folder, while this is set.
+export SHOKI_LOG="$LOG"
 LOGDIR="$HOME/Library/Logs/shoki"
 mkdir -p "$LOGDIR" "$DIR/.sweep" "$DIR/notes"
-OUT="$LOGDIR/$(date +%F_%H%M)_run-${${ROLLUP//:/-}:-$DATE}.log"
+OUT="$LOGDIR/$(date +%F_%H%M%S)_run-${${ROLLUP//:/-}:-$DATE}.log"
 
 notify() {  # title, message
   (( OPEN )) && command -v osascript >/dev/null 2>&1 &&
@@ -51,7 +53,7 @@ notify() {  # title, message
 # `claude-oauth-token` keeps signing in but reaches no connectors, so with it the note covers code,
 # task records and sessions only, and says so.
 AUTH=normal
-if ! env -u CLAUDE_CODE_OAUTH_TOKEN claude -p "Reply with the single word OK." --model haiku </dev/null 2>/dev/null | grep -q OK; then
+if ! env -u CLAUDE_CODE_OAUTH_TOKEN claude -p "Reply with the single word OK." --model haiku </dev/null 2>/dev/null | grep -qxE '[[:space:]]*OK\.?[[:space:]]*'; then
   if security find-generic-password -s claude-oauth-token >/dev/null 2>&1; then
     export CLAUDE_CODE_OAUTH_TOKEN="$(security find-generic-password -s claude-oauth-token -w)"
     AUTH=token
@@ -78,9 +80,10 @@ TOOLS=(
   mcp__claude_ai_Google_Drive__search_files mcp__claude_ai_Google_Drive__get_file_metadata
   mcp__claude_ai_Google_Drive__read_file_content
 )
-for SUB in plan merge praise check entries public commits sessions records dated; do
+for SUB in plan merge keep praise check entries public commits sessions records dated; do
   TOOLS+=("Bash(python3 -I $WORKLOG_PY $SUB *)")
 done
+TOOLS+=("Bash(python3 -I $WORKLOG_PY --help)")
 
 SIGNIN="Sign-in: $AUTH$([[ $AUTH == token ]] && print -n ' (no connectors: mail, calendar, Slack, Notion and Drive are not read)')."
 if [[ -n $ROLLUP ]]; then
@@ -100,11 +103,26 @@ cd "$DIR"
   print "== exit $? at $(date '+%T')"
 } >"$OUT" 2>&1
 
-NOTE=$(grep -o '^NOTE: .*' "$OUT" | tail -1 | sed 's/^NOTE: //')
-MISSED=$(grep -o '^NOT READ: .*' "$OUT" | tail -1 | sed 's/^NOT READ: //')
+# The run's closing lines, as the agent writes them (bold or indented forms accepted).
+field() { grep -E "^[[:space:]*]*$1:" "$OUT" | tail -1 | sed -E "s/^[[:space:]*]*$1:[*]*[[:space:]]*//" }
+CODE=$(grep -o '^== exit [0-9]*' "$OUT" | tail -1 | grep -o '[0-9]*$')
+NOTE=$(field NOTE)
+MISSED=$(field 'NOT READ')
+ROLLS=$(field ROLLUPS)
+PROBLEMS=()
+[[ $CODE != 0 ]] && PROBLEMS+=("the run ended with exit ${CODE:-unknown}")
+if [[ -n $ROLLS && $ROLLS != none ]]; then
+  for R in ${(s:, :)ROLLS}; do [[ -f $R ]] || PROBLEMS+=("no rollup at $R"); done
+fi
 if [[ -n $NOTE && -f $NOTE ]]; then
   if (( OPEN )); then
     if [[ -d /Applications/Typora.app ]]; then open -a Typora "$NOTE"; else open "$NOTE"; fi
+  fi
+  if (( ${#PROBLEMS} )); then
+    notify "Monday note" "Written, but ${(j:; :)PROBLEMS}. See $OUT"
+    print -u2 "${(j:; :)PROBLEMS}; see $OUT"
+    print "$NOTE"
+    exit 1
   fi
   notify "Monday note" "Written. Not read: ${MISSED:-none}"
   print "$NOTE"

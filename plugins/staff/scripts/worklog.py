@@ -14,6 +14,10 @@ log (the newest 20) and replaces the file whole. Entry format:
 A week runs Monday to Sunday. A week belongs to the month, quarter and year that hold its Thursday,
 the rule ISO 8601 uses to give a week to a year, so no week is split between two notes.
 
+When $SHOKI_LOG is set (the Monday job sets it), --log must name that file, and every file a
+command writes must be inside that log's folder: a run that reads untrusted text can't point the
+script at another file.
+
 Subcommands:
   plan DATE             For a run on DATE: the week to sweep (the last whole Monday-to-Sunday week
                         before DATE), the weekly note's file name, and each monthly, quarterly or
@@ -22,10 +26,14 @@ Subcommands:
                         The weeks and file name of one rollup, for a rollup or backfill on request.
   merge FILE            Add the entries in FILE (## Week of headings + entry lines) to the log; `-`
                         reads stdin. Creates missing week headings in date order, skips an entry
-                        whose first evidence link is already in the log, rejects malformed lines,
-                        non-Monday headings and any entry that is not a [draft].
+                        whose first evidence link is already in the log (so give each entry its own
+                        first link), and rejects malformed lines, non-Monday headings, any entry
+                        that is not a [draft], and an entry line that doesn't start with `- `. The
+                        good entries are written even when some are rejected.
   praise WHO QUOTE LINK [--date YYYY-MM-DD]
                         Append one line to ## Praise, once per link.
+  keep NOTE             Copy a note in the log's notes/ folder to .sweep/<its name>.orig.md, the
+                        copy as written that the next run compares with the person's edits.
   check --from D --to D Report Mondays in the range with no heading, and entries with no link.
   entries --from D --to D
                         Print the entries of the weeks that start in the range (a --from inside a
@@ -40,7 +48,8 @@ Subcommands:
                         The Claude Code sessions with the person's prompts in the range (default
                         root ~/.claude/projects; subagents' transcripts left out): folder, title,
                         the first prompts and the session's last words, which name what it made.
-                        --out writes the listing to FILE and prints a count.
+                        Times are local, so Sunday evening stays in its week. --out writes the
+                        listing to FILE and prints a count.
   records FROM TO --root DIR [--root DIR]...
                         Task records changed in the range: SPEC.md, progress.txt and
                         CLAUDE.local.md under the roots, worktrees included, with each file's
@@ -48,8 +57,8 @@ Subcommands:
   dated FILE FROM TO    The lines of a dated list (each `- YYYY-MM-DD · ...`) dated in the range,
                         with the `## ` heading each falls under.
 
-The log never leaves this machine. Dates are YYYY-MM-DD. Exit codes: 0 done, 1 refused or found a
-problem (nothing written), 2 usage.
+The log never leaves this machine. Dates are YYYY-MM-DD. Exit codes: 0 done; 1 refused, or a
+problem found (merge still writes the good entries); 2 usage.
 """
 import argparse
 import contextlib
@@ -178,7 +187,7 @@ def cmd_plan(date, month, quarter, year):
         due += rollup_lines("quarter", f"{t.year}-Q{quarter_of(t)}", quarter_weeks(t.year, quarter_of(t)))
     if t.year != nt.year:
         due += rollup_lines("year", str(t.year), year_weeks(t.year))
-    print("rollups due: " + ("none" if not due else ""))
+    print("rollups due:" + (" none" if not due else ""))
     for line in due:
         print("  " + line)
     return 0
@@ -282,6 +291,29 @@ def is_entry(line):
     return line.startswith("- [")
 
 
+def guard(path, what):
+    """Under $SHOKI_LOG, refuse a file outside the log's folder."""
+    pinned = os.environ.get("SHOKI_LOG")
+    if not pinned:
+        return
+    home = os.path.dirname(os.path.realpath(os.path.expanduser(pinned)))
+    real = os.path.realpath(path)
+    if os.path.commonpath([home, real]) != home:
+        raise Refused(f"{what} {path} is outside the log's folder {home}")
+
+
+def cmd_keep(note):
+    folder = os.path.dirname(LOG)
+    src = os.path.realpath(note)
+    if os.path.dirname(src) != os.path.realpath(os.path.join(folder, "notes")) or not src.endswith(".md"):
+        raise Refused(f"{note} is not a note in {os.path.join(folder, 'notes')}")
+    dst = os.path.join(folder, ".sweep", os.path.basename(src)[:-3] + ".orig.md")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(src, dst)
+    print(f"kept {dst}")
+    return 0
+
+
 # ---- merge, praise, check, entries, public ---------------------------------------------------
 
 def cmd_merge(path):
@@ -310,6 +342,8 @@ def cmd_merge(path):
                         weeks[cur].append(ln)
                     continue
                 if not ln.startswith("- "):
+                    if re.search(r"\[(?:draft|confirmed)\]|Evidence: ", ln):
+                        bad.append(f"line {n}: an entry must start with '- ': {ln[:120]}")
                     continue
                 if cur is None:
                     bad.append(f"line {n}: entry before any week heading")
@@ -340,7 +374,7 @@ def cmd_praise(who, quote, link, date):
     date = date or dt.date.today().isoformat()
     with locked():
         pre, weeks, praise = split(read_log())
-        if any(link in l for l in praise if link):
+        if any(l.rstrip().endswith(" · " + link) for l in praise):
             print("already recorded")
             return 0
         quote = quote.strip().strip('"“”')
@@ -494,6 +528,17 @@ def text_of(content):
     return ""
 
 
+def local(ts):
+    """A transcript's UTC timestamp as local time, `YYYY-MM-DDTHH:MM:SS`."""
+    try:
+        d = dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=dt.timezone.utc)
+    return d.astimezone().strftime("%Y-%m-%dT%H:%M:%S")
+
+
 def read_session(path, a, hi):
     """(cwd, title, first ts, last ts, prompts, last words) of one transcript, or None."""
     s = {"cwd": "", "title": "", "first": None, "last": None, "prompts": [], "said": ""}
@@ -515,7 +560,7 @@ def read_session(path, a, hi):
                 continue
             if not isinstance(d, dict) or d.get("isSidechain"):
                 continue
-            ts = d.get("timestamp", "")
+            ts = local(d.get("timestamp", ""))
             if not (a <= ts[:10] and ts <= hi):
                 continue
             c = text_of((d.get("message") or {}).get("content")).strip()
@@ -535,7 +580,7 @@ def read_session(path, a, hi):
 def cmd_sessions(a, b, root, out):
     hi = b + "T23:59:59"
     root = os.path.expanduser(root or "~/.claude/projects")
-    since = time.mktime(time.strptime(a, "%Y-%m-%d"))
+    since = time.mktime(time.strptime(a, "%Y-%m-%d")) - 86400
     found = []
     for f in glob.glob(os.path.join(glob.escape(root), "**", "*.jsonl"), recursive=True):
         if "-private-tmp-" in f or f"{os.sep}subagents{os.sep}" in f:
@@ -559,6 +604,7 @@ def cmd_sessions(a, b, root, out):
             lines.append(f"  last words: {said[:900]}{' …' if len(said) > 900 else ''}")
     text = "\n".join(lines) + "\n"
     if out:
+        guard(out, "--out")
         with open(out, "w", encoding="utf-8") as f:
             f.write(text)
         print(f"{len(found)} sessions from {a} to {b} written to {out}")
@@ -641,6 +687,7 @@ def main(argv=None):
     g = pl.add_mutually_exclusive_group()
     g.add_argument("--month"); g.add_argument("--quarter"); g.add_argument("--year")
     m = s.add_parser("merge", parents=[logp]); m.add_argument("file")
+    kp = s.add_parser("keep", parents=[logp]); kp.add_argument("note")
     pr = s.add_parser("praise", parents=[logp]); pr.add_argument("who"); pr.add_argument("quote")
     pr.add_argument("link"); pr.add_argument("--date")
     c = s.add_parser("check", parents=[logp])
@@ -656,9 +703,12 @@ def main(argv=None):
     rc.add_argument("--root", action="append", default=[])
     dd = s.add_parser("dated"); dd.add_argument("file"); dd.add_argument("a"); dd.add_argument("b")
     a = p.parse_args(argv)
-    if getattr(a, "log", None):
-        LOG = os.path.abspath(os.path.expanduser(a.log))
     try:
+        if getattr(a, "log", None):
+            LOG = os.path.abspath(os.path.expanduser(a.log))
+            pinned = os.environ.get("SHOKI_LOG")
+            if pinned and os.path.realpath(LOG) != os.path.realpath(os.path.expanduser(pinned)):
+                raise Refused(f"--log {a.log} is not the log this run keeps, {pinned}")
         if a.cmd == "plan":
             if not (a.date or a.month or a.quarter or a.year):
                 print("give a DATE, or one of --month, --quarter, --year", file=sys.stderr)
@@ -666,6 +716,8 @@ def main(argv=None):
             return cmd_plan(a.date, a.month, a.quarter, a.year)
         if a.cmd == "merge":
             return cmd_merge(a.file)
+        if a.cmd == "keep":
+            return cmd_keep(a.note)
         if a.cmd == "praise":
             return cmd_praise(a.who, a.quote, a.link, a.date)
         if a.cmd == "check":
@@ -685,6 +737,9 @@ def main(argv=None):
     except Refused as e:
         print(f"Refused, nothing written: {e}.", file=sys.stderr)
         return 1
+    except ValueError as e:
+        print(f"bad value: {e}", file=sys.stderr)
+        return 2
     return 2
 
 
