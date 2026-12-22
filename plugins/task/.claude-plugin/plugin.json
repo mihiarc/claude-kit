@@ -1,0 +1,4 @@
+{
+  "name": "task",
+  "description": "Run one task in its own session: settle the spec, start, and close."
+}

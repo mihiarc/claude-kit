@@ -1,8 +1,22 @@
 # claude-kit
 
-This repo is public. Skills here are written for anyone: no employer, client or colleague names, no personal paths or account IDs. Specifics a skill needs, such as where files live, what is confidential, or how cloud resources are tagged, belong in the user's own CLAUDE.md, and the skill tells Claude to read them from there.
+This repo is public. Its plugins are written for how its maintainer works, and others are welcome to read or copy them; nothing is added for their sake. Nothing private goes in: no employer, client or colleague names, no personal paths or account IDs. A specific that can't be public, such as where files live or what is confidential, stays in the maintainer's own CLAUDE.md, and the skill tells Claude to read it from there.
+
+## What earns a plugin its place
+
+1. **One purpose**, said in one line.
+2. **A clear on and off.** The README says what changes when it is on and what is gone when it is off. Anything a hook does unasked is named there.
+3. **A real use.** It has done a job its maintainer needed, named in the PR that adds it.
+
+Rules don't belong here. Something that is true whenever it comes up, and fits in a few lines, goes in the maintainer's own `~/.claude/rules/`, because a plugin can't ship rules ([docs](https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/)). A plugin holds a job to run, a role to talk to, or a check that must hold every time.
+
+A plugin carries no instructions for another plugin that may be off. One that can't work without another lists it under `dependencies` in its `plugin.json` ([docs](https://code.claude.com/docs/en/plugins/dependencies.md)).
+
+## Keeping private terms out
 
 A pre-commit and a pre-push hook in `scripts/hooks/` run `scripts/check-private-terms.sh` against `info/private-terms` in the repo's common git dir (`.git/info/private-terms` in the main checkout, shared by its worktrees), a local list of the terms that must never appear here, which git never pushes: one extended regex per line, case-insensitive, with `#` for comments. A fresh clone has neither the list nor the hooks turned on. Before the first commit, write the list (your own CLAUDE.md says where yours is kept), then run `git config core.hooksPath "$PWD/scripts/hooks"` once from the main checkout. The full path keeps the hooks running on branches and worktrees that lack the folder. With the hooks on and no terms in the list, every commit and push is refused. When the check blocks, generalize the text; don't edit the list to get a commit through.
+
+## How the repo is laid out
 
 The kit is a marketplace of plugins and nothing else: no shared rules, settings, installer or shell files. Something that isn't a plugin belongs in the user's own config repo.
 
