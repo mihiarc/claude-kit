@@ -1,6 +1,6 @@
 ---
-name: pr-checks
-description: How to verify a change in claude-kit end to end before opening a PR. Covers plugin manifest validation, the private-terms scan, plugin unit tests, and loading the marketplace and a changed skill in a live session. Run it before every PR; the PR's `Verified by:` line reports what it showed.
+name: verify
+description: How to verify a change in claude-kit end to end before opening a PR. Covers plugin manifest validation, the private-terms scan, plugin unit tests, and loading the marketplace and a changed skill in a live session. Run it before every commit that changes more than docs.
 ---
 
 # Verify a change in claude-kit
@@ -24,6 +24,3 @@ Load the changed skill in a session (`claude --plugin-dir <checkout>/plugins/<na
 
 ## Known gaps
 - No CI. Every check here runs by hand before a PR.
-
-## Report
-End the PR body with: `Verified by: plugin validate (marketplace + <plugins>) and private-terms scan pass; <end-to-end check and what it showed>`, or `none` and why. Once the PR's independent review is done, a `Reviewed by:` line goes just above it: who reviewed, what they found and what was fixed, or `none` and why.
