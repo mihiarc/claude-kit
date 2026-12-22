@@ -19,7 +19,7 @@
     {
       "name": "task",
       "source": "./plugins/task",
-      "description": "Run one task in its own session: settle the spec, start, and close. Refuses a pull request that does not say how it was verified."
+      "description": "Run one task in its own session: settle the spec, start, and close."
     },
     {
       "name": "staff",
