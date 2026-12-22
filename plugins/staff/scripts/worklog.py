@@ -27,9 +27,10 @@ Subcommands:
   merge FILE            Add the entries in FILE (## Week of headings + entry lines) to the log; `-`
                         reads stdin. Creates missing week headings in date order, skips an entry
                         whose first evidence link is already in the log (so give each entry its own
-                        first link), and rejects malformed lines, non-Monday headings, any entry
-                        that is not a [draft], and an entry line that doesn't start with `- `. The
-                        good entries are written even when some are rejected.
+                        first link), and rejects malformed lines, any other `## ` heading with the
+                        entries under it, non-Monday headings, any entry that is not a [draft], and
+                        an entry line that doesn't start with `- `. The good entries are written
+                        even when some are rejected.
   praise WHO QUOTE LINK [--date YYYY-MM-DD]
                         Append one line to ## Praise, once per link.
   keep NOTE             Copy a note in the log's notes/ folder to .sweep/<its name>.orig.md, the
@@ -283,8 +284,16 @@ def write_log(text):
 
 
 def first_link(line):
-    m = re.search(r"Evidence: (\S+)", line)
-    return m.group(1).rstrip(".,;") if m else None
+    """The entry's first evidence link: a Markdown link's target, a URL, or a path, which may hold spaces."""
+    m = re.search(r"Evidence: (\S.*)", line)
+    if not m:
+        return None
+    ev = m.group(1)
+    md = re.match(r"\[[^\]]*\]\(([^)\s]+)\)", ev)
+    if md:
+        return md.group(1)
+    link = ev.split()[0] if re.match(r"https?://", ev) else ev.split("; ")[0].rstrip()
+    return link.rstrip(".,;")
 
 
 def is_entry(line):
@@ -337,6 +346,10 @@ def cmd_merge(path):
                     continue
                 if not ln.strip():
                     continue
+                if ln.startswith("## "):
+                    bad.append(f"line {n}: not a `## Week of YYYY-MM-DD` heading: {ln[:120]}")
+                    cur = None  # its entries must not land in the week above
+                    continue
                 if ln.startswith("<!--") and cur:
                     if ln not in weeks[cur]:
                         weeks[cur].append(ln)
@@ -377,8 +390,10 @@ def cmd_praise(who, quote, link, date):
         if any(l.rstrip().endswith(" · " + link) for l in praise):
             print("already recorded")
             return 0
-        quote = quote.strip().strip('"“”')
-        praise = sorted([l for l in praise if l.strip()] + [f'- {date} · {who} · "{quote}" · {link}'])
+        quote = " ".join(quote.split()).strip('"“”')  # one line, whatever the quote's own breaks
+        end = next((i for i, l in enumerate(praise) if l.startswith("#")), len(praise))
+        said = [l for l in praise[:end] if l.strip()] + [f'- {date} · {who} · "{quote}" · {link}']
+        praise = sorted(said) + praise[end:]  # a section the person added below is not praise
         write_log(join(pre, weeks, praise))
     print(f"praise recorded: {date} · {who}")
     return 0
@@ -605,6 +620,7 @@ def cmd_sessions(a, b, root, out):
     text = "\n".join(lines) + "\n"
     if out:
         guard(out, "--out")
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         with open(out, "w", encoding="utf-8") as f:
             f.write(text)
         print(f"{len(found)} sessions from {a} to {b} written to {out}")

@@ -145,6 +145,29 @@ class Merge(Base):
         self.assertIn("skipped, first link already in the log: https://example.com/a", out)
         self.assertEqual(self.text(), again)
 
+    def test_the_first_link_is_a_markdown_target_a_url_or_a_whole_path(self):
+        base = "- [draft] [internal] **Did it.** Role: led. Outcome: done. Evidence: "
+        for ev, want in [
+            ("[PR 1](https://example.com/pull/1)", "https://example.com/pull/1"),
+            ("https://example.com/a (merged); https://example.com/b", "https://example.com/a"),
+            ("~/My Files/one note.md; https://example.com/b", "~/My Files/one note.md"),
+            ("https://example.com/a.", "https://example.com/a"),
+        ]:
+            self.assertEqual(worklog.first_link(base + ev), want)
+        text = "## Week of 2026-12-14\n" + "".join(
+            f"{base}{ev}\n" for ev in ("[PR 1](https://example.com/1)", "[PR 2](https://example.com/2)",
+                                       "~/My Files/one.md", "~/My Files/two.md"))
+        code, out, _ = self.merge(text)
+        self.assertEqual(code, 0)
+        self.assertIn("added 4, skipped 0", out)
+        self.assertIn("added 0, skipped 4", self.merge(text)[1])
+
+    def test_a_heading_that_is_not_a_week_takes_its_entries_with_it(self):
+        code, out, _ = self.merge(f"## Week of 2026-12-07\n{E1}\n## Week of 2026-12-14 (holiday)\n{E2}\n")
+        self.assertEqual(code, 1)
+        self.assertIn("added 1, skipped 0 already in the log, rejected 2", out)
+        self.assertNotIn("Released the tool", self.text())
+
     def test_malformed_lines_and_non_mondays_are_rejected(self):
         code, out, _ = self.merge("## Week of 2026-12-15\n" + E1 + "\n## Week of 2026-12-14\n- [draft] nonsense\n"
                                   "- [draft] [internal] **x.** Role: boss. Evidence: https://e.com/z\n" + E3 + "\n")
@@ -204,6 +227,13 @@ class Readers(Base):
         # a link that another link starts with is its own praise
         self.on_log("praise", "Dana", "Ten", "https://e.com/p/10")
         self.assertIn("praise recorded", self.on_log("praise", "Dana", "One", "https://e.com/p/1")[1])
+
+    def test_praise_keeps_a_quote_on_one_line_and_a_section_below_it_as_it_was(self):
+        self.log.write_text("# Work log\n\n## Praise\n\n## Ideas\n- zebra\n- apple\n")
+        self.assertEqual(self.on_log("praise", "Dana", "Great\nwork", "https://example.com/p",
+                                     "--date", "2026-12-15")[0], 0)
+        self.assertIn('## Praise\n\n- 2026-12-15 · Dana · "Great work" · https://example.com/p\n'
+                      "## Ideas\n- zebra\n- apple\n", self.text())
 
     def test_check_reports_missing_weeks_and_entries_without_a_link(self):
         self.merge()
@@ -305,6 +335,14 @@ class Sources(Base):
         out = run("sessions", "2026-12-01", "2026-12-31", "--root", str(self.dir / "transcripts"), "--out", str(dest))[1]
         self.assertIn("1 sessions", out)
         self.assertIn("Fix the plot axis", dest.read_text())
+
+    def test_sessions_out_makes_the_weeks_folder(self):
+        out = self.dir / ".sweep/2026-12-14/sessions.txt"
+        (self.dir / "projects").mkdir()
+        code, said, _ = run("sessions", "2026-12-14", "2026-12-20", "--root", str(self.dir / "projects"),
+                            "--out", str(out))
+        self.assertEqual(code, 0, said)
+        self.assertTrue(out.is_file())
 
     def test_sessions_are_bucketed_by_local_time(self):
         root = self.dir / "transcripts" / "proj"

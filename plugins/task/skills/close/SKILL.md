@@ -16,7 +16,7 @@ Remove nothing, say what you found and ask, if any of these is true:
 
 - A part of the definition of done doesn't hold when you run its check, and the person hasn't said the task is dropped.
 - The task's own worktree has work that is nowhere else in `git status --porcelain --ignored`. Ignored files count unless they can be regenerated: git deletes them with the worktree and doesn't warn.
-- The branch, or the worktree's `HEAD` if that differs, has commits that are nowhere else. After `git fetch`, `git branch -a --contains <commit>` must list another branch, local or remote, or `gh pr view` must show that commit merged. This holds for a dropped task too.
+- The branch, or the worktree's `HEAD` if that differs, has commits that are nowhere else. After `git fetch`, `git branch -a --contains <commit>` must list another branch, local or remote, or `gh pr view` must show that commit merged. A remote branch counts only if `git ls-remote --heads <remote> <branch>` still lists it, because a fetch keeps the name of a branch that was deleted on the remote. This holds for a dropped task too.
 
 ## 2. Say where the result is
 
@@ -37,6 +37,7 @@ If `-d` refuses a branch whose commits step 1 found elsewhere, use `-D`. If git 
 **In a git repo, last**, if no other worktree in `git worktree list` has these files, take out the four lines start added:
 
 ```bash
+cd '<main checkout>'
 exclude=$(git rev-parse --git-path info/exclude)
 awk '/^# task plugin$/{n=4} n>0{n--; next} 1' "$exclude" > "$exclude.new" && mv "$exclude.new" "$exclude"
 ```
