@@ -17,7 +17,7 @@ description: How to verify a change in claude-kit end to end before opening a PR
 Make a scratch HOME whose `.claude/settings.json` names the checkout as a `directory` marketplace under `extraKnownMarketplaces` and turns every plugin on under `enabledPlugins`. From a scratch folder run `HOME=<scratch> claude -p hi --output-format stream-json --verbose < /dev/null | grep -m1 '"subtype":"init"'`. It needs no login. It passes when `plugins` in that line lists each plugin of `marketplace.json` as `<name>@claude-kit` with a path in the checkout, and `slash_commands` has their skills once each. Under 10 s.
 
 ## End-to-end check: a skill change
-Load the changed skill in a session (`claude --plugin-dir <checkout>/plugins/<name>`, which replaces the installed copy for that session) and run one prompt from its `evals/` file, or the request its description names. It passes when the skill triggers and does what its SKILL.md says.
+Load the changed skill in a session (`claude --plugin-dir <checkout>/plugins/<name>`, which replaces the installed copy for that session) and make the request its description names. It passes when the skill triggers and does what its SKILL.md says.
 
 ## Needs
 - The `claude` CLI and `python3` (stdlib only).

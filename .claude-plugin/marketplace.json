@@ -8,12 +8,25 @@
     "description": "A marketplace of Claude Code plugins."
   },
   "renames": {
+    "app-ux-walkthrough": null,
     "chief-of-staff": "sanbo",
+    "codebase-audit": null,
+    "decision-review": null,
+    "design-flow": null,
+    "github-docs": null,
+    "human-handoff": null,
     "kit-setup": null,
+    "manuscript": null,
+    "papercuts": null,
+    "residue-sweep": null,
     "sanbo": "staff",
     "setup-check": null,
+    "speaker-prep": null,
     "start-task": "task",
-    "verify-setup": null
+    "terminal-theme": null,
+    "verify-setup": null,
+    "visual-inventory": null,
+    "word-test": null
   },
   "plugins": [
     {
