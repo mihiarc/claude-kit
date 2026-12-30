@@ -1,6 +1,6 @@
 ---
 name: close
-description: Close a finished or dropped task. Checks that nothing would be lost, says where the result is, then removes SPEC.md, progress.txt and the task's own worktree and branch. Use when every check in the task's definition of done has passed, or when the person asks to close or drop a task
+description: Close a finished or dropped task. Checks that nothing would be lost, says where the result is, then removes SPEC.md, progress.txt, the task's own worktree and branch, and its link in the folder of active tasks. Use when every check in the task's definition of done has passed, or when the person asks to close or drop a task
 argument-hint: "[folder, if not this one] [dropped]"
 ---
 
@@ -32,7 +32,13 @@ cd '<main checkout>' && git worktree remove '<worktree>' && git branch -d <branc
 
 If `-d` refuses a branch whose commits step 1 found elsewhere, use `-D`. If git won't remove the worktree only because of `SPEC.md` and `progress.txt`, delete those two and run it again. Never use `--force`: for any other refusal, say why and ask.
 
-**No worktree of its own**: remove `SPEC.md` and `progress.txt`, and nothing else.
+**No worktree of its own**: remove `SPEC.md` and `progress.txt`, and nothing else in the folder.
+
+**The task's link**, once the files are gone, if the person's CLAUDE.md names a folder of links to active tasks. This finds the link by where it points, prints it and removes only the link:
+
+```bash
+find '<links folder>' -maxdepth 1 -type l -lname '<task folder, full path>' -print -delete
+```
 
 **In a git repo, last**, if no other worktree in `git worktree list` has these files, take out the four lines start added:
 

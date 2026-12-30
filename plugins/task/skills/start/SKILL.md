@@ -47,6 +47,14 @@ After step 3, `git status --porcelain` must be empty in the worktree, and must n
 - `SPEC.md`: a title, then the four parts as `##` headings with exactly the names above.
 - `progress.txt`: free-form notes. Start it with the worktree, branch and base commit made for this task, if any, since `/task:close` relies on that; what came up here that the fresh session needs and the spec doesn't say, such as a tracked file now hidden behind `SPEC.md` (`git show HEAD:SPEC.md`); and what comes next.
 
+Then, if the person's CLAUDE.md names a folder of links to active tasks, add this task's link, named as their CLAUDE.md says, or `<repo>--<name>` if it doesn't say:
+
+```bash
+mkdir -p '<links folder>' && ln -sn '<folder, full path>' '<links folder>/<link name>'
+```
+
+If it says `File exists`, the name is taken: see what that link points to, and pick another name unless it is this task.
+
 ## 4. Give the command
 
 Don't run it. Give it with only the folder filled in, to run in a new terminal, and say that `/task:close` ends the task.
