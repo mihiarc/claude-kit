@@ -1,5 +1,8 @@
 {
   "name": "staff",
-  "description": "A thinking partner to talk to, with two helpers: one reads mail and calendar; one, shoki, keeps the record of finished work, with a weekly sweep into a work log and a Monday note that rolls up to monthly, quarterly and yearly notes.",
-  "dependencies": ["task"]
+  "description": "A thinking partner to talk to, with a helper that reads mail and calendar. It asks work-log's shoki what got finished.",
+  "dependencies": [
+    "task",
+    "work-log"
+  ]
 }

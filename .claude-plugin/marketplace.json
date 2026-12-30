@@ -35,9 +35,14 @@
       "description": "Run one task in its own session: settle the spec, start, and close."
     },
     {
+      "name": "work-log",
+      "source": "./plugins/work-log",
+      "description": "Keeps the record of your finished work: shoki sweeps each week into a work log and a Monday note, and rolls the notes up to monthly, quarterly and yearly ones."
+    },
+    {
       "name": "staff",
       "source": "./plugins/staff",
-      "description": "A thinking partner to talk to, with two helpers: one reads mail and calendar; one, shoki, keeps the record of finished work, with a weekly sweep into a work log and a Monday note that rolls up to monthly, quarterly and yearly notes."
+      "description": "A thinking partner to talk to, with a helper that reads mail and calendar. It asks work-log's shoki what got finished."
     }
   ]
 }
