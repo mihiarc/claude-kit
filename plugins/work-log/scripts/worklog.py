@@ -86,7 +86,7 @@ PROBE_PROMPT = "Reply with the single word OK."
 HEADER = """# Work log
 
 The private record of my finished work. It stays on this machine and is never posted or synced.
-Kept by shoki (`claude --agent staff:shoki`), which sweeps each week into draft entries and a Monday note.
+Kept by shoki (`claude --agent work-log:shoki`), which sweeps each week into draft entries and a Monday note.
 
 Entry format: `- [draft|confirmed] [public|internal] **What.** Role: led|co-led|contributed|supported. Serves: <objective>[; <objective>]. Outcome: … Evidence: <link>[; <link>]`
 Anything naming a client, a contract term or a dollar value is `internal`.

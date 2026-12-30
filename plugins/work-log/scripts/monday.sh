@@ -11,7 +11,7 @@
 #   --no-open  don't open the note or post a notification
 #   after --   arguments for `claude` as they are, such as --plugin-dir <checkout> for a check
 #
-# A scheduler runs it (launchd on a Mac; the staff plugin's README says how). It runs `claude -p`
+# A scheduler runs it (launchd on a Mac; the work-log plugin's README says how). It runs `claude -p`
 # with a fixed list of allowed tools in dontAsk mode, so nothing is asked and nothing else runs.
 # Each run's output goes to ~/Library/Logs/shoki/.
 set -u
@@ -98,7 +98,7 @@ fi
 cd "$DIR"
 {
   print "== shoki Monday run $(date '+%F %T') date=$DATE auth=$AUTH log=$LOG"
-  claude -p "$PROMPT" --agent staff:shoki --model opus --effort high \
+  claude -p "$PROMPT" --agent work-log:shoki --model opus --effort high \
     --permission-mode dontAsk --allowedTools "${TOOLS[@]}" "${EXTRA[@]}" </dev/null
   print "== exit $? at $(date '+%T')"
 } >"$OUT" 2>&1
