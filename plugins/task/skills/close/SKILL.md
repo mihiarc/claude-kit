@@ -18,6 +18,12 @@ Remove nothing, say what you found and ask, if any of these is true:
 - The task's own worktree has work that is nowhere else in `git status --porcelain --ignored`. Ignored files count unless they can be regenerated: git deletes them with the worktree and doesn't warn.
 - The branch, or the worktree's `HEAD` if that differs, has commits that are nowhere else. After `git fetch`, `git branch -a --contains <commit>` must list another branch, local or remote, or `gh pr view` must show that commit merged. A remote branch counts only if `git ls-remote --heads <remote> <branch>` still lists it, because a fetch keeps the name of a branch that was deleted on the remote. This holds for a dropped task too.
 
+If the person's CLAUDE.md names a folder of links to active tasks, find this task's link now, because it can't be matched once the folder is gone. Write both paths out in full, because a `~` inside quotes doesn't expand, and keep the slash after the links folder:
+
+```bash
+find '<links folder>/' -maxdepth 1 -type l -exec test {} -ef '<task folder>' \; -print
+```
+
 ## 2. Say where the result is
 
 Before the first command that removes anything, write to the person: the path, branch, commit or pull request, and whatever in `progress.txt` still matters and is written nowhere else, such as an open question.
@@ -34,11 +40,7 @@ If `-d` refuses a branch whose commits step 1 found elsewhere, use `-D`. If git 
 
 **No worktree of its own**: remove `SPEC.md` and `progress.txt`, and nothing else in the folder.
 
-**The task's link**, once the files are gone, if the person's CLAUDE.md names a folder of links to active tasks. This finds the link by where it points, prints it and removes only the link:
-
-```bash
-find '<links folder>' -maxdepth 1 -type l -lname '<task folder, full path>' -print -delete
-```
+**The task's link**, if step 1 found one, once the files are gone: `rm '<link>'`, with no slash after it and never `-r`.
 
 **In a git repo, last**, if no other worktree in `git worktree list` has these files, take out the four lines start added:
 
