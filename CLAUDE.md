@@ -22,6 +22,15 @@ The kit is a marketplace of plugins and nothing else: no shared rules, settings,
 
 Each plugin under `plugins/` has its own `.claude-plugin/plugin.json`, and `.claude-plugin/marketplace.json` lists them all. Check changes with `claude plugin validate .` and `claude plugin validate plugins/<name>`. A hook belongs in its plugin's `hooks/hooks.json`; its command does nothing when the script is missing, because `python3` exits 2 then, which Claude Code reads as "block this tool call". A plugin with a `tests/` folder runs its tests with `python3 -m unittest discover plugins/<name>/tests`.
 
+## Checking a change
+
+There is no CI, so these run by hand before a pull request, along with the validation, private-terms check and plugin tests above.
+
+- **The check script or the hooks changed:** `scripts/test-check-private-terms.sh` passes when every line starts `ok`.
+- **`marketplace.json` changed, or a plugin was added, renamed or removed:** make a scratch HOME whose `.claude/settings.json` names the checkout as a `directory` marketplace under `extraKnownMarketplaces` and turns every plugin on under `enabledPlugins`. From a scratch folder run `HOME=<scratch> claude -p hi --output-format stream-json --verbose < /dev/null | grep -m1 '"subtype":"init"'`, which needs no login. It passes when `plugins` lists each plugin as `<name>@claude-kit` with a path in the checkout, and `slash_commands` has their skills once each.
+- **A skill changed:** load it with `claude --plugin-dir <checkout>/plugins/<name>`, which replaces the installed copy for that session, and make the request its description names. It passes when the skill triggers and does what its SKILL.md says.
+- **No version crept in:** `grep -n '"version"' .claude-plugin/marketplace.json plugins/*/.claude-plugin/plugin.json` and `grep -rhE '^  version:' plugins/*/skills/*/SKILL.md` print nothing.
+
 ## The kit's version
 
 The kit's plugins and skills carry no version number: no `version` in a plugin's `plugin.json`, in its marketplace entry or at the top of `.claude-plugin/marketplace.json`, and no `metadata.version` in a SKILL.md. Claude Code then records an installed plugin by the commit it came from, so an install takes every merged change at its next update ("Omit `version`: users track your commits instead", [Release a new version](https://code.claude.com/docs/en/plugins/host-marketplace.md#release-a-new-version)). Don't add one back: once a plugin sets a version, a change that doesn't raise it never reaches an install. This rule answers a miss: every PR used to raise three SemVer numbers, which only Claude Code's updater read, and twice a change that no one else had installed was judged MAJOR (kit 2.2.0, and the first numbering of 2.4.0).
