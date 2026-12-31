@@ -43,6 +43,11 @@
       "name": "staff",
       "source": "./plugins/staff",
       "description": "A thinking partner to talk to, with a helper that reads mail and calendar. It asks work-log's shoki what got finished."
+    },
+    {
+      "name": "verify-prs",
+      "source": "./plugins/verify-prs",
+      "description": "Runs Claude Code's own /verify on each pull request you open in the repos you list, and comments the result on it."
     }
   ]
 }

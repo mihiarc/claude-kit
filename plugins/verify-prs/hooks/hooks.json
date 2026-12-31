@@ -1,0 +1,19 @@
+{
+  "description": "After `gh pr create`, run /verify on the new pull request in the background",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/scripts/verify_pr.py\" ] || exit 0; exec python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/verify_pr.py\" hook",
+            "asyncRewake": true,
+            "timeout": 7200
+          }
+        ]
+      }
+    ]
+  }
+}
