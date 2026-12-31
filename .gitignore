@@ -1,2 +1,5 @@
 __pycache__/
 .DS_Store
+
+# Claude Code's own /verify is used here; a saved copy at this path would replace it
+/.claude/skills/verify/
